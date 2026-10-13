@@ -143,16 +143,20 @@
     /* font-size: 13.5px; */
 }
 
+html,
 body {
+    height: 100%;
     overflow: hidden;
 }
 
 .container-fluid .rightbar {
-    width: calc(100% - 248px);
+    /* width: calc(100% - 248px); */
     /* height: 100vh; */
     /* margin-top: 68px; */
     /* overflow-y: auto; */
-    margin-left: 248px;
+    /* margin-left: 248px; */
+    width: 100%;
+    height: 100vh;
     /* border-left: 1px solid rgba(0, 0, 0, 0.1); */
     background-image:
         radial-gradient(circle at 15% 0%, rgba(0, 119, 204, 0.06), transparent 45%),
@@ -160,8 +164,15 @@ body {
         repeating-linear-gradient(0deg, rgba(0, 100, 200, 0.035) 0px, rgba(0, 100, 200, 0.035) 1px, transparent 1px, transparent 42px),
         repeating-linear-gradient(90deg, rgba(0, 100, 200, 0.035) 0px, rgba(0, 100, 200, 0.035) 1px, transparent 1px, transparent 42px);
     position: relative;
-    overflow-x: hidden;
-    overflow-y: visible;
+    /* overflow-x: hidden;
+    overflow-y: visible; */
+    overflow: hidden;
+}
+
+.container-fluid main {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
 .container-fluid .sidebar-logo {
@@ -221,7 +232,7 @@ body {
     font-size: 20px;
 }
 
-.container-fluid main .name-student{
+.container-fluid main .name-student {
     width: 100%;
     /* height: calc(100% - 68px);
     margin-top: 68px; */
@@ -231,26 +242,28 @@ body {
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    flex: 0 0 auto;
 }
 
-.container-fluid main .student{
+.container-fluid main .student {
     cursor: pointer;
 }
 
-.container-fluid main .name-student .student-sub-header{
+.container-fluid main .name-student .student-sub-header {
     display: flex;
-    justify-content: space-between;
+    /* justify-content: space-between; */
+    gap: 2rem;
     align-items: center;
     width: 100%;
 }
 
-.container-fluid main .name-student .student-sub-header .next-student{
+.container-fluid main .name-student .student-sub-header .next-student {
     display: flex;
     align-items: center;
     gap: 1rem;
 }
 
-.container-fluid main .name-student .student-sub-header .next-student p{
+.container-fluid main .name-student .student-sub-header .next-student p {
     margin: 0;
     /* background-color: var(--green); */
     /* background-color: #efefef; */
@@ -264,13 +277,13 @@ body {
     /* font-weight: 600; */
 }
 
-.container-fluid main .name-student .student-sub-header .next-student .change-buttons{
+.container-fluid main .name-student .student-sub-header .next-student .change-buttons {
     display: flex;
     align-items: center;
     gap: 2rem;
 }
 
-.container-fluid main .name-student .student-sub-header .next-student .change-buttons button{
+.container-fluid main .name-student .student-sub-header .next-student .change-buttons button {
     border: none;
     outline: none;
     background-color: transparent;
@@ -278,19 +291,19 @@ body {
     color: #808080;
 }
 
-.container-fluid main .name-student .student-sub-header .student-header{
+.container-fluid main .name-student .student-sub-header .student-header {
     display: flex;
     align-items: center;
     gap: 0.8rem;
 }
 
-.container-fluid main .name-student .student-sub-header .student-header p{
+.container-fluid main .name-student .student-sub-header .student-header p {
     margin: 0;
     font-size: 15.5px;
     /* font-weight: 600; */
 }
 
-.container-fluid main .name-student .student-sub-header .student-header .icon{
+.container-fluid main .name-student .student-sub-header .student-header .icon {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -303,45 +316,52 @@ body {
     font-size: 15.5px;
 }
 
-.container-fluid main .name-student .student-sub-header .student-header .icon p{
+.container-fluid main .name-student .student-sub-header .student-header .icon p {
     margin: 0;
 }
 
-.container-fluid main .name-student .return{
+.container-fluid main .name-student .return {
     width: 80%;
     display: flex;
     justify-content: end;
 }
 
-.container-fluid main .name-student .return a{
+.container-fluid main .name-student .return a {
     text-decoration: none;
     background-color: var(--neon-cyan);
     color: #ffffff;
-    padding: 7px 30px;
+    padding: 10px 20px;
     /* font-weight: 600; */
     border-radius: 7px;
-    font-size: 14.5px;
+    font-size: 13.5px;
+    font-weight: 600;
 }
 
-.container-fluid main .passed-grade{
+.container-fluid main .name-student .return a .fa {
+    font-size: 11px;
+}
+
+.container-fluid main .passed-grade {
     display: flex;
-    /* height: calc(100vh - 85px); */
-    /* height: calc(100vh - 85px); */
-    height: 100vh;
+    /* this was missing */
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
 }
 
-.container-fluid main .passed-grade .passed-pdf{
-    width: 100%;
-    /* height: calc(100vh - 85px); */
-    /* height: calc(100vh - 153px); */
-    height: calc(100vh - 79px);
-    /* margin-top: 85px; */
-    overflow-y: auto;
+.container-fluid main .passed-grade .passed-pdf {
+    flex: 1 1 auto;
+    /* takes all remaining width */
+    min-width: 0;
+    width: auto;
+    height: 100%;
+    overflow: hidden;
     border-right: 2px solid rgba(0, 0, 0, 0.1);
-    padding: 2rem;
+    padding: 1.5rem;
+    box-sizing: border-box;
 }
 
-.container-fluid main .passed-grade .passed-pdf .pdf{
+.container-fluid main .passed-grade .passed-pdf .pdf {
     width: 100%;
     /* height: calc(100vh - 153px); */
     height: 100vh;
@@ -350,18 +370,17 @@ body {
     background-color: #efefef;
 }
 
-.container-fluid main .passed-grade .grade-pdf{
-    width: calc(100% - 50%);
-    /* height: calc(100vh - 153px); */
-    height: 100vh;
+.container-fluid main .passed-grade .grade-pdf {
+    flex: 0 0 500px;
+    /* fixed width for the grade panel */
+    width: auto;
+    height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
     padding-bottom: 1rem;
-    /* padding: 1.5rem; */
-    /* height: calc(100vh - 85px); */
 }
 
-.container-fluid main .passed-grade .grade-pdf h5{
+.container-fluid main .passed-grade .grade-pdf h5 {
     /* font-size: 15px; */
     margin: 0;
     font-size: 17.5px;
@@ -369,13 +388,13 @@ body {
     padding: 1.5rem 1.5rem 0 1.5rem;
 }
 
-.container-fluid main .passed-grade .grade-pdf p{
+.container-fluid main .passed-grade .grade-pdf p {
     /* margin-top: 0.5rem; */
     font-size: 14.5px;
     padding: 1rem 1.5rem 0.5rem 1.5rem;
 }
 
-.container-fluid main .passed-grade .grade-pdf .submit-pdf{
+.container-fluid main .passed-grade .grade-pdf .submit-pdf {
     /* margin-top: 0.5rem; */
     margin: 0 1.5rem 1.8rem 1.5rem;
     padding: 1rem 2rem;
@@ -385,12 +404,12 @@ body {
     /* padding: 1.5rem; */
 }
 
-.container-fluid main .passed-grade .grade-pdf .input-grade{
+.container-fluid main .passed-grade .grade-pdf .input-grade {
     border-top: 1px solid rgba(0, 0, 0, 0.1);
     border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-.container-fluid main .passed-grade .grade-pdf .input-grade p{
+.container-fluid main .passed-grade .grade-pdf .input-grade p {
     font-size: 15px;
     font-weight: 600;
     /* margin-top: 0.4rem; */
@@ -398,8 +417,11 @@ body {
     padding: 16px 24px 0;
 }
 
-.container-fluid main .passed-grade .grade-pdf .input-grade input{
+.container-fluid main .passed-grade .grade-pdf .input-grade .input-grade-text {
     margin: 0 24px 28px;
+}
+
+.container-fluid main .passed-grade .grade-pdf .input-grade input {
     border: none;
     outline: none;
     border: 1px solid rgba(0, 0, 0, 0.1);
@@ -408,24 +430,29 @@ body {
     text-align: end;
     font-size: 15px;
     width: 100%;
-    max-width: 285px;
+    /* width: 100%;
+    max-width: 100%; */
+    /* max-width: 285px; */
     /* width: 100%; */
 }
 
-.container-fluid main .passed-grade .grade-pdf .input-grade input:focus-within{
+/* .container-fluid main .passed-grade .grade-pdf .input-grade input:focus-within{
     border: 1.5px solid var(--green);
-}
+} */
 
-.container-fluid main .passed-grade .grade-pdf .private-comments p{
+.container-fluid main .passed-grade .grade-pdf .private-comments p {
     font-size: 15px;
     font-weight: 600;
     /* margin-top: 0.4rem; */
     margin: 0.4rem 0 16px;
-    padding: 16px 24px 0;
+    padding: 16px 0px 0;
 }
 
-.container-fluid main .passed-grade .grade-pdf .private-comments input{
+.container-fluid main .passed-grade .grade-pdf .private-comments {
     margin: 0 24px 30px;
+}
+
+.container-fluid main .passed-grade .grade-pdf .private-comments input {
     border: none;
     outline: none;
     border: 1px solid rgba(0, 0, 0, 0.1);
@@ -433,20 +460,22 @@ body {
     padding: 18px 13px;
     font-size: 15px;
     width: 100%;
-    max-width: 285px;
+    /* max-width: 285px; */
     /* width: 100%;
     max-width: 100%; */
     /* width: 100%; */
     /* text-align: end; */
 }
 
-.container-fluid main .passed-grade .grade-pdf .private-comments .post{
+.container-fluid main .passed-grade .grade-pdf .private-comments .post {
     display: flex;
     justify-content: end;
+    gap: 1rem;
+    margin-top: 1.5rem;
 }
 
-.container-fluid main .passed-grade .grade-pdf .private-comments .post button{
-    margin: 0 15px 28px;
+.container-fluid main .passed-grade .grade-pdf .private-comments .post button {
+    /* margin: 0 15px 28px; */
     padding: 7px 30px;
     font-size: 14.5px;
     font-weight: 600;
@@ -462,7 +491,7 @@ body {
     border-radius: 7px;
 }
 
-.container-fluid main .passed-grade .grade-pdf .private-comments .post button:hover{
+/* .container-fluid main .passed-grade .grade-pdf .private-comments .post button:hover {
     background-color: var(--green);
     color: #ffffff;
-}
+} */

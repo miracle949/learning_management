@@ -48,7 +48,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Assignments</title>
+    <title>Classworks</title>
     <link rel="stylesheet" href="../css_folder/assignments.css">
     <link rel="stylesheet" href="../css_folder/components.css">
     <link rel="stylesheet" href="../bootstrap_folder/css/bootstrap.min.css">
@@ -73,27 +73,118 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
         <div class="rightbar">
             <div class="aq-wrap">
                 <!-- ── TOP NAV ── -->
-                <div class="bread-crambs">
-                    Dashboard <i class="fa fa-chevron-right"></i> <b>Assignments</b>
+                <div class="navbar-bread">
+                    <div class="burger-notification">
+                        <?php include("../components/burder-button.php"); ?>
+                    </div>
+                    <div class="bread-crambs">
+                        Dashboard <i class="fa fa-chevron-right"></i> <b>Classworks</b>
+                    </div>
+
+
+                    <div class="notification">
+                        <!-- <button>
+                            <i class="fa fa-bell"></i>
+                        </button> -->
+                        <?php include("../components/navbar.php"); ?>
+                    </div>
+                </div>
+
+                <?php
+                $enrolledSubjects = $enrolledSubjects ?? [];
+                if (empty($enrolledSubjects)) {
+                    foreach ($subjectGroups as $g) {
+                        $enrolledSubjects[] = [
+                            'subject_code' => $g['subject_code'],
+                            'subject_name' => $g['subject_name'],
+                            'is_core' => 0,
+                        ];
+                    }
+                }
+
+                $subjectCounts = [];
+                foreach ($subjectGroups as $g) {
+                    $subjectCounts[$g['subject_code']] = $g['total'];
+                }
+
+                // Split by group
+                $electiveEnrolled = array_values(array_filter($enrolledSubjects, fn($s) => (int) ($s['is_core'] ?? 0) === 0));
+                $coreEnrolled = array_values(array_filter($enrolledSubjects, fn($s) => (int) ($s['is_core'] ?? 0) === 1));
+
+                $subjectGroupsUi = [];
+                if ($electiveEnrolled)
+                    $subjectGroupsUi[] = ['label' => 'Elective Subjects', 'icon' => 'fa-book', 'items' => $electiveEnrolled];
+                if ($coreEnrolled)
+                    $subjectGroupsUi[] = ['label' => 'Core Subjects', 'icon' => 'fa-graduation-cap', 'items' => $coreEnrolled];
+
+                // Default = ?subject=… if valid, otherwise the first subject in the dropdown
+                $orderedSubjects = array_merge($electiveEnrolled, $coreEnrolled);
+                $validCodes = array_column($orderedSubjects, 'subject_code');
+                $defaultSubject = $_GET['subject'] ?? ($orderedSubjects[0]['subject_code'] ?? '');
+                if (!in_array($defaultSubject, $validCodes, true)) {
+                    $defaultSubject = $orderedSubjects[0]['subject_code'] ?? '';
+                }
+
+                $selectedSubject = null;
+                foreach ($orderedSubjects as $es) {
+                    if ($es['subject_code'] === $defaultSubject) {
+                        $selectedSubject = $es;
+                        break;
+                    }
+                }
+                ?>
+                <div class="subject-dropdown" id="subjectDropdown">
+                    <button type="button" class="subject-dropdown-toggle" id="subjectDropdownToggle" aria-haspopup="listbox"
+                        aria-expanded="false">
+                        <i class="fa fa-book-open"></i>
+                        <span class="subject-dropdown-label" id="subjectDropdownLabel">
+                            <?= htmlspecialchars($selectedSubject['subject_name'] ?? 'No subjects') ?>
+                        </span>
+                        <i class="fa fa-chevron-down subject-dropdown-caret"></i>
+                    </button>
+
+                    <div class="subject-dropdown-menu" id="subjectDropdownMenu" role="listbox">
+                        <?php foreach ($subjectGroupsUi as $grp): ?>
+                            <div class="subject-group-label">
+                                <i class="fa <?= $grp['icon'] ?>"></i> <?= $grp['label'] ?>
+                            </div>
+                            <?php foreach ($grp['items'] as $es):
+                                $cnt = $subjectCounts[$es['subject_code']] ?? 0; ?>
+                                <button type="button" role="option"
+                                    class="subject-option<?= $es['subject_code'] === $defaultSubject ? ' active' : '' ?>"
+                                    data-subject="<?= htmlspecialchars($es['subject_code']) ?>"
+                                    data-name="<?= htmlspecialchars($es['subject_name']) ?>" data-count="<?= (int) $cnt ?>">
+                                    <span class="subject-option-name"><?= htmlspecialchars($es['subject_name']) ?></span>
+                                </button>
+                            <?php endforeach; ?>
+                        <?php endforeach; ?>
+
+                        <?php if (empty($subjectGroupsUi)): ?>
+                            <div class="subject-group-label">No subjects yet</div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Mobile heading (shown only on tablet/mobile, like the dashboard) -->
+                <div class="aq-text-sub">
+                    <h2 class="aq-mobile-heading">Assignment, Quiz and Learning Activities</h2>
+                    <p class="aq-mobile-paragraph">Keep track of your upcoming, pending, overdue, completed, and graded classworks.</p>
                 </div>
 
                 <div class="aq-header">
-
                     <div class="aq-header-left">
-                        <h1>Assignment Tasks and Learning Activities</h1>
+                        <h1>Assignment, Quiz and Learning Activities</h1>
                         <div class="sub">
-                            View and manage all your assignments across your subjects. Keep track of upcoming, pending, overdue, completed, and graded assignments so you can stay organized and submit your work on time.
+                            View and manage all your classworks across your subjects. Keep track of upcoming, pending, overdue, completed, and graded classworks so you can stay organized and submit your work on time.
                         </div>
                     </div>
                     <div class="aq-header-right">
-                        <!-- <h2>hello</h2> -->
-                         <div class="speech-bubble">
+                        <div class="speech-bubble">
                             <strong>BonBon</strong>
-
                             <p id="bonbonMessage"></p>
-
                         </div>
-                         <img src="../images/assignment-robot.png" alt="">
+                        <img class="image1" src="../images/assignment-robot.png" alt="">
+                        <img class="image2" src="../images/robot-ai5.png" alt="">
                     </div>
                 </div>
 
@@ -101,11 +192,9 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                     <button class="aq-chip" data-filter="all" type="button">
                         
                         <div>
-                            <div class="aq-chip-label">Total assignments</div>
-                            <div class="aq-chip-num">
-                                <?= (int) $totalAssignments ?>
-                            </div>
-                            <div class="aq-chip-sub">Across <?= count($subjectGroups) ?> subject<?= count($subjectGroups) === 1 ? '' : 's' ?></div>
+                            <div class="aq-chip-label">Total classworks</div>
+                            <div class="aq-chip-num" id="statTotal"><?= (int) $totalAssignments ?></div>
+                            <div class="aq-chip-sub" id="statTotalSub">Across <?= count($subjectGroups) ?> subject<?= count($subjectGroups) === 1 ? '' : 's' ?></div>
                         </div>
                         <div class="aq-chip-icon">
                             <i class="fa fa-list-check"></i>
@@ -115,9 +204,8 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                     <button class="aq-chip" data-filter="urgent" type="button">
                         <div>
                             <div class="aq-chip-label">Overdue</div>
-                            <div class="aq-chip-num"><?= (int) $urgentCount ?></div>
-                            
-                            <div class="aq-chip-sub warn"><?= $urgentCount > 0 ? 'Needs attention' : 'Nothing overdue' ?></div>
+                            <div class="aq-chip-num" id="statOverdue"><?= (int) $urgentCount ?></div>
+                            <div class="aq-chip-sub warn" id="statOverdueSub"><?= $urgentCount > 0 ? 'Needs attention' : 'Nothing overdue' ?></div>
                         </div>
                         <div class="aq-chip-icon">
                             <i class="fa fa-triangle-exclamation"></i>
@@ -127,7 +215,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                     <button class="aq-chip" data-filter="pending" type="button">
                         <div>
                             <div class="aq-chip-label">Pending</div>
-                            <div class="aq-chip-num"><?= (int) $pendingCount ?></div>
+                            <div class="aq-chip-num" id="statPending"><?= (int) $pendingCount ?></div>
                             
                             <div class="aq-chip-sub">Not yet submitted</div>
                         </div>
@@ -138,7 +226,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                     <button class="aq-chip" data-filter="completed" type="button">
                         <div>
                             <div class="aq-chip-label">Completed</div>
-                            <div class="aq-chip-num"><?= (int) $submittedOnlyCount ?></div>
+                            <div class="aq-chip-num" id="statCompleted"><?= (int) $submittedOnlyCount ?></div>
                             <div class="aq-chip-sub">Awaiting grade</div>
                         </div>
                         <div class="aq-chip-icon">
@@ -149,8 +237,8 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                     <button class="aq-chip" data-filter="graded" type="button">
                         <div>
                             <div class="aq-chip-label">Graded</div>
-                            <div class="aq-chip-num"><?= (int) $gradedCount ?></div>
-                            <div class="aq-chip-sub up"><?= $avgScore !== null ? 'Avg score ' . $avgScore . '%' : 'No grades yet' ?></div>
+                            <div class="aq-chip-num" id="statGraded"><?= (int) $gradedCount ?></div>
+                            <div class="aq-chip-sub up" id="statGradedSub"><?= $avgScore !== null ? 'Avg score ' . $avgScore . '%' : 'No grades yet' ?></div>
                         </div>
                         <div class="aq-chip-icon">
                             <i class="fa fa-file-circle-check"></i>
@@ -164,21 +252,23 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                     </div> -->
                     <div class="aq-search-box">
                         <i class="fa fa-search"></i>
-                        <input id="aqSearch" type="text" placeholder="Search assignments…" autocomplete="off">
+                        <input id="aqSearch" type="text" placeholder="Search classworks…" autocomplete="off">
                     </div>
                     <div class="aq-filter-dropdown" id="aqFilterDropdown">
                         <button class="aq-filter-dropdown-btn" id="aqFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
-                            <span id="aqFilterLabel">All assignments</span>
+                            <span id="aqFilterLabel">All classworks</span>
                             <i class="fa fa-chevron-down aq-chev"></i>
                         </button>
                         <div class="aq-filter-dropdown-menu" id="aqFilterMenu" role="listbox">
-                            <div class="aq-filter-option active" data-filter="all" role="option">All assignments</div>
+                            <div class="aq-filter-option active" data-filter="all" role="option">All classworks</div>
                             <div class="aq-filter-divider"></div>
                             <div class="aq-filter-option" data-filter="urgent" role="option">Overdue</div>
                             <div class="aq-filter-option" data-filter="pending" role="option">Pending</div>
                             <div class="aq-filter-option" data-filter="missing" role="option">Missing</div>
                             <div class="aq-filter-option" data-filter="completed" role="option">Completed</div>
                             <div class="aq-filter-option" data-filter="graded" role="option">Graded</div>
+                            <div class="aq-filter-option" data-filter="duesoon" role="option">Due soon</div>
+                            <div class="aq-filter-option" data-filter="submitted" role="option">Completed &amp; graded</div>
                             <?php
                             $hasTypeFilters = false;
                             foreach ($assignmentTypes as $type) {
@@ -211,8 +301,8 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                 <?php if (empty($subjectGroups)): ?>
                             <div class="aq-empty is-visible">
                                 <i class="fa fa-inbox"></i>
-                                <strong>No assignments yet</strong>
-                                <span>Join a class to see assignments here.</span>
+                                <strong>No classworks yet</strong>
+                                <span>Join a class to see classworks here.</span>
                             </div>
                 <?php else: ?>
                             <?php foreach ($subjectGroups as $group): ?>
@@ -283,14 +373,17 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                                                     }
 
                                                     $isUrgentFlag = ($status === 'missing' || ($status === 'pending' && $item['urgency'] === 'urgent')) ? 1 : 0;
+                                                    $scorePct = ($status === 'graded') ? $pct : '';
+                                                                                                        $isDueSoon = ($status === 'pending' && isset($item['days_left']) && $item   ['days_left'] >= 0 && $item['days_left'] <= 7) ? 1 : 0;
                                                     ?>
                                                             <a class="aq-card"
                                                                style="--accent: <?= $accent ?>"
                                                                data-status="<?= $status ?>"
                                                                data-type="<?= $typeSlug ?>"
                                                                data-urgent="<?= $isUrgentFlag ?>"
+                                                                                                                              data-duesoon="<?= $isDueSoon ?>"
                                                                data-title="<?= $titleLower ?>"
-                                                               href="/learning_management/public/?url=assignment_view&subject=<?= urlencode($item['subject_code']) ?>&id=<?= (int) $item['id'] ?>">
+                                                               href="/learning_management/public/?url=assignment_view&subject=<?= urlencode($item['subject_code']) ?>&id=<?= (int) $item['id'] ?>" data-subject="<?= htmlspecialchars($item['subject_code']) ?>" data-pct="<?= $scorePct ?>">
                                                                 <div class="aq-parent-card">
                                                                         <div class="aq-icon"><i class="fa <?= aq_status_icon($status) ?>"></i></div>
                                                                     <div class="aq-body">
@@ -335,7 +428,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
 
                             <div class="aq-empty" id="aqEmpty">
                                 <i class="fa fa-inbox"></i>
-                                <strong>No assignments match</strong>
+                                <strong>No classworks match</strong>
                                 <span>Try a different filter or clear your search.</span>
                             </div>
 
@@ -359,52 +452,46 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
         // ── BonBon contextual message for the Assignments page ──
         if ($urgentCount > 0) {
             $bonbonMsg = $urgentCount === 1
-                ? "Heads up — you have 1 overdue assignment. Let's knock that out first!"
-                : "Heads up — you have {$urgentCount} overdue assignments. Let's tackle those first!";
+                ? "Heads up — you have 1 overdue classworks. Let's knock that out first!"
+                : "Heads up — you have {$urgentCount} overdue classworks. Let's tackle those first!";
         } elseif ($pendingCount > 0) {
             $bonbonMsg = $pendingCount === 1
-                ? "You have 1 assignment waiting to be submitted. You've got this!"
-                : "You have {$pendingCount} assignments waiting to be submitted. You've got this!";
+                ? "You have 1 classworks waiting to be submitted. You've got this!"
+                : "You have {$pendingCount} classworks waiting to be submitted. You've got this!";
         } elseif ($submittedOnlyCount > 0) {
             $bonbonMsg = $submittedOnlyCount === 1
-                ? "Nice work! 1 assignment is submitted and waiting to be graded."
-                : "Nice work! {$submittedOnlyCount} assignments are submitted and waiting to be graded.";
+                ? "Nice work! 1 classworks is submitted and waiting to be graded."
+                : "Nice work! {$submittedOnlyCount} classworks are submitted and waiting to be graded.";
         } elseif ($gradedCount > 0) {
             $bonbonMsg = $avgScore !== null
                 ? "You're all caught up! Your average score so far is {$avgScore}%. Keep it up!"
-                : "You're all caught up on your assignments. Great job!";
+                : "You're all caught up on your classworks. Great job!";
         } else {
-            $bonbonMsg = "No assignments yet — once your teachers post some, they'll show up here.";
+            $bonbonMsg = "No classworks yet — once your teachers post some, they'll show up here.";
         }
         ?>
     </script>
 
     <script>
-        (function typewriter() {
-            const el = document.getElementById('bonbonMessage');
+        var bonbonTimer = null;
+        function typeBonbon(message) {
+            var el = document.getElementById('bonbonMessage');
             if (!el) return;
-
-            const message = <?= json_encode($bonbonMsg) ?>;
-            const speed = 28; // ms per character — lower = faster
-            let i = 0;
-
-            // cursor span that blinks while typing
-            const cursor = document.createElement('span');
+            clearTimeout(bonbonTimer);
+            el.textContent = '';
+            var cursor = document.createElement('span');
             cursor.className = 'typing-cursor';
             el.appendChild(cursor);
-
-            function type() {
+            var i = 0;
+            (function step() {
                 if (i < message.length) {
-                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                    i++;
-                    setTimeout(type, speed);
+                    cursor.insertAdjacentText('beforebegin', message.charAt(i++));
+                    bonbonTimer = setTimeout(step, 28);
                 } else {
-                    setTimeout(() => cursor.remove(), 1200);
+                    bonbonTimer = setTimeout(function () { cursor.remove(); }, 1200);
                 }
-            }
-
-            type();
-        })();
+            })();
+        }
     </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
@@ -433,9 +520,95 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
             var currentPage = 1;
             var perPage = 10;
 
+            var currentSubject = <?= json_encode($defaultSubject) ?>;
+
+            function setText(id, v) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = v;
+            }
+
+            function updateStats() {
+                var t = 0, u = 0, p = 0, c = 0, g = 0, sum = 0;
+                document.querySelectorAll('.aq-card').forEach(function (card) {
+                    if (card.dataset.subject !== currentSubject) return;
+                    t++;
+                    if (card.dataset.urgent === '1') u++;
+                    var s = card.dataset.status;
+                    if (s === 'pending') p++;
+                    else if (s === 'completed') c++;
+                    else if (s === 'graded') { g++; sum += parseFloat(card.dataset.pct) || 0; }
+                });
+
+                setText('statTotal', t);
+                setText('statTotalSub', 'In this subject');
+                setText('statOverdue', u);
+                setText('statOverdueSub', u > 0 ? 'Needs attention' : 'Nothing overdue');
+                setText('statPending', p);
+                setText('statCompleted', c);
+                setText('statGraded', g);
+                setText('statGradedSub', g > 0 ? 'Avg score ' + (Math.round(sum / g * 10) / 10) + '%' : 'No grades yet');
+
+                // BonBon message for the selected subject
+                var name = document.getElementById('subjectDropdownLabel').textContent.trim();
+                var msg;
+                if (t === 0) {
+                    msg = 'No classworks in ' + name + ' yet. Once your teacher posts some, they will show up here.';
+                } else if (u > 0) {
+                    msg = 'Heads up: you have ' + u + ' overdue classwork' + (u === 1 ? '' : 's') + ' in ' + name + ". Let's tackle " + (u === 1 ? 'it' : 'those') + ' first!';
+                } else if (p > 0) {
+                    msg = 'You have ' + p + ' classwork' + (p === 1 ? '' : 's') + ' waiting to be submitted in ' + name + ". You've got this!";
+                } else if (c > 0) {
+                    msg = 'Nice work! ' + c + ' classwork' + (c === 1 ? ' is' : 's are') + ' submitted and waiting to be graded.';
+                } else {
+                    msg = "You're all caught up in " + name + '! Your average score is ' + (Math.round(sum / Math.max(g, 1) * 10) / 10) + '%.';
+                }
+                typeBonbon(msg);
+            }
+
+            var ddWrap = document.getElementById('subjectDropdown');
+            var ddToggle = document.getElementById('subjectDropdownToggle');
+            var ddLabel = document.getElementById('subjectDropdownLabel');
+
+            function closeSubjectDropdown() {
+                ddWrap.classList.remove('open');
+                ddToggle.setAttribute('aria-expanded', 'false');
+            }
+
+            ddToggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var isOpen = ddWrap.classList.toggle('open');
+                ddToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!ddWrap.contains(e.target)) closeSubjectDropdown();
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeSubjectDropdown();
+            });
+
+            document.querySelectorAll('.subject-option').forEach(function (opt) {
+                opt.addEventListener('click', function () {
+                    closeSubjectDropdown();
+
+                    document.querySelectorAll('.subject-option').forEach(function (o) { o.classList.remove('active'); });
+                    opt.classList.add('active');
+
+                    ddLabel.textContent = opt.dataset.name;
+
+                    currentSubject = opt.dataset.subject;
+                    currentPage = 1;
+                    applyFilters();
+                    updateStats();
+                });
+            });
+
             function matchesFilter(card, filter) {
                 if (filter === 'all') return true;
                 if (filter === 'urgent') return card.dataset.urgent === '1';
+                if (filter === 'duesoon') return card.dataset.duesoon === '1';
+                if (filter === 'submitted') return card.dataset.status === 'completed' || card.dataset.status === 'graded';
                 if (filter === 'pending' || filter === 'missing' || filter === 'completed' || filter === 'graded') {
                     return card.dataset.status === filter;
                 }
@@ -452,7 +625,8 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                     cards.forEach(function (card) {
                         var filterOk = matchesFilter(card, activeFilter);
                         var searchOk = !query || (card.dataset.title || '').indexOf(query) !== -1;
-                        var show = filterOk && searchOk;
+                        var subjectOk = card.dataset.subject === currentSubject;
+                        var show = filterOk && searchOk && subjectOk;   
                         card.classList.toggle('aq-hide-filter', !show);
                         if (show) matches.push(card);
                     });
@@ -495,7 +669,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                 });
 
                 if (filter === 'all') {
-                    dropdownLabel.textContent = 'All assignments';
+                    dropdownLabel.textContent = 'All classworks';
                     activeTag.classList.remove('is-visible');
                 } else {
                     dropdownLabel.textContent = label;
@@ -535,7 +709,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                 });
             });
 
-            clearBtn.addEventListener('click', function () { setFilter('all', 'All assignments'); });
+            clearBtn.addEventListener('click', function () { setFilter('all', 'All classworks'); });
 
             searchInput.addEventListener('input', function () {
                 currentPage = 1;
@@ -554,7 +728,14 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                 });
             }
 
+            var initFilter = new URLSearchParams(window.location.search).get('filter');
+            var initOpt = initFilter ? document.querySelector('.aq-filter-option[data-filter="' + initFilter + '"]') : null;
+            if (initOpt) {
+                setFilter(initFilter, initOpt.childNodes[0].textContent.trim());
+            }
+
             applyFilters();
+            updateStats();
         });
     </script>
 </body>

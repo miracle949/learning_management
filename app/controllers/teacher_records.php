@@ -44,6 +44,8 @@ class teacher_records
 
     public function teacherDashboard()
     {
+        date_default_timezone_set('Asia/Manila'); // overdue check uses PHP time
+
         $teacher_id = $_SESSION['teacher_id'] ?? null;
 
         if (!$teacher_id) {
@@ -64,18 +66,23 @@ class teacher_records
         $totalStudents = array_sum(array_column($classes, 'student_count'));
         $submittedCount = $this->teacherModel->getTotalSubmittedAssignments($teacher_id);
         $submittedAssignments = $this->teacherModel->getSubmittedAssignmentsByTeacher($teacher_id);
-        $progressTrend = $this->teacherModel->getWeeklyProgressTrend($teacher_id);   // ← ADD
-        $progressStats = $this->teacherModel->getProgressStats($teacher_id);        // ← ADD
-        $pendingReviews = $this->teacherModel->getPendingReviewSubmissions($teacher_id); // ← ADD
-        $pendingReviews = $this->teacherModel->getPendingReviewSubmissions($teacher_id); // keep or remove, your call
-        $recentMaterials = $this->teacherModel->getRecentLearningMaterials($teacher_id); // ← ADD THIS
+        $progressTrend = $this->teacherModel->getWeeklyProgressTrend($teacher_id);
+        $progressStats = $this->teacherModel->getProgressStats($teacher_id);
+        $recentMaterials = $this->teacherModel->getRecentLearningMaterials($teacher_id);
         $progressOverview = $this->teacherModel->getClassProgressOverview($teacher_id);
         $teacherInfo = ['name' => $_SESSION['teacher_name'] ?? $_SESSION['name'] ?? 'Teacher'];
 
-        // ── NEW: replace enrolled students list + submitted assignments ──
-        $upcomingAssignments = $this->teacherModel->getUpcomingAssignments($teacher_id);
+        // what teacher.php actually reads
+        $pendingCount = $this->teacherModel->countPendingSubmissions($teacher_id);
+        $pendingList = $this->teacherModel->getPendingReviewSubmissions($teacher_id, 100);
+        $upcomingList = $this->teacherModel->getUpcomingAssignments($teacher_id, 7, 50);
+        $upcomingCount = count(array_unique(array_column($upcomingList, 'id')));
         $teacherAnnouncements = $this->teacherModel->getAnnouncementsByTeacher($teacher_id);
+        $batchInfo = $this->teacherModel->getTeacherBatchInfo($teacher_id);
 
+        // MISSING CLASSWORKS — overdue work students haven't submitted
+        // (seatwork, quiz, exam, activity, homework, performance task)
+        $missingList = $this->teacherModel->getMissingClassworks((int) $teacher_id, 100);
 
         require_once "../app/view/teacher.php";
     }
@@ -93,17 +100,17 @@ class teacher_records
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name = trim($_POST['name'] ?? '');
-            $email = trim($_POST['email'] ?? '');
-            $password = $_POST['password'] ?? '';
-            $pairs = $_POST['pairs'] ?? []; // [section_id => [subject_id, ...]]
+            $username = trim($_POST['username'] ?? '');
+            $password = '12345678';
+            $pairs = $_POST['pairs'] ?? [];
 
-            if (empty($name) || empty($email) || empty($password)) {
-                $_SESSION['error'] = "Name, email, and password are required.";
-                header("Location: " . $_SERVER['HTTP_REFERER']);
+            if ($name === '' || $username === '') {
+                $_SESSION['flash'] = ['type' => 'error', 'message' => 'Name and username are required.', 'page' => 'teacher_users'];
+                header("Location: /learning_management/public/?url=teacher_users");
                 exit;
             }
 
-            $teacher_id = $this->teacherModel->createTeacher($name, $email, $password);
+            $teacher_id = $this->teacherModel->createTeacher($name, $username, $password);
 
             if (!empty($pairs)) {
                 $this->teacherModel->assignPairs($teacher_id, $pairs);
@@ -135,19 +142,44 @@ class teacher_records
         $teacherModel = new Teacher();
 
         $submission_id = (int) ($_POST['submission_id'] ?? 0);
+        $student_id = (int) ($_POST['student_id'] ?? 0);
         $points_earned = (int) ($_POST['points_earned'] ?? 0);
         $feedback = trim($_POST['feedback'] ?? '');
         $assignment_id = (int) ($_POST['assignment_id'] ?? 0);
         $subject_id = (int) ($_POST['subject_id'] ?? 0);
-        $student_index = (int) ($_POST['student_index'] ?? 0);
+        $grade_id = (int) ($_POST['grade_id'] ?? 0);
+        $section_id = (int) ($_POST['section_id'] ?? 0);
+        $fromRecords = (($_POST['from'] ?? '') === 'records');
 
         if ($submission_id) {
+            // student already has a submission row: update it
             $teacherModel->saveGrade($submission_id, $points_earned, $feedback);
+        } elseif ($student_id && $assignment_id) {
+            // student never turned anything in: create the row with the grade
+            $teacherModel->saveGradeByStudent($assignment_id, $student_id, $points_earned, $feedback);
         }
 
-        header("Location: /learning_management/public/?url=works&assignment_id={$assignment_id}&subject_id={$subject_id}&student_index={$student_index}");
+        // keep the Records grid in sync with the new grade
+        $teacher_id = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+        if ($teacher_id && $subject_id && $section_id) {
+            $teacherModel->refreshClassRecords($subject_id, $section_id, (int) $teacher_id);
+        }
+
+        header("Location: /learning_management/public/?url=works"
+            . "&assignment_id={$assignment_id}"
+            . "&subject_id={$subject_id}"
+            . "&grade_id={$grade_id}"
+            . "&section_id={$section_id}"
+            . ($fromRecords ? '&from=records' : '')
+            . "&student_id={$student_id}");
         exit;
     }
+
     public function update_super_admin_Teacher()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -165,8 +197,7 @@ class teacher_records
 
         $teacher_id = (int) ($_POST['teacher_id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $password = $_POST['password'] ?? '';
+        $username = trim($_POST['username'] ?? '');
         $pairs = $_POST['pairs'] ?? [];
         $teacher_status = trim($_POST['teacher_status'] ?? 'Active');
 
@@ -176,13 +207,13 @@ class teacher_records
             exit;
         }
 
-        if (empty($name) || empty($email)) {
-            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Name and email are required.', 'page' => $urlPage];
+        if ($name === '' || $username === '') {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Name and username are required.', 'page' => $urlPage];
             header("Location: " . $redirectTo);
             exit;
         }
 
-        $this->teacherModel->updateTeacherInfo($teacher_id, $name, $email, $password);
+        $this->teacherModel->updateTeacherInfo($teacher_id, $name, $username);
 
         // CURRENT (broken):
         // FIXED:
@@ -222,7 +253,7 @@ class teacher_records
         echo json_encode(['success' => true]);
         exit;
     }
-    
+
     public function update_super_admin_Student()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -444,6 +475,61 @@ class teacher_records
         } else {
             echo json_encode(['success' => false, 'message' => 'Update failed.']);
         }
+        exit;
+    }
+
+    public function reportsPage()
+    {
+        $teacher_id = $_SESSION['teacher_id'] ?? null;
+        if (!$teacher_id) {
+            $user_id = $_SESSION['user_id'] ?? null;
+            $result = $this->teacherModel->getTeacherIdByUserId($user_id);
+            $teacher_id = $result['teacher_id'] ?? null;
+            if (!$teacher_id)
+                die("Teacher record not found.");
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+
+        $subjectId = (int) ($_GET['subject_id'] ?? 0);
+        $sectionId = (int) ($_GET['section_id'] ?? 0);
+
+        $filterOptions = $this->teacherModel->getTeacherSubjectsForReports($teacher_id);
+        $progressSummary = $this->teacherModel->getStudentProgressSummary($teacher_id, $subjectId, $sectionId);
+
+        $teacherInfo = ['name' => $_SESSION['teacher_name'] ?? $_SESSION['name'] ?? 'Teacher'];
+
+        extract([
+            'teacherInfo' => $teacherInfo,
+            'filterOptions' => $filterOptions,
+            'progressSummary' => $progressSummary,
+            'selectedSubjectId' => $subjectId,
+            'selectedSectionId' => $sectionId,
+        ]);
+
+        require_once "../teacher_folder/reports.php";
+    }
+
+    // AJAX — drill-down detail for one student
+    public function progressDetailAjax()
+    {
+        header('Content-Type: application/json');
+        $studentId = (int) ($_GET['student_id'] ?? 0);
+        $subjectId = (int) ($_GET['subject_id'] ?? 0);
+        $sectionId = (int) ($_GET['section_id'] ?? 0);
+
+        $teacher_id = $_SESSION['teacher_id'] ?? null;
+        if (!$teacher_id) {
+            $result = $this->teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = $result['teacher_id'] ?? null;
+        }
+
+        if (!$studentId || !$subjectId || !$teacher_id) {
+            echo json_encode(['success' => false, 'message' => 'Missing student or subject.']);
+            exit;
+        }
+
+        $rows = $this->teacherModel->getStudentProgressDetail($studentId, $subjectId, (int) $teacher_id, $sectionId);
+        echo json_encode(['success' => true, 'rows' => $rows]);
         exit;
     }
 }

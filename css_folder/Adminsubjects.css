@@ -357,7 +357,7 @@ textarea#editSubjectDescription {
     gap: 8px;
 }
 
-.curriculum-tabs a{
+.curriculum-tabs a {
     text-decoration: none;
 }
 
@@ -422,4 +422,138 @@ textarea#editSubjectDescription {
     background: #e0f2f1;
     color: #00695c;
     border-color: #b2dfdb;
+}
+
+.rows-divider {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding: 14px 0 10px;
+    margin-top: 4px;
+}
+
+.rows-divider span {
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+.rows-divider small {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1565c0;
+    background: #e3f2fd;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+.subject-row {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px 10px;
+    margin-bottom: 12px;
+    background: #fafbfc;
+}
+
+.subject-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.subject-row-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b7280;
+}
+
+.btn-remove-row {
+    border: 1px solid #fecaca;
+    background: #fff;
+    color: #dc2626;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-remove-row:hover {
+    background: #fdecea;
+}
+
+.btn-add-row {
+    width: 100%;
+    border: 2px dashed #bbdefb;
+    background: #f5faff;
+    color: #1565c0;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px;
+    border-radius: 14px;
+    margin-bottom: 4px;
+}
+
+.btn-add-row:hover:not(:disabled) {
+    background: #e3f2fd;
+}
+
+.btn-add-row:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* Make the form act as the flex column so the body can scroll */
+#addSubjectModal .modal-content {
+    max-height: calc(100vh - 2rem);
+    overflow: hidden;
+}
+
+#addSubjectModal .modal-content>form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100vh - 2rem);
+}
+
+#addSubjectModal .modal-header,
+#addSubjectModal .modal-footer {
+    flex-shrink: 0;
+}
+
+#addSubjectModal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#addSubjectModal .modal-content,
+#editSubjectModal .modal-content {
+    max-height: calc(100vh - 2rem);
+    overflow: hidden;
+}
+
+#addSubjectModal .modal-content>form,
+#editSubjectModal .modal-content>form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100vh - 2rem);
+}
+
+#addSubjectModal .modal-header,
+#addSubjectModal .modal-footer,
+#editSubjectModal .modal-header,
+#editSubjectModal .modal-footer {
+    flex-shrink: 0;
+}
+
+#addSubjectModal .modal-body,
+#editSubjectModal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
 }

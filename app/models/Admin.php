@@ -36,20 +36,6 @@ class Admin extends Model
     SELECT * FROM (
 
         SELECT
-            'enrollment' AS action,
-            CONCAT(u.name, ' enrolled in ', s.subject_name, ' · ', sec.section_name) AS description,
-            'student' AS role,
-            u.name AS user_name,
-            se.enrolled_at AS created_at
-        FROM tbl_student_enrollments se
-        JOIN tbl_students st  ON st.id  = se.student_id
-        JOIN tbl_users u      ON u.id   = st.user_id
-        JOIN tbl_subjects s   ON s.id   = se.subject_id
-        JOIN tbl_sections sec ON sec.id = se.section_id
-
-        UNION ALL
-
-        SELECT
             'module_created' AS action,
             CONCAT(COALESCE(u.name, 'A teacher'), ' created module ', im.title, ' in ', s.subject_name) AS description,
             'teacher' AS role,
@@ -77,23 +63,23 @@ class Admin extends Model
         UNION ALL
 
         SELECT
-            CASE WHEN qr.passed = 1 THEN 'quiz_passed' ELSE 'quiz_submitted' END AS action,
+            CASE WHEN (SUM(qr.is_correct) / COUNT(*)) >= 0.75 THEN 'quiz_passed' ELSE 'quiz_submitted' END AS action,
             CONCAT(
                 u.name,
-                CASE WHEN qr.passed = 1 THEN ' passed' ELSE ' submitted' END,
-                ' quiz in ', s.subject_name,
-                ' (', qr.score, '/', qr.total, ')'
+                CASE WHEN (SUM(qr.is_correct) / COUNT(*)) >= 0.75 THEN ' passed' ELSE ' submitted' END,
+                ' quiz (', qr.quiz_title, ') in ', s.subject_name,
+                ' (', SUM(qr.is_correct), '/', COUNT(*), ')'
             ) AS description,
             'student' AS role,
             u.name AS user_name,
-            qr.taken_at AS created_at
+            MAX(qr.taken_at) AS created_at
         FROM tbl_quiz_results qr
-        JOIN tbl_interactive_contents ic ON ic.id = qr.content_id
-        JOIN tbl_lessons l               ON l.id  = ic.lesson_id
+        JOIN tbl_lessons l               ON l.id  = qr.lesson_id
         JOIN tbl_interactive_modules im  ON im.id = l.interactive_module_id
         JOIN tbl_subjects s              ON s.id  = im.subject_id
         JOIN tbl_students st             ON st.id = qr.student_id
         JOIN tbl_users u                 ON u.id  = st.user_id
+        GROUP BY qr.student_id, qr.lesson_id, qr.quiz_id, u.name, s.subject_name
 
         UNION ALL
 
@@ -116,8 +102,8 @@ class Admin extends Model
         SELECT
             'subject_created' AS action,
             CONCAT('Subject ', s.subject_name, ' was created · ', COALESCE(gl.name, '')) AS description,
-            'superadmin' AS role,
-            'Super Admin' AS user_name,
+            'admin' AS role,
+            'Admin' AS user_name,
             s.created_at AS created_at
         FROM tbl_subjects s
         LEFT JOIN tbl_grade_level gl ON gl.id = s.grade_level_id
@@ -128,13 +114,39 @@ class Admin extends Model
         SELECT
             'subject_updated' AS action,
             CONCAT('Subject ', s.subject_name, ' was updated · ', COALESCE(gl.name, '')) AS description,
-            'superadmin' AS role,
-            'Super Admin' AS user_name,
+            'admin' AS role,
+            'Admin' AS user_name,
             s.updated_at AS created_at
         FROM tbl_subjects s
         LEFT JOIN tbl_grade_level gl ON gl.id = s.grade_level_id
-        WHERE s.updated_at IS NOT NULL
+                WHERE s.updated_at IS NOT NULL
           AND s.updated_at <> s.created_at
+
+        UNION ALL
+
+        SELECT
+            'enrollment' AS action,
+            CONCAT(
+                COALESCE((SELECT u2.name
+                          FROM tbl_teacher_assignments ta
+                          JOIN tbl_teachers t2 ON t2.id = ta.teacher_id
+                          JOIN tbl_users u2    ON u2.id = t2.user_id
+                          WHERE ta.subject_id = se.subject_id
+                            AND ta.section_id = se.section_id
+                          LIMIT 1), 'A teacher'),
+                ' enrolled ', COUNT(DISTINCT se.student_id), ' students in ',
+                s.subject_name, ' · ', sec.section_name
+            ) AS description,
+            'teacher' AS role,
+            'Teacher' AS user_name,
+            MAX(se.enrolled_at) AS created_at
+        FROM tbl_student_enrollments se
+        JOIN tbl_subjects s   ON s.id   = se.subject_id
+        JOIN tbl_sections sec ON sec.id = se.section_id
+        GROUP BY se.subject_id, se.section_id,
+                 DATE_FORMAT(se.enrolled_at, '%Y-%m-%d %H:%i'),
+                 s.subject_name, sec.section_name
+        HAVING COUNT(DISTINCT se.student_id) > 1
 
     ) AS combined
     WHERE created_at IS NOT NULL
@@ -152,6 +164,62 @@ class Admin extends Model
         }
 
         return $logs;
+    }
+
+    // ── School years ──
+    public function getAcademicYears(): array
+    {
+        try {
+            $res = $this->db->query("SELECT * FROM tbl_academic_years ORDER BY start_date DESC");
+            return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    public function countStudentsEnrolledBetween(string $start, string $end): int
+    {
+        $stmt = $this->db->prepare("
+        SELECT COUNT(DISTINCT student_id) AS total
+        FROM tbl_student_enrollments
+        WHERE enrolled_at BETWEEN ? AND ?
+    ");
+        $stmt->bind_param("ss", $start, $end);
+        $stmt->execute();
+        return (int) $stmt->get_result()->fetch_assoc()['total'];
+    }
+
+    public function countTeachersCreatedBetween(string $start, string $end): ?int
+    {
+        try {
+            $stmt = $this->db->prepare("
+            SELECT COUNT(*) AS total
+            FROM tbl_teachers t
+            JOIN tbl_users u ON t.user_id = u.id
+            WHERE u.role = 'teacher' AND u.created_at BETWEEN ? AND ?
+        ");
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            return (int) $stmt->get_result()->fetch_assoc()['total'];
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
+    }
+
+    public function countSectionsActiveBetween(string $start, string $end): ?int
+    {
+        try {
+            $stmt = $this->db->prepare("
+            SELECT COUNT(DISTINCT section_id) AS total
+            FROM tbl_student_enrollments
+            WHERE enrolled_at BETWEEN ? AND ?
+        ");
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            return (int) $stmt->get_result()->fetch_assoc()['total'];
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
     }
 
     public function countStudentsByStatus(string $status): int
@@ -201,13 +269,17 @@ class Admin extends Model
         return [];
     }
 
+    /**
+     * Import the masterlist CSV.
+     *
+     * The WHOLE file is validated first. If any row has a problem
+     * (LRN not exactly 12 digits, grade level that doesn't exist such as
+     * "Grade 13", duplicate LRN in the file, missing name), NOTHING is
+     * imported and the problems are returned so the admin can fix the file.
+     */
     public function importMasterlistFromCSV(string $filePath, string $schoolYear): array
     {
-        $inserted = 0;
-        $updated = 0;
-        $skipped = 0;
-        $errors = [];
-        $gradeSectionCounts = []; // NEW — tracks grade_level_id + section_id pairs actually written
+        $maxErrorsShown = 20;
 
         try {
             if (($handle = fopen($filePath, "r")) === false) {
@@ -215,20 +287,221 @@ class Admin extends Model
             }
 
             $header = fgetcsv($handle);
-            $expected = ['student_LRN', 'first_name', 'last_name'];
-            $headerLower = array_map('strtolower', $header);
-
-            foreach ($expected as $col) {
-                if (!in_array(strtolower($col), $headerLower)) {
-                    fclose($handle);
-                    return ['success' => false, 'message' => "Missing required column: $col"];
-                }
+            if (!$header || count(array_filter($header, fn($h) => trim((string) $h) !== '')) === 0) {
+                fclose($handle);
+                return ['success' => false, 'message' => 'The file is empty. Please check it and try again.'];
             }
 
+            // Normalise headers: strip Excel BOM, trim, lowercase
+            $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
+            $headerLower = array_map(fn($h) => strtolower(trim((string) $h)), $header);
             $colIndex = array_flip($headerLower);
 
+            $findCol = function (array $names) use ($colIndex) {
+                foreach ($names as $n) {
+                    if (array_key_exists($n, $colIndex)) {
+                        return $colIndex[$n];
+                    }
+                }
+                return null;
+            };
+
+            $lrnCol = $findCol(['student_lrn', 'lrn']);
+            $firstCol = $findCol(['first_name', 'firstname']);
+            $lastCol = $findCol(['last_name', 'lastname']);
+            $middleCol = $findCol(['middle_name', 'middlename']);
+            $gradeCol = $findCol(['grade_level_id', 'grade_level', 'grade']);
+            $sectionIdCol = $findCol(['section_id']);
+            $sectionNameCol = $findCol(['section', 'section_name']);
+            $strandCol = $findCol(['strand']);
+            $syCol = $findCol(['school_year', 'sy']);
+
+            $missing = [];
+            if ($lrnCol === null)
+                $missing[] = 'LRN';
+            if ($firstCol === null)
+                $missing[] = 'First Name';
+            if ($lastCol === null)
+                $missing[] = 'Last Name';
+            if ($gradeCol === null)
+                $missing[] = 'Grade Level';
+            if ($missing) {
+                fclose($handle);
+                return ['success' => false, 'message' => 'Your file is missing these columns: ' . implode(', ', $missing) . '.'];
+            }
+
+            // ---- Grade levels from the database ----
+            $gradeLevels = $this->db->query("SELECT id, name FROM tbl_grade_level")->fetch_all(MYSQLI_ASSOC);
+            $gradeById = [];
+            $gradeByNumber = [];
+            $gradeByName = [];
+            foreach ($gradeLevels as $gl) {
+                $gradeById[(int) $gl['id']] = $gl['name'];
+                $gradeByName[strtolower(trim($gl['name']))] = (int) $gl['id'];
+                if (preg_match('/(\d+)/', $gl['name'], $m)) {
+                    $gradeByNumber[(int) $m[1]] = (int) $gl['id'];
+                }
+            }
+            $allowedGrades = implode(' and ', array_values($gradeById));
+
+            $resolveGrade = function (string $raw) use ($gradeById, $gradeByNumber, $gradeByName): ?int {
+                $v = strtolower(trim($raw));
+                if ($v === '')
+                    return null;
+                if (isset($gradeByName[$v]))
+                    return $gradeByName[$v];
+                if (ctype_digit($v)) {
+                    $n = (int) $v;
+                    if (isset($gradeById[$n]))
+                        return $n;
+                    if (isset($gradeByNumber[$n]))
+                        return $gradeByNumber[$n];
+                    return null;
+                }
+                if (preg_match('/^(?:grade|g)\s*-?\s*(\d+)$/', $v, $m)) {
+                    return $gradeByNumber[(int) $m[1]] ?? null;
+                }
+                return null;
+            };
+
+            // ---- Sections from the database (match by ID or by name) ----
+            $sectionsById = [];
+            $sectionsByName = [];
+            $secRows = $this->db->query("SELECT id, section_name, grade_level_id FROM tbl_sections")->fetch_all(MYSQLI_ASSOC);
+            foreach ($secRows as $sec) {
+                $sectionsById[(int) $sec['id']] = $sec;
+                // squash extra spaces so "CSS  12-3" still matches "CSS 12-3"
+                $key = strtolower(preg_replace('/\s+/', ' ', trim($sec['section_name'])));
+                $sectionsByName[$key] = $sec;
+            }
+
+            // ---------- PASS 1: validate every row, write nothing ----------
+            $rows = [];
+            $errors = [];
+            $seenLrns = [];
+            $line = 1;
+
+            while (($row = fgetcsv($handle)) !== false) {
+                $line++;
+                if (count(array_filter($row, fn($c) => trim((string) $c) !== '')) === 0) {
+                    continue;
+                }
+
+                $lrn = preg_replace('/\s+/', '', (string) ($row[$lrnCol] ?? ''));
+                $firstName = trim((string) ($row[$firstCol] ?? ''));
+                $lastName = trim((string) ($row[$lastCol] ?? ''));
+                $middleName = $middleCol !== null ? trim((string) ($row[$middleCol] ?? '')) : '';
+                $gradeRaw = trim((string) ($row[$gradeCol] ?? ''));
+                $sectionIdRaw = $sectionIdCol !== null ? trim((string) ($row[$sectionIdCol] ?? '')) : '';
+                $sectionNameRaw = $sectionNameCol !== null ? trim((string) ($row[$sectionNameCol] ?? '')) : '';
+                $strand = $strandCol !== null ? trim((string) ($row[$strandCol] ?? '')) : '';
+                $rowSy = $syCol !== null ? trim((string) ($row[$syCol] ?? '')) : '';
+
+                $rowErrors = [];
+
+                // LRN
+                if ($lrn === '') {
+                    $rowErrors[] = 'no LRN';
+                } elseif (!preg_match('/^\d{12}$/', $lrn)) {
+                    $rowErrors[] = preg_match('/^\d+$/', $lrn)
+                        ? "LRN $lrn should have 12 numbers (it has " . strlen($lrn) . ")"
+                        : "LRN $lrn should only have numbers (12 numbers)";
+                } elseif (isset($seenLrns[$lrn])) {
+                    $rowErrors[] = "LRN $lrn is used twice (same as row {$seenLrns[$lrn]})";
+                } else {
+                    $seenLrns[$lrn] = $line;
+                }
+
+                // Name
+                if ($firstName === '' || $lastName === '') {
+                    $rowErrors[] = 'first name or last name is missing';
+                }
+
+                // Grade level
+                $gradeLevelId = null;
+                if ($gradeRaw === '') {
+                    $rowErrors[] = 'no grade level';
+                } else {
+                    $gradeLevelId = $resolveGrade($gradeRaw);
+                    if ($gradeLevelId === null) {
+                        $shown = ctype_digit($gradeRaw) && (int) $gradeRaw > 2 ? "Grade $gradeRaw" : $gradeRaw;
+                        $rowErrors[] = "\"$shown\" is not a grade level here (only $allowedGrades)";
+                    }
+                }
+
+                // Section (by ID first, otherwise by name)
+                $sectionId = null;
+                $secRow = null;
+                if ($sectionIdRaw !== '') {
+                    if (ctype_digit($sectionIdRaw) && isset($sectionsById[(int) $sectionIdRaw])) {
+                        $secRow = $sectionsById[(int) $sectionIdRaw];
+                    } else {
+                        $rowErrors[] = "section ID \"$sectionIdRaw\" does not exist";
+                    }
+                } elseif ($sectionNameRaw !== '') {
+                    $key = strtolower(preg_replace('/\s+/', ' ', $sectionNameRaw));
+                    $secRow = $sectionsByName[$key] ?? null;
+                    if (!$secRow) {
+                        $rowErrors[] = "section \"$sectionNameRaw\" does not exist (create it first in Sections)";
+                    }
+                }
+                if ($secRow) {
+                    if ($gradeLevelId && (int) $secRow['grade_level_id'] !== $gradeLevelId) {
+                        $rowErrors[] = "section \"{$secRow['section_name']}\" is not a " . ($gradeById[$gradeLevelId] ?? 'that grade') . " section";
+                    } else {
+                        $sectionId = (int) $secRow['id'];
+                    }
+                }
+
+                if ($sectionIdCol === null && $sectionNameCol === null)
+                    $missing[] = 'Section';
+
+                if ($sectionId === null && !$rowErrors) {
+                    $rowErrors[] = 'no section (add a Section column, e.g. CSS 12-3)';
+                }
+
+                if ($rowErrors) {
+                    $errors[] = "Row $line: " . implode('; ', $rowErrors) . '.';
+                    continue;
+                }
+
+                $rows[] = [
+                    'lrn' => $lrn,
+                    'first' => $firstName,
+                    'last' => $lastName,
+                    'middle' => $middleName,
+                    'grade' => $gradeLevelId,
+                    'section' => $sectionId,
+                    'strand' => $strand,
+                    'sy' => $rowSy !== '' ? $rowSy : $schoolYear,
+                ];
+            }
+            fclose($handle);
+
+            if ($errors) {
+                $total = count($errors);
+                $shownErrors = array_slice($errors, 0, $maxErrorsShown);
+                if ($total > $maxErrorsShown) {
+                    $shownErrors[] = '…and ' . ($total - $maxErrorsShown) . ' more.';
+                }
+                return [
+                    'success' => false,
+                    'message' => "Nothing was uploaded. Please fix " . ($total === 1 ? "this 1 row" : "these $total rows") . " and try again:",
+                    'errors' => $shownErrors,
+                ];
+            }
+
+            if (!$rows) {
+                return ['success' => false, 'message' => 'The file has no students in it.'];
+            }
+
+            // ---------- PASS 2: everything is valid -> save all rows ----------
+            $inserted = 0;
+            $updated = 0;
+            $gradeSectionCounts = [];
+
             $stmt = $this->db->prepare("
-            INSERT INTO tbl_master_lrn 
+            INSERT INTO tbl_master_lrn
                 (student_LRN, first_name, last_name, middle_name, grade_level_id, section_id, strand, school_year, enrollment_status, imported_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Active', NOW())
             ON DUPLICATE KEY UPDATE
@@ -241,46 +514,30 @@ class Admin extends Model
                 school_year = VALUES(school_year),
                 updated_at = NOW()
         ");
-
             if (!$stmt) {
-                fclose($handle);
                 return ['success' => false, 'message' => 'Prepare failed: ' . $this->db->error];
             }
 
-            while (($row = fgetcsv($handle)) !== false) {
-                $lrn = trim($row[$colIndex['student_lrn']] ?? '');
-
-                if (!preg_match('/^\d{12}$/', $lrn)) {
-                    $skipped++;
-                    $errors[] = "Skipped invalid LRN: $lrn";
-                    continue;
-                }
-
-                $firstName = trim($row[$colIndex['first_name']] ?? '');
-                $lastName = trim($row[$colIndex['last_name']] ?? '');
-                $middleName = array_key_exists('middle_name', $colIndex) ? trim($row[$colIndex['middle_name']] ?? '') : '';
-                $gradeLevel = array_key_exists('grade_level_id', $colIndex) ? (trim($row[$colIndex['grade_level_id']] ?? '') ?: null) : null;
-                $sectionId = array_key_exists('section_id', $colIndex) ? (trim($row[$colIndex['section_id']] ?? '') ?: null) : null;
-                $strand = array_key_exists('strand', $colIndex) ? trim($row[$colIndex['strand']] ?? '') : '';
-
+            $this->db->begin_transaction();
+            foreach ($rows as $r) {
                 $stmt->bind_param(
                     "ssssiiss",
-                    $lrn,
-                    $firstName,
-                    $lastName,
-                    $middleName,
-                    $gradeLevel,
-                    $sectionId,
-                    $strand,
-                    $schoolYear
+                    $r['lrn'],
+                    $r['first'],
+                    $r['last'],
+                    $r['middle'],
+                    $r['grade'],
+                    $r['section'],
+                    $r['strand'],
+                    $r['sy']
                 );
 
-                $ok = $stmt->execute();
-
-                if (!$ok) {
-                    $skipped++;
-                    $errors[] = "Row with LRN $lrn failed: " . $stmt->error;
-                    continue;
+                if (!$stmt->execute()) {
+                    $this->db->rollback();
+                    return [
+                        'success' => false,
+                        'message' => "Nothing was uploaded. Something went wrong while saving LRN {$r['lrn']}. Please try again.",
+                    ];
                 }
 
                 if ($stmt->affected_rows === 1) {
@@ -289,38 +546,37 @@ class Admin extends Model
                     $updated++;
                 }
 
-                // NEW — only tally grade/section for rows that actually wrote (insert or update),
-                // and only when both IDs are present. Skips a wasted count for rows that
-                // technically matched but had NULL grade/section.
-                if (($stmt->affected_rows === 1 || $stmt->affected_rows === 2) && $gradeLevel && $sectionId) {
-                    $key = $gradeLevel . '_' . $sectionId;
+                if (($stmt->affected_rows === 1 || $stmt->affected_rows === 2) && $r['grade'] && $r['section']) {
+                    $key = $r['grade'] . '_' . $r['section'];
                     if (!isset($gradeSectionCounts[$key])) {
                         $gradeSectionCounts[$key] = [
-                            'grade_level_id' => (int) $gradeLevel,
-                            'section_id' => (int) $sectionId,
+                            'grade_level_id' => (int) $r['grade'],
+                            'section_id' => (int) $r['section'],
                             'count' => 0,
                         ];
                     }
                     $gradeSectionCounts[$key]['count']++;
                 }
             }
-
-            fclose($handle);
+            $this->db->commit();
 
             return [
                 'success' => true,
                 'inserted' => $inserted,
                 'updated' => $updated,
-                'skipped' => $skipped,
-                'errors' => $errors,
-                'grade_section_counts' => array_values($gradeSectionCounts), // NEW
+                'skipped' => 0,
+                'errors' => [],
+                'grade_section_counts' => array_values($gradeSectionCounts),
             ];
 
         } catch (\Throwable $e) {
-            // Catches mysqli exceptions, TypeErrors, anything — guarantees valid JSON always comes back
+            try {
+                $this->db->rollback();
+            } catch (\Throwable $ignored) {
+            }
             return [
                 'success' => false,
-                'message' => 'Import failed: ' . $e->getMessage(),
+                'message' => 'Something went wrong while uploading. Please try again.',
             ];
         }
     }
@@ -336,68 +592,118 @@ class Admin extends Model
         return $stmt->get_result()->fetch_assoc(); // null if no match
     }
 
-    public function getRecentEnrollments($limit = 5)
+    public function getRecentEnrollments($limit = 5, $start = null, $end = null)
     {
+        // Newly registered students (not "opened a subject")
+        $where = ($start && $end) ? "AND st.created_at BETWEEN ? AND ?" : "";
         $stmt = $this->db->prepare("
-        SELECT u.name, s.subject_name, sec.section_name,
-               gl.name AS grade_level, se.enrolled_at
-        FROM tbl_student_enrollments se
-        JOIN tbl_students st ON st.id = se.student_id
-        JOIN tbl_users u ON u.id = st.user_id
-        JOIN tbl_subjects s ON s.id = se.subject_id
-        JOIN tbl_sections sec ON sec.id = se.section_id
-        JOIN tbl_grade_level gl ON gl.id = sec.grade_level_id
-        ORDER BY se.enrolled_at DESC LIMIT ?
+        SELECT u.name,
+               sec.section_name,
+               gl.name AS grade_level,
+               st.created_at AS enrolled_at
+        FROM tbl_students st
+        JOIN tbl_users u        ON u.id = st.user_id
+        JOIN tbl_sections sec   ON sec.id = st.section_id
+        JOIN tbl_grade_level gl ON gl.id = st.grade_level_id
+        WHERE u.role = 'student' $where
+        ORDER BY st.created_at DESC
+        LIMIT ?
     ");
-        $stmt->bind_param("i", $limit);
+        if ($where) {
+            $stmt->bind_param("ssi", $start, $end, $limit);
+        } else {
+            $stmt->bind_param("i", $limit);
+        }
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function getRecentAnnouncements($limit = 5)
+    public function getRecentAnnouncements($limit = 5, $start = null, $end = null)
     {
+        $where = ($start && $end) ? "AND n.created_at BETWEEN ? AND ?" : "";
         $stmt = $this->db->prepare("
-            SELECT n.title, n.message, n.created_at,
-                   s.subject_name, u.name AS teacher_name
-            FROM tbl_notifications n
-            JOIN tbl_subjects s ON s.id = n.subject_id
-            JOIN tbl_users u ON u.id = n.sender_id
-            WHERE n.type = 'announcement'
-            ORDER BY n.created_at DESC LIMIT ?
-        ");
-        $stmt->bind_param("i", $limit);
+        SELECT n.title, n.message, n.created_at,
+               s.subject_name, u.name AS teacher_name
+        FROM tbl_notifications n
+        JOIN tbl_subjects s ON s.id = n.subject_id
+        JOIN tbl_users u ON u.id = n.sender_id
+        WHERE n.type = 'announcement' $where
+        ORDER BY n.created_at DESC LIMIT ?
+    ");
+        if ($where) {
+            $stmt->bind_param("ssi", $start, $end, $limit);
+        } else {
+            $stmt->bind_param("i", $limit);
+        }
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function getTeacherWorkload()
+    public function getTeacherWorkload($start = null, $end = null)
     {
-        $result = $this->db->query("
+        $join = "";
+        $types = "";
+        $params = [];
+
+        if ($start && $end) {
+            $join = "INNER JOIN tbl_student_enrollments se
+                    ON se.subject_id = ta.subject_id
+                   AND se.section_id = ta.section_id
+                   AND se.enrolled_at BETWEEN ? AND ?";
+            $types = "ss";
+            $params = [$start, $end];
+        }
+
+        $stmt = $this->db->prepare("
         SELECT u.name AS teacher_name,
                COUNT(DISTINCT CONCAT(ta.subject_id, '-', ta.section_id)) AS class_count
         FROM tbl_teachers t
         JOIN tbl_users u ON t.user_id = u.id
         INNER JOIN tbl_teacher_assignments ta ON ta.teacher_id = t.id
+        $join
         WHERE u.role = 'teacher'
         GROUP BY t.id, u.name
         HAVING class_count > 0
         ORDER BY class_count DESC
         LIMIT 5
     ");
-        return $result->fetch_all(MYSQLI_ASSOC);
+
+        if ($params) {
+            $stmt->bind_param($types, ...$params);
+        }
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function getEnrollmentByGrade()
+    public function getEnrollmentByGrade($start = null, $end = null)
     {
-        $result = $this->db->query("
-            SELECT gl.name AS grade_level, COUNT(se.student_id) AS total
-            FROM tbl_student_enrollments se
-            JOIN tbl_sections sec ON sec.id = se.section_id
-            JOIN tbl_grade_level gl ON gl.id = sec.grade_level_id
-            GROUP BY gl.id, gl.name
-            ORDER BY gl.name ASC
-        ");
-        return $result->fetch_all(MYSQLI_ASSOC);
+        $where = "WHERE u.role = 'student'";
+        $params = [];
+        $types = '';
+
+        if ($start && $end) {
+            $where .= " AND EXISTS (SELECT 1 FROM tbl_student_enrollments se
+                                WHERE se.student_id = s.id
+                                  AND se.enrolled_at BETWEEN ? AND ?)";
+            $params = [$start, $end];
+            $types = 'ss';
+        }
+
+        $stmt = $this->db->prepare("
+        SELECT gl.name AS grade_level, COUNT(*) AS total
+        FROM tbl_students s
+        JOIN tbl_users u        ON s.user_id = u.id
+        JOIN tbl_grade_level gl ON s.grade_level_id = gl.id
+        JOIN tbl_sections sec   ON s.section_id = sec.id
+        $where
+        GROUP BY gl.id, gl.name
+        ORDER BY gl.name ASC
+    ");
+        if ($params) {
+            $stmt->bind_param($types, ...$params);
+        }
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
     // ============================================================
@@ -525,32 +831,38 @@ class Admin extends Model
         $stmt->close();
     }
 
-    public function getTeacherStatusCounts(): array
+    public function getTeacherStatusCounts(?string $start = null, ?string $end = null): array
     {
-        $result = $this->db->query("
+        $yearSql = ($start && $end) ? " AND u.created_at BETWEEN ? AND ?" : '';
+
+        $sql = "
         SELECT t.id AS teacher_id, COUNT(DISTINCT ta.id) AS class_count
         FROM tbl_teachers t
         JOIN tbl_users u ON t.user_id = u.id
         LEFT JOIN tbl_teacher_assignments ta ON ta.teacher_id = t.id
-        WHERE u.role = 'teacher'
+        WHERE u.role = 'teacher' {$yearSql}
         GROUP BY t.id
-    ");
+    ";
+
+        if ($yearSql) {
+            $stmt = $this->db->prepare($sql);
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            $result = $stmt->get_result();
+        } else {
+            $result = $this->db->query($sql);
+        }
 
         $active = 0;
         $inactive = 0;
         while ($row = $result->fetch_assoc()) {
-            if ((int) $row['class_count'] > 0) {
+            if ((int) $row['class_count'] > 0)
                 $active++;
-            } else {
+            else
                 $inactive++;
-            }
         }
 
-        return [
-            'total' => $active + $inactive,
-            'active' => $active,
-            'inactive' => $inactive,
-        ];
+        return ['total' => $active + $inactive, 'active' => $active, 'inactive' => $inactive];
     }
 
     public function getEnrolledStudentsBySubject($subject_id, $teacher_id)
@@ -593,34 +905,45 @@ class Admin extends Model
         return array_values($grouped);
     }
 
-    public function getMasterlistStatusCounts(): array
+    public function getMasterlistStatusCounts($start = null, $end = null): array
     {
-        $result = $this->db->query("
+        $where = ($start && $end) ? "WHERE imported_at BETWEEN ? AND ?" : "";
+        $stmt = $this->db->prepare("
         SELECT
             SUM(CASE WHEN is_matched = 1 THEN 1 ELSE 0 END) AS enrolled,
             SUM(CASE WHEN is_matched = 0 THEN 1 ELSE 0 END) AS pending
         FROM tbl_master_lrn
+        $where
     ");
-        $row = $result->fetch_assoc();
+        if ($where) {
+            $stmt->bind_param("ss", $start, $end);
+        }
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
         return [
             'enrolled' => (int) ($row['enrolled'] ?? 0),
             'pending' => (int) ($row['pending'] ?? 0),
         ];
     }
 
-    public function getRecentPendingMasterlist(int $limit = 5): array
+    public function getRecentPendingMasterlist(int $limit = 5, $start = null, $end = null): array
     {
+        $where = ($start && $end) ? "AND ml.imported_at BETWEEN ? AND ?" : "";
         $stmt = $this->db->prepare("
         SELECT ml.student_LRN, ml.first_name, ml.last_name, ml.middle_name,
                gl.name AS grade_level, sec.section_name
         FROM tbl_master_lrn ml
         LEFT JOIN tbl_grade_level gl ON ml.grade_level_id = gl.id
         LEFT JOIN tbl_sections sec ON ml.section_id = sec.id
-        WHERE ml.is_matched = 0
+        WHERE ml.is_matched = 0 $where
         ORDER BY ml.imported_at DESC
         LIMIT ?
     ");
-        $stmt->bind_param("i", $limit);
+        if ($where) {
+            $stmt->bind_param("ssi", $start, $end, $limit);
+        } else {
+            $stmt->bind_param("i", $limit);
+        }
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
@@ -631,8 +954,20 @@ class Admin extends Model
         string $section = '',
         string $status = '',
         int $limit = 10,
-        int $offset = 0
+        int $offset = 0,
+        ?string $start = null,
+        ?string $end = null
     ): array {
+        $params = [];
+        $types = '';
+        $yearSql = '';
+        if ($start && $end) {
+            $yearSql = " AND u.created_at BETWEEN ? AND ?";
+            $params[] = $start;
+            $params[] = $end;
+            $types .= 'ss';
+        }
+
         $innerSQL = "
             SELECT
                 t.id   AS teacher_id,
@@ -661,13 +996,11 @@ class Admin extends Model
             LEFT JOIN tbl_subjects s             ON ta.subject_id   = s.id
             LEFT JOIN tbl_sections sec           ON ta.section_id   = sec.id
             LEFT JOIN tbl_grade_level gl         ON ta.grade_level_id = gl.id
-            WHERE u.role = 'teacher'
+            WHERE u.role = 'teacher' {$yearSql}
             GROUP BY t.id, u.name, u.username
         ";
 
         $outerWhere = [];
-        $params = [];
-        $types = '';
 
         if ($search !== '') {
             $like = '%' . $search . '%';
@@ -739,16 +1072,25 @@ class Admin extends Model
         return array_slice($all, $offset, $limit);
     }
 
-    public function getSectionStats(): array
+    public function getSectionStats(?string $start = null, ?string $end = null, bool $includeUnused = false): array
     {
-        $result = $this->db->query("
+        $sql = "
         SELECT sec.id, gl.name AS grade_level
         FROM tbl_sections sec
         JOIN tbl_grade_level gl ON gl.id = sec.grade_level_id
-    ");
-        $total = 0;
-        $g11 = 0;
-        $g12 = 0;
+    ";
+
+        if ($start && $end) {
+            [$yearSql, $types, $params] = $this->sectionYearClause($start, $end, $includeUnused);
+            $stmt = $this->db->prepare($sql . " WHERE " . $yearSql);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $result = $stmt->get_result();
+        } else {
+            $result = $this->db->query($sql);
+        }
+
+        $total = $g11 = $g12 = 0;
         while ($row = $result->fetch_assoc()) {
             $total++;
             if (stripos($row['grade_level'], '11') !== false)
@@ -759,11 +1101,78 @@ class Admin extends Model
         return ['total' => $total, 'grade11' => $g11, 'grade12' => $g12];
     }
 
-    public function getAllSectionsWithDetails(string $search = '', string $grade = '', int $limit = 10, int $offset = 0): array
+    /**
+     * IDs of subjects that belong to a school year.
+     * $isCurrentYear = also include subjects currently assigned to a teacher
+     * or never used yet, so the current year shows everything being offered now.
+     */
+    public function getSubjectIdsForYear(string $start, string $end, bool $isCurrentYear = false): array
     {
+        $sql = "
+        SELECT s.id
+        FROM tbl_subjects s
+        WHERE EXISTS (SELECT 1 FROM tbl_student_enrollments se
+                      WHERE se.subject_id = s.id AND se.enrolled_at BETWEEN ? AND ?)
+           OR s.created_at BETWEEN ? AND ?";
+
+        if ($isCurrentYear) {
+            $sql .= "
+           OR EXISTS (SELECT 1 FROM tbl_teacher_assignments ta WHERE ta.subject_id = s.id)
+           OR NOT EXISTS (SELECT 1 FROM tbl_student_enrollments se2 WHERE se2.subject_id = s.id)";
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bind_param("ssss", $start, $end, $start, $end);
+        $stmt->execute();
+        return array_map('intval', array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'id'));
+    }
+
+    /** Subject IDs that any teacher is assigned to in this section. */
+    public function getAssignedSubjectIdsForSection(int $sectionId): array
+    {
+        $stmt = $this->db->prepare("
+        SELECT DISTINCT subject_id
+        FROM tbl_teacher_assignments
+        WHERE section_id = ?
+    ");
+        $stmt->bind_param("i", $sectionId);
+        $stmt->execute();
+        return array_map('intval', array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'subject_id'));
+    }
+
+    public function getAllSectionsWithDetails(
+        string $search = '',
+        string $grade = '',
+        int $limit = 10,
+        int $offset = 0,
+        ?string $start = null,
+        ?string $end = null,
+        bool $includeUnused = false
+    ): array {
         $where = ["1=1"];
         $params = [];
         $types = '';
+
+        // Student count (its placeholders come first because it sits in the SELECT)
+        if ($start && $end) {
+            $countSql = "(SELECT COUNT(*) FROM tbl_students s
+                      WHERE s.section_id = sec.id
+                        AND (s.created_at BETWEEN ? AND ?
+                             OR EXISTS (SELECT 1 FROM tbl_student_enrollments se
+                                        WHERE se.student_id = s.id AND se.enrolled_at BETWEEN ? AND ?)))";
+            array_push($params, $start, $end, $start, $end);
+            $types .= 'ssss';
+        } else {
+            $countSql = "(SELECT COUNT(*) FROM tbl_students s WHERE s.section_id = sec.id)";
+        }
+
+        // School year filter: only sections used in that year
+        if ($start && $end) {
+            [$yearSql, $yTypes, $yParams] = $this->sectionYearClause($start, $end, $includeUnused);
+            $where[] = $yearSql;
+            array_push($params, ...$yParams);
+            $types .= $yTypes;
+        }
 
         if ($search !== '') {
             $where[] = "sec.section_name LIKE ?";
@@ -779,7 +1188,7 @@ class Admin extends Model
 
         $sql = "
         SELECT sec.id, sec.section_name, gl.id AS grade_level_id, gl.name AS grade_level,
-               (SELECT COUNT(*) FROM tbl_students s WHERE s.section_id = sec.id) AS student_count,
+               {$countSql} AS student_count,
                GROUP_CONCAT(DISTINCT u.name ORDER BY u.name SEPARATOR ', ') AS teacher_names
         FROM tbl_sections sec
         JOIN tbl_grade_level gl ON gl.id = sec.grade_level_id
@@ -787,7 +1196,7 @@ class Admin extends Model
         LEFT JOIN tbl_teachers t ON t.id = ta.teacher_id
         LEFT JOIN tbl_users u ON u.id = t.user_id
         WHERE $whereClause
-        GROUP BY sec.id, sec.section_name, gl.name
+        GROUP BY sec.id, sec.section_name, gl.id, gl.name
         ORDER BY gl.name ASC, sec.section_name ASC
         LIMIT ? OFFSET ?
     ";
@@ -801,12 +1210,46 @@ class Admin extends Model
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function countAllSectionsFiltered(string $search = '', string $grade = ''): int
+    /**
+     * SQL condition: section `sec` was used in the given school year.
+     * Used = a student enrolled in a subject, or a student account in this
+     * section was created, within the year's dates.
+     * $includeUnused = also show brand-new sections nobody has used yet
+     * (only for the current school year, so newly created sections still appear).
+     */
+    private function sectionYearClause(string $start, string $end, bool $includeUnused = false): array
     {
+        $sql = "(
+        EXISTS (SELECT 1 FROM tbl_student_enrollments se_y
+                WHERE se_y.section_id = sec.id AND se_y.enrolled_at BETWEEN ? AND ?)
+        OR EXISTS (SELECT 1 FROM tbl_students st_y
+                   WHERE st_y.section_id = sec.id AND st_y.created_at BETWEEN ? AND ?)";
+        if ($includeUnused) {
+            $sql .= "
+        OR (NOT EXISTS (SELECT 1 FROM tbl_student_enrollments se_u WHERE se_u.section_id = sec.id)
+            AND NOT EXISTS (SELECT 1 FROM tbl_students st_u WHERE st_u.section_id = sec.id))";
+        }
+        $sql .= ")";
+        return [$sql, 'ssss', [$start, $end, $start, $end]];
+    }
+
+    public function countAllSectionsFiltered(
+        string $search = '',
+        string $grade = '',
+        ?string $start = null,
+        ?string $end = null,
+        bool $includeUnused = false
+    ): int {
         $where = ["1=1"];
         $params = [];
         $types = '';
 
+        if ($start && $end) {
+            [$yearSql, $yTypes, $yParams] = $this->sectionYearClause($start, $end, $includeUnused);
+            $where[] = $yearSql;
+            array_push($params, ...$yParams);
+            $types .= $yTypes;
+        }
         if ($search !== '') {
             $where[] = "sec.section_name LIKE ?";
             $params[] = '%' . $search . '%';
@@ -887,8 +1330,20 @@ class Admin extends Model
         string $search = '',
         string $grade = '',
         string $section = '',
-        string $status = ''
+        string $status = '',
+        ?string $start = null,
+        ?string $end = null
     ): int {
+        $params = [];
+        $types = '';
+        $yearSql = '';
+        if ($start && $end) {
+            $yearSql = " AND u.created_at BETWEEN ? AND ?";
+            $params[] = $start;
+            $params[] = $end;
+            $types .= 'ss';
+        }
+
         $innerSQL = "
         SELECT
             t.id AS teacher_id,
@@ -908,18 +1363,15 @@ class Admin extends Model
         LEFT JOIN tbl_subjects s             ON ta.subject_id   = s.id
         LEFT JOIN tbl_sections sec           ON ta.section_id   = sec.id
         LEFT JOIN tbl_grade_level gl         ON ta.grade_level_id = gl.id
-        WHERE u.role = 'teacher'
+        WHERE u.role = 'teacher' {$yearSql}
         GROUP BY t.id, u.name
     ";
 
         $outerWhere = [];
-        $params = [];
-        $types = '';
 
         if ($search !== '') {
-            $like = '%' . $search . '%';
             $outerWhere[] = "(name LIKE ?)";
-            $params[] = $like;
+            $params[] = '%' . $search . '%';
             $types .= 's';
         }
         if ($grade !== '') {
@@ -935,12 +1387,7 @@ class Admin extends Model
 
         $outerWhereClause = $outerWhere ? 'WHERE ' . implode(' AND ', $outerWhere) : '';
 
-        $sql = "
-        SELECT *
-        FROM ({$innerSQL}) AS teacher_agg
-        {$outerWhereClause}
-        ORDER BY name ASC
-    ";
+        $sql = "SELECT * FROM ({$innerSQL}) AS teacher_agg {$outerWhereClause} ORDER BY name ASC";
 
         if ($params) {
             $stmt = $this->db->prepare($sql);
@@ -953,8 +1400,7 @@ class Admin extends Model
 
         $count = 0;
         while ($row = $result->fetch_assoc()) {
-            $isActive = (int) $row['class_count'] > 0;
-            $statusLabel = $isActive ? 'Active' : 'Not Active';
+            $statusLabel = ((int) $row['class_count'] > 0) ? 'Active' : 'Not Active';
             if ($status !== '' && strtolower($status) !== strtolower($statusLabel)) {
                 continue;
             }
@@ -966,7 +1412,7 @@ class Admin extends Model
     // ============================================================
     // STUDENTS
     // ============================================================
-    public function getAllStudentsFiltered($limit, $offset, $search = '', $grade = '', $section = '', $status = '', $dateFrom = '', $dateTo = '')
+    public function getAllStudentsFiltered($limit, $offset, $search = '', $grade = '', $section = '', $status = '', $dateFrom = '', $dateTo = '', $yearStart = null, $yearEnd = null)
     {
         $where = ["u.role = 'student'"];
         $params = [];
@@ -994,7 +1440,15 @@ class Admin extends Model
             $params[] = $dateFrom;                                   // ADD
             $params[] = $dateTo;                                     // ADD
             $types .= 'ss';                                          // ADD
-        }                                                             // ADD
+        }
+
+        if ($yearStart && $yearEnd) {
+            $where[] = "EXISTS (SELECT 1 FROM tbl_student_enrollments se
+                        WHERE se.student_id = s.id AND se.enrolled_at BETWEEN ? AND ?)";
+            $params[] = $yearStart;
+            $params[] = $yearEnd;
+            $types .= 'ss';
+        }// ADD
 
         $whereClause = implode(' AND ', $where);
         $sql = "
@@ -1021,7 +1475,7 @@ class Admin extends Model
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function countAllStudentsFiltered($search = '', $grade = '', $section = '', $status = '', $dateFrom = '', $dateTo = '')
+    public function countAllStudentsFiltered($search = '', $grade = '', $section = '', $status = '', $dateFrom = '', $dateTo = '', $yearStart = null, $yearEnd = null)
     {
         $where = ["u.role = 'student'"];
         $params = [];
@@ -1043,12 +1497,19 @@ class Admin extends Model
             $params[] = strtolower($section);
             $types .= 's';
         }
-        if ($dateFrom !== '' && $dateTo !== '') {                    // ADD
-            $where[] = "DATE(s.created_at) BETWEEN ? AND ?";         // ADD
-            $params[] = $dateFrom;                                   // ADD
-            $params[] = $dateTo;                                     // ADD
-            $types .= 'ss';                                          // ADD
-        }                                                             // ADD
+        if ($dateFrom !== '' && $dateTo !== '') {
+            $where[] = "DATE(s.created_at) BETWEEN ? AND ?";
+            $params[] = $dateFrom;
+            $params[] = $dateTo;
+            $types .= 'ss';
+        }
+        if ($yearStart && $yearEnd) {
+            $where[] = "EXISTS (SELECT 1 FROM tbl_student_enrollments se
+                            WHERE se.student_id = s.id AND se.enrolled_at BETWEEN ? AND ?)";
+            $params[] = $yearStart;
+            $params[] = $yearEnd;
+            $types .= 'ss';
+        }
 
         $whereClause = implode(' AND ', $where);
         $sql = "

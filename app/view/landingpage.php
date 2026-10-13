@@ -1,3 +1,31 @@
+<?php
+// ── Editable landing text (School Profile → "Landing Page Text" tab) ──
+// Loaded here so the landing page controller doesn't need to change.
+if (!isset($landingContent)) {
+    require_once "../app/models/SuperAdmin.php";
+    $landingContent = (new SuperAdmin())->getLandingContent();
+}
+
+// Accept either a plain YouTube ID or a full YouTube link.
+$whyVideoId = trim($landingContent['why_video_id'] ?? '');
+if (preg_match('~(?:youtu\.be/|[?&]v=|embed/|shorts/)([A-Za-z0-9_-]{11})~', $whyVideoId, $m)) {
+    $whyVideoId = $m[1];
+}
+if ($whyVideoId === '') {
+    $whyVideoId = 'ML_hMpuXTHk';
+}
+
+// Tags: comma-separated; colors follow the original pattern (cyan, cyan, purple, purple, gold, gold)
+$whyTags = array_values(array_filter(array_map('trim', explode(',', $landingContent['why_tags'] ?? ''))));
+$whyTagColors = ['tag-cyan', 'tag-cyan', 'tag-purple', 'tag-purple', 'tag-gold', 'tag-gold'];
+
+// Sports & Arts tab: strands added under either of those tracks
+$sportsArtsStrands = array_merge(
+    $strandsByTrack['Sports Track'] ?? [],
+    $strandsByTrack['Arts & Design Track'] ?? [],
+    $strandsByTrack['Arts and Design Track'] ?? []
+);
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -176,27 +204,30 @@
             <div class="about-parent">
                 <div class="about-text reveal">
                     <div class="section-icon">
-                        Why it matters
+                        <?= htmlspecialchars($landingContent['why_eyebrow']) ?>
                     </div>
 
-                    <h2>Your Strand Shapes <b>Your Next Step</b></h2>
+                    <h2><?= htmlspecialchars($landingContent['why_heading']) ?>
+                        <?php if (trim($landingContent['why_heading_bold'] ?? '') !== ''): ?>
+                            <b><?= htmlspecialchars($landingContent['why_heading_bold']) ?></b>
+                        <?php endif; ?>
+                    </h2>
 
-                    <p>Choosing a Senior High School strand is one of the biggest decisions before college or work.
-                        Every track — Academic, Technical-Vocational-Livelihood, Sports, and Arts & Design — leads to a
-                        different mix of subjects, skills, and opportunities after graduation. <br> <br>
+                    <p><?= nl2br(htmlspecialchars($landingContent['why_paragraph_1'])) ?>
+                        <?php if (trim($landingContent['why_paragraph_2'] ?? '') !== ''): ?>
+                            <br> <br>
+                            <?= nl2br(htmlspecialchars($landingContent['why_paragraph_2'])) ?>
+                        <?php endif; ?>
+                    </p>
 
-                        This page brings every option together so you can compare what each strand teaches, the tools
-                        and equipment you'll actually use, and the careers or college courses each one prepares you for
-                        — before you have to choose.</p>
-
-                    <div class="tag-row">
-                        <div class="tag tag-cyan">Academic Track</div>
-                        <div class="tag tag-cyan">TVL Track</div>
-                        <div class="tag tag-purple">Sports Track</div>
-                        <div class="tag tag-purple">Arts & Design</div>
-                        <div class="tag tag-gold">Deped K-12</div>
-                        <div class="tag tag-gold">Career Guidance</div>
-                    </div>
+                    <?php if (!empty($whyTags)): ?>
+                        <div class="tag-row">
+                            <?php foreach ($whyTags as $ti => $tag): ?>
+                                <div class="tag <?= $whyTagColors[$ti % count($whyTagColors)] ?>"><?= htmlspecialchars($tag) ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
 
                     <div class="inside-parent">
                         <div class="inside">
@@ -244,7 +275,7 @@
                 </div>
 
                 <div class="about-image reveal reveal-delay-2">
-                    <iframe src="https://www.youtube.com/embed/ML_hMpuXTHk?si=fdMLQ3Ms6_0x2CCv"
+                    <iframe src="https://www.youtube.com/embed/<?= htmlspecialchars($whyVideoId) ?>"
                         title="YouTube video player" frameborder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
@@ -376,12 +407,9 @@
         <section id="components">
             <div class="components-parent">
                 <div class="components-header">
-                    <div class="section-label">Compare Tracks</div>
-                    <div class="section-title">What Each Track Focuses On</div>
-                    <p class="section-desc">Every strand belongs to one of four major tracks. Here's what sets each
-                        track
-                        apart
-                        — the subjects, skills, and overall focus.</p>
+                    <div class="section-label"><?= htmlspecialchars($landingContent['compare_eyebrow']) ?></div>
+                    <div class="section-title"><?= htmlspecialchars($landingContent['compare_heading']) ?></div>
+                    <p class="section-desc"><?= nl2br(htmlspecialchars($landingContent['compare_intro'])) ?></p>
                 </div>
 
                 <div class="tab-buttons">
@@ -429,7 +457,18 @@
                 <!-- SPORTS & ARTS TAB -->
                 <div class="tab-pane" id="tab-network">
                     <div class="parts-grid">
-                        <p class="text-muted">This school doesn't currently offer strands under this track.</p>
+                        <?php if (empty($sportsArtsStrands)): ?>
+                            <p class="text-muted">This school doesn't currently offer strands under this track.</p>
+                        <?php else: ?>
+                            <?php foreach ($sportsArtsStrands as $strand): ?>
+                                <div class="part-card">
+                                    <img class="part-img" src="<?= htmlspecialchars($strand['image_url']) ?>"
+                                        alt="<?= htmlspecialchars($strand['strand_name']) ?>">
+                                    <div class="part-name"><?= htmlspecialchars($strand['strand_code']) ?></div>
+                                    <div class="part-desc"><?= htmlspecialchars($strand['short_description']) ?></div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -465,7 +504,8 @@
                                     <div>
                                         <div class="video-thumb-title"><?= htmlspecialchars($video['title']) ?></div>
                                         <div class="video-thumb-meta">
-                                            <?= htmlspecialchars($video['category_label']) ?>    <?= $video['duration_label'] ? ' · ' . htmlspecialchars($video['duration_label']) : '' ?>
+                                            <?= htmlspecialchars($video['category_label']) ?>
+                                            <?= $video['duration_label'] ? ' · ' . htmlspecialchars($video['duration_label']) : '' ?>
                                         </div>
                                     </div>
                                 </div>

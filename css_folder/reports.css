@@ -103,6 +103,10 @@
     gap: 0.35rem;
 }
 
+#class-filter{
+   width: 180px;
+}
+
 .filter-actions {
     display: flex;
     align-items: center;
@@ -230,7 +234,7 @@ select.form-select {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 18px;
+    font-size: 16px;
 }
 
 .report-card-title p {
@@ -299,10 +303,26 @@ select.form-select {
 }
 
 /* ===== Status chips ===== */
-.status-chip {
-    /* font-size: 0.72rem; */
+
+.status-btn{
+    padding: 10px 12px;
+    border-radius: 4px;
+    /* font-weight: 600; */
+    font-size: 12.5px;
+    white-space: nowrap;
+    background: none;
+    /* border: 1px solid rgba(0, 0, 0, 0.1); */
+    border: 1px solid #000;
+    outline: none;
+}
+
+#studentDetailTitle{
+    font-size: 18px;
     font-weight: 600;
-    /* padding: 0.2rem 0.6rem; */
+}
+
+/* .status-chip {
+    font-weight: 600;
     font-size: 12.5px;
     border-radius: 28px;
     padding: 3px 12px;
@@ -318,7 +338,7 @@ select.form-select {
 .status-chip.pending {
     background: #fff4e5;
     color: #d97706;
-}
+} */
 
 .table-responsive {
     height: 500px;

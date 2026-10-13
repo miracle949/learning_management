@@ -257,8 +257,7 @@
                         <h2>Students</h2>
                         <p>Manage student accounts</p>
                     </div>
-                    <div class="main-button-header">
-                    </div>
+                    <?php $ayPage = 'super_admin_student_users'; include("../super_admin_folder/year_filter.php"); ?>
                 </div>
 
                 <div class="main-body">
@@ -293,6 +292,7 @@
 
                     <!-- FILTER FORM -->
                     <form method="GET" action="" id="filter-form">
+                        <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
                         <input type="hidden" name="url" value="super_admin_student_users">
                         <input type="hidden" name="page" id="page-input" value="1">
 
@@ -384,6 +384,7 @@
                                     <?php
                                     $filterParams = http_build_query([
                                         'url' => 'super_admin_student_users',
+                                        'ay' => (int) ($selectedYear['id'] ?? 0),
                                         'search' => $search ?? '',
                                         'grade' => $grade ?? '',
                                         'section' => $section ?? '',

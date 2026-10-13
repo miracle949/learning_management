@@ -25,11 +25,18 @@
             gap: 6px;
             font-size: 13.5px;
             font-weight: 500;
-            color: var(--text-dim);
+            /* color: var(--text-dim); */
+            color: #ffffff;
+            font-weight: 600;
             text-decoration: none;
-            margin-bottom: 1.2rem;
-            /* text-transform: uppercase;
-            letter-spacing: 1px; */
+            margin-bottom: 1.5rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            background-color: var(--neon-cyan);
+        }
+
+        .mv-back-link .fa {
+            font-size: 11px;
         }
 
         /* .mv-back-link .fa {
@@ -462,7 +469,19 @@
         }
 
         .rightbar {
-            padding: 1.8rem 1.4rem 1.8rem 1.4rem;
+            /* padding: 1.8rem 1.4rem 1.8rem 1.4rem; */
+            padding: 1.8rem;
+        }
+
+        @media only screen and (max-width: 580px) {
+            .container-fluid .rightbar h2 {
+                /* margin-top: 1.5rem; */
+                margin: 0 0 6px;
+            }
+
+            .container-fluid .rightbar h2 {
+                margin-top: 0;
+            }
         }
     </style>
 </head>
@@ -494,6 +513,9 @@
                 <?php else: ?>
 
                     <div class="navbar-bread">
+                        <div class="burger-notification">
+                            <?php include("../components/burder-button.php"); ?>
+                        </div>
                         <div class="bread-crambs">
                             Dashboard <i class="fa fa-chevron-right"></i>
                             My Subject
@@ -504,9 +526,7 @@
                         </div>
 
                         <div class="notification">
-                            <button>
-                                <i class="fa fa-bell"></i>
-                            </button>
+                            <?php include("../components/navbar.php"); ?>
                         </div>
                     </div>
 
@@ -514,6 +534,7 @@
                         class="mv-back-link">
                         <!-- <i class="fa fa-arrow-left"></i> Back to <?= htmlspecialchars($module['subject_name']) ?> -->
                         <i class="fa fa-chevron-left"></i>
+                        Back to Stream
 
                     </a>
 

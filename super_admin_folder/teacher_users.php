@@ -173,7 +173,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
             width: 48px;
             height: 48px;
             border-radius: 50%;
-            background-color: var(--green, #00C950);
+            /* background-color: var(--green, #00C950); */
+            background-color: var(--neon-cyan);
             color: #fff;
             font-size: 18px;
             font-weight: 700;
@@ -217,7 +218,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
         }
 
         #editTeacherModal .btn-save {
-            background-color: var(--green, #00C950);
+            /* background-color: var(--green, #00C950); */
+            background-color: var(--neon-cyan);
             color: #fff;
             border: none;
             padding: 8px 24px;
@@ -228,9 +230,9 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
             transition: background .15s;
         }
 
-        #editTeacherModal .btn-save:hover {
+        /* #editTeacherModal .btn-save:hover {
             background: #00a040;
-        }
+        } */
 
         /* ── Pagination ── */
         .pagination-parent {
@@ -707,36 +709,22 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                         <div class="teacher-avatar" id="edit-avatar">T</div>
                                         <div style="display:flex;flex-direction:column;gap:4px;">
                                             <h5 id="edit-teacher-name-display">—</h5>
-                                            <p class="m-0" id="edit-teacher-email-display">—</p>
+                                            <p id="edit-teacher-email-display"
+                                                style="margin:0;font-size:13px;color:#6b7280;"></p>
                                         </div>
                                     </div>
 
-                                    <!-- ── Editable Basic Info ── -->
+                                    <!-- Editable Basic Info -->
                                     <div class="row g-3 mb-3">
-                                        <div class="col-lg-6">
+                                        <div class="col-lg-12">
                                             <label class="form-label">Name</label>
                                             <input type="text" name="name" id="edit-name" class="form-control"
                                                 placeholder="Enter name" required>
                                         </div>
-                                        <div class="col-lg-6">
-                                            <label class="form-label">Email</label>
-                                            <input type="email" name="email" id="edit-email" class="form-control"
-                                                placeholder="Enter email" required>
-                                        </div>
                                         <div class="col-lg-12">
-                                            <label class="form-label">
-                                                New Password
-                                                <span class="text-muted" style="font-size:12px;font-weight:400;">(leave
-                                                    blank to keep current)</span>
-                                            </label>
-                                            <div class="input-group">
-                                                <input type="password" name="password" id="edit-password"
-                                                    class="form-control" placeholder="Enter new password">
-                                                <button type="button" class="btn btn-outline-secondary toggle-password"
-                                                    data-target="edit-password" tabindex="-1">
-                                                    <i class="fa fa-eye"></i>
-                                                </button>
-                                            </div>
+                                            <label class="form-label">Username</label>
+                                            <input type="text" name="username" id="edit-username" class="form-control"
+                                                placeholder="Enter username" required>
                                         </div>
 
                                         <div class="col-lg-12 mt-3">
@@ -860,11 +848,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                         <h2>Teachers</h2>
                         <p>Manage teacher accounts and assignments</p>
                     </div>
-                    <div class="main-button-header">
-                        <button type="button" data-bs-toggle="modal" data-bs-target="#exampleModal">
-                            <i class="fa fa-plus"></i> Add Teacher
-                        </button>
-                    </div>
+                    <?php $ayPage = 'super_admin_teacher_users';
+                    include("../super_admin_folder/year_filter.php"); ?>
                 </div>
 
                 <!-- ══ STATS CARDS ════════════════════════════════════════════ -->
@@ -953,6 +938,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                     </form> -->
 
                     <form method="GET" action="" id="teacher-filter-form">
+                        <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
                         <input type="hidden" name="url" value="super_admin_teacher_users">
                         <input type="hidden" name="page" id="page-input" value="1">
                         <div class="filter-grid">
@@ -1142,7 +1128,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                     <ul class="pagination">
                         <?php
                         $filterParams = http_build_query([
-                            'url' => 'teacher_users',
+                            'url' => 'super_admin_teacher_users',
+                            'ay' => (int) ($selectedYear['id'] ?? 0),
                             'search' => $search,
                             'grade' => $grade,
                             'section' => $section,
@@ -1350,21 +1337,20 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 const btn = e.target.closest('.btn-edit-teacher');
                 if (!btn) return;
 
+                // pairs: { "section_id": [subject_id, ...], ... }
                 const teacherName = btn.dataset.teacherName;
                 const teacherEmail = btn.dataset.teacherEmail;
-                // pairs: { "section_id": [subject_id, ...], ... }
                 const pairs = JSON.parse(btn.dataset.pairs || '{}');
 
                 // Set header info
                 document.getElementById('edit-teacher-id').value = btn.dataset.teacherId;
+
                 document.getElementById('edit-teacher-name-display').textContent = teacherName;
-                document.getElementById('edit-teacher-email-display').textContent = teacherEmail;
+                document.getElementById('edit-name').value = teacherName;
                 document.getElementById('edit-avatar').textContent = teacherName.trim().charAt(0).toUpperCase();
 
-                // Populate editable fields
-                document.getElementById('edit-name').value = teacherName;
-                document.getElementById('edit-email').value = teacherEmail;
-                document.getElementById('edit-password').value = '';
+                // the "email" column actually holds the username, so use that
+                document.getElementById('edit-username').value = btn.dataset.teacherEmail || '';
 
                 const teacherStatus = btn.dataset.teacherStatus || 'Active';
                 document.getElementById('edit-teacher-status').value = teacherStatus;
@@ -1390,6 +1376,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 allSectionIds.forEach(sid => updateEditSectionCount(sid));
 
                 editModal.show();
+
+                document.querySelector('#editTeacherModal .modal-body').scrollTop = 0;
             });
 
             /* ─── 4. FORM SUBMIT TOASTS ─────────────────────────────── */
@@ -1405,31 +1393,11 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 // Toast fires after page reload via PHP session — handled by PHP block at top
             });
 
-            /* ─── 5. PASSWORD TOGGLE ────────────────────────────────── */
-            document.querySelectorAll('.toggle-password').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const targetId = this.dataset.target;
-                    const input = document.getElementById(targetId);
-                    const icon = this.querySelector('i');
-                    if (input.type === 'password') {
-                        input.type = 'text';
-                        icon.classList.replace('fa-eye', 'fa-eye-slash');
-                    } else {
-                        input.type = 'password';
-                        icon.classList.replace('fa-eye-slash', 'fa-eye');
-                    }
-                });
-            });
-
             // Update avatar letter live when name changes
             document.getElementById('edit-name').addEventListener('input', function () {
                 const first = this.value.trim().charAt(0).toUpperCase();
                 document.getElementById('edit-avatar').textContent = first || 'T';
                 document.getElementById('edit-teacher-name-display').textContent = this.value.trim() || '—';
-            });
-
-            document.getElementById('edit-email').addEventListener('input', function () {
-                document.getElementById('edit-teacher-email-display').textContent = this.value.trim() || '—';
             });
 
             /* ─── 6. UTILITIES ──────────────────────────────────────── */

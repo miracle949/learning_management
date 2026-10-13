@@ -576,7 +576,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 <!-- ══ CREATE TEACHER MODAL ══════════════════════════════════ -->
                 <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
                     aria-hidden="true">
-                    <div class="modal-dialog">
+                    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                         <div class="modal-content">
                             <div class="modal-header">
                                 <h1 class="modal-title" id="exampleModalLabel">Create New Teacher</h1>
@@ -713,7 +713,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
 
                 <!-- ══ EDIT / DETAIL TEACHER MODAL ═══════════════════════════ -->
                 <div class="modal fade" id="editTeacherModal" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-md modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                         <div class="modal-content">
                             <div class="modal-header">
                                 <h1 class="modal-title">Edit Teacher Assignment</h1>
@@ -770,7 +770,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
 
                                     <!-- Grade 12 section cards -->
                                     <?php if (!empty($grade12Sections)): ?>
-                                        <p class="edit-section-label">
+                                        <p class="edit-section-label mb-2"
+                                            style="font-size: 12px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .05em;">
                                             <span
                                                 style="background:#fff3e0;color:#e65100;border:1px solid #ffe0b2;border-radius:6px;padding:2px 8px;margin-right:6px;">G12</span>
                                             <?= htmlspecialchars($grade12Sections[0]['grade_name'] ?? 'Grade 12') ?>
@@ -808,7 +809,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
 
                                     <!-- Grade 11 section cards -->
                                     <?php if (!empty($grade11Sections)): ?>
-                                        <p class="edit-section-label mt-3">
+                                        <p class="edit-section-label mt-3 mb-2"
+                                            style="font-size: 12px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .05em;">
                                             <span
                                                 style="background:#fff3e0;color:#e65100;border:1px solid #ffe0b2;border-radius:6px;padding:2px 8px;margin-right:6px;">G11</span>
                                             <?= htmlspecialchars($grade11Sections[0]['grade_name'] ?? 'Grade 11') ?>
@@ -868,6 +870,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                         <h2>Teachers</h2>
                         <p>Manage teacher accounts and assignments</p>
                     </div>
+                    <?php $ayPage = 'teacher_users';
+                    include("../admin_folder/year_filter.php"); ?>
                 </div>
 
                 <div class="main-button-header">
@@ -879,45 +883,45 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 <!-- ══ STATS CARDS ════════════════════════════════════════════ -->
                 <div class="stats-cards-grid">
                     <div class="stat-card">
-                        
+
                         <div class="stat-card-value">
                             <span class="stat-card-title">Total Teachers</span>
                             <h3><?= $teacherStats['total'] ?></h3>
                             <div class="stat-card-desc">All registered teacher accounts</div>
                         </div>
                         <div class="stat-card-top">
-                            
+
                             <span class="stat-icon-box stat-icon-blue"><i class="fa fa-chalkboard-teacher"></i></span>
                         </div>
-                        
+
                     </div>
 
                     <div class="stat-card">
-                        
+
                         <div class="stat-card-value">
                             <span class="stat-card-title">Active Teachers</span>
                             <h3><?= $teacherStats['active'] ?></h3>
                             <div class="stat-card-desc">Currently has class assignments</div>
                         </div>
                         <div class="stat-card-top">
-                            
+
                             <span class="stat-icon-box stat-icon-green"><i class="fa fa-user-check"></i></span>
                         </div>
-                        
+
                     </div>
 
                     <div class="stat-card">
-                        
+
                         <div class="stat-card-value">
                             <span class="stat-card-title">Not Active Teachers</span>
                             <h3><?= $teacherStats['inactive'] ?></h3>
                             <div class="stat-card-desc">No current class assignments</div>
                         </div>
                         <div class="stat-card-top">
-                            
+
                             <span class="stat-icon-box stat-icon-red"><i class="fa fa-user-xmark"></i></span>
                         </div>
-                        
+
                     </div>
                 </div>
 
@@ -926,6 +930,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
 
                     <!-- FILTER FORM -->
                     <form method="GET" action="" id="teacher-filter-form">
+                        <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
                         <input type="hidden" name="url" value="teacher_users">
                         <input type="hidden" name="page" id="page-input" value="1">
                         <div class="filter-grid">
@@ -983,27 +988,18 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                     <?php foreach ($teachers as $teacher):
                                         $sectionsList = $teacher['sections'] ?? [];
 
-                                        $gradeSet = [];
-                                        foreach ($sectionsList as $secStr) {
-                                            $parts = explode(' - ', $secStr, 2);
-                                            if (!empty($parts[0]))
-                                                $gradeSet[$parts[0]] = true;
-                                        }
-                                        $gradeLabels = array_keys($gradeSet);
 
                                         $teacherStatus = $teacher['status_label'] ?? (((int) $teacher['class_count'] > 0) ? 'Active' : 'Not Active');
                                         $isActive = ($teacherStatus === 'Active');
 
                                         $sectionNamesFlat = implode('|', array_map('strtolower', $sectionsList));
-                                        $gradeNamesFlat = implode('|', array_map('strtolower', $gradeLabels));
 
                                         $assignedSubjectIds = array_column($teacher['subjects'] ?? [], 'id');
 
                                         $assignedSectionNames = [];
                                         foreach ($sectionsList as $s) {
                                             $parts = explode(' - ', $s, 2);
-                                            if (!empty($parts[1]))
-                                                $assignedSectionNames[] = strtolower(trim($parts[1]));
+                                            $assignedSectionNames[] = strtolower(trim($parts[1] ?? $parts[0]));
                                         }
                                         $assignedSectionIds = [];
                                         foreach ($allSectionsFilter as $asec) {
@@ -1021,6 +1017,19 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                                 $teacherPairs[(string) $sid] = array_map('intval', $assignedSubjectIds);
                                             }
                                         }
+
+                                        // Grade levels — must come AFTER $teacherPairs is built
+                                        $gradeSet = [];
+                                        foreach ($allSectionsFilter as $asec) {
+                                            if (isset($teacherPairs[(string) $asec['id']])) {
+                                                $gradeSet[$asec['grade_name'] ?? ''] = true;
+                                            }
+                                        }
+                                        $gradeLabels = array_keys($gradeSet);
+
+                                        $gradeNamesFlat = implode('|', array_map('strtolower', $gradeLabels));
+
+
                                         ?>
                                         <tr class="teachers-data"
                                             data-name="<?= htmlspecialchars(strtolower($teacher['name'])) ?>"
@@ -1084,8 +1093,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                                     data-teacher-status="<?= htmlspecialchars($teacherStatus) ?>"
                                                     data-subject-ids='<?= json_encode(array_map('intval', $assignedSubjectIds)) ?>'
                                                     data-section-ids='<?= json_encode(array_map('intval', $assignedSectionIds)) ?>'
-                                                    data-pairs='<?= json_encode($teacherPairs) ?>'
-                                                    data-sections-full='<?= json_encode($sectionsList) ?>'>
+                                                    data-pairs="<?= htmlspecialchars(json_encode((object) $teacherPairs), ENT_QUOTES) ?>">
                                                     <i class="fa fa-edit"></i>
                                                 </button>
                                             </td>
@@ -1113,6 +1121,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                         <?php
                         $filterParams = http_build_query([
                             'url' => 'teacher_users',
+                            'ay' => (int) ($selectedYear['id'] ?? 0),
                             'search' => $search,
                             'grade' => $grade,
                             'section' => $section,
@@ -1356,6 +1365,11 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 allSectionIds.forEach(sid => updateEditSectionCount(sid));
 
                 editModal.show();
+                document.querySelector('#editTeacherModal .modal-body').scrollTop = 0;
+            });
+
+            document.getElementById('editTeacherModal').addEventListener('shown.bs.modal', function () {
+                this.querySelector('.modal-body').scrollTop = 0;
             });
 
             /* ─── 4. FORM SUBMIT TOASTS ─────────────────────────────── */

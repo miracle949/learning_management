@@ -1,6 +1,7 @@
 <?php
 
 require_once "../app/models/User.php";
+require_once "../app/controllers/StudentsController.php";
 
 class HomeController
 {
@@ -188,7 +189,7 @@ class HomeController
 
     public function progress()
     {
-        require_once "../app/view/progress.php";
+        (new StudentsController())->progress();
     }
 
     public function classes_teacher()

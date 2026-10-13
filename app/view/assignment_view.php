@@ -36,10 +36,6 @@
             flex-wrap: wrap;
         }
 
-        .av-header-card {
-            margin: 15px 0 0;
-        }
-
         .av-header-top {
             display: flex;
             align-items: center;
@@ -259,26 +255,30 @@
             align-items: center;
             gap: 6px;
             font-size: 13.5px;
-            font-weight: 500;
-            color: var(--text-dim);
+            color: #ffffff;
+            font-weight: 600;
             text-decoration: none;
-            margin-bottom: 1.2rem;
+            margin-bottom: 1.5rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            background-color: var(--neon-cyan);
+        }
+
+        .mv-back-link .fa {
+            font-size: 11px;
         }
 
         .rightbar {
             padding: 1.8rem 1.4rem;
         }
 
-        /* ══════════════════════════════════════════════════════
-           SUBMISSION PANEL
-           ══════════════════════════════════════════════════════ */
+        /* ══════════ SUBMISSION PANEL ══════════ */
         .sub-card {
             margin-top: 2.5rem;
             background: var(--panel, #f7faff);
             border: 1px solid var(--border);
             border-radius: 18px;
             padding: 1.6rem 1.8rem;
-            /* box-shadow: 0 1px 2px rgba(10, 26, 46, .04), 0 8px 24px rgba(0, 85, 170, .06); */
         }
 
         .sub-head {
@@ -317,7 +317,7 @@
             margin: 6px 0 0;
         }
 
-        /* ── type switcher ── */
+        /* type switcher */
         .sub-switch {
             display: flex;
             gap: 4px;
@@ -357,7 +357,7 @@
             box-shadow: 0 1px 3px rgba(0, 85, 170, .14);
         }
 
-        /* ── drop zone ── */
+        /* drop zone */
         .sub-drop {
             position: relative;
             border: 2px dashed var(--cyan-dim, rgba(0, 119, 204, .22));
@@ -424,7 +424,30 @@
             color: var(--text-dim);
         }
 
-        /* ── picked file row ── */
+        /* quiz card sits above the submission card */
+        .quiz-card+.sub-card {
+            margin-top: 1.5rem;
+        }
+
+        .quiz-start {
+            display: block;
+            margin-top: 16px;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .quiz-start:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 119, 204, .07);
+            color: inherit;
+        }
+
+        .quiz-start:hover .sub-browse {
+            background: var(--neon-cyan);
+            color: #fff;
+        }
+
+        /* picked file row */
         .sub-files {
             list-style: none;
             margin: 18px 0 0;
@@ -443,18 +466,18 @@
             border-radius: 12px;
         }
 
-        .icon-info{
+        .icon-info {
             display: flex;
             align-items: center;
             gap: 14px;
         }
 
-        .sf-name{
+        .sf-name {
             font-size: 13.5px;
             font-weight: 600;
         }
 
-        .sf-sub{
+        .sf-sub {
             font-size: 11.5px;
         }
 
@@ -619,7 +642,7 @@
             font-size: 12.5px;
         }
 
-        /* ── note ── */
+        /* note */
         .sub-note {
             margin-top: 22px;
         }
@@ -659,7 +682,7 @@
             box-shadow: 0 0 0 3px rgba(0, 119, 204, .12);
         }
 
-        /* ── actions ── */
+        /* actions */
         .sub-actions {
             display: flex;
             align-items: center;
@@ -722,7 +745,7 @@
             cursor: not-allowed;
         }
 
-        /* ── submitted / overdue banners ── */
+        /* submitted / overdue banners */
         .sub-banner {
             display: flex;
             align-items: center;
@@ -770,7 +793,7 @@
         .sub-banner .sb-sub {
             font-size: 12px;
             color: var(--text-dim);
-            margin-top: 1px;
+            margin-top: 3px;
         }
 
         .sub-unsubmit {
@@ -800,9 +823,11 @@
             border-radius: 999px;
             cursor: not-allowed;
             flex-shrink: 0;
+            /* margin-top: 5px; */
+            margin-top: 0;
         }
 
-        /* ── submitted file card ── */
+        /* submitted file card */
         .sub-done-file {
             margin-top: 16px;
         }
@@ -835,7 +860,7 @@
             transform: translateY(-1px);
         }
 
-        /* ── teacher message row ── */
+        /* teacher message row */
         .sub-msg-row {
             display: flex;
             align-items: center;
@@ -912,7 +937,7 @@
             margin-bottom: 14px;
         }
 
-        /* ─── PDF Modal ─── */
+        /* PDF Modal */
         .pdf-modal-overlay {
             display: none;
             position: fixed;
@@ -1098,7 +1123,7 @@
             font-size: 13.5px;
         }
 
-        /* ─── Unsubmit dialog ─── */
+        /* Unsubmit dialog */
         .unsubmit-overlay {
             display: none;
             position: fixed;
@@ -1156,7 +1181,7 @@
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
-            width: 100%;    
+            width: 100%;
         }
 
         .ud-cancel {
@@ -1169,7 +1194,7 @@
             color: #fff;
         }
 
-        /* ─── Turn-in confirm dialog ─── */
+        /* Turn-in confirm dialog */
         .unsubmit-dialog.confirm-turnin .ud-icon {
             color: var(--neon-cyan);
         }
@@ -1232,7 +1257,7 @@
             margin-top: 1px;
         }
 
-        /* ─── Toast ─── */
+        /* Toast */
         #avToast {
             position: fixed;
             bottom: 28px;
@@ -1272,6 +1297,96 @@
 
         #avToast.warn {
             background: var(--accent-gold);
+        }
+
+        /* QUIZ RESULT */
+        .quiz-list {
+            list-style: none;
+            margin: 18px 0 0;
+            padding: 0;
+            display: grid;
+            gap: 14px;
+        }
+
+        .quiz-q {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+        .qq-num {
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--neon-cyan);
+            margin-bottom: 4px;
+        }
+
+        .qq-text {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--text-bright);
+            margin-bottom: 12px;
+        }
+
+        .qq-review {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            padding: 9px 12px;
+            border-radius: 10px;
+        }
+
+        .qq-review.ok {
+            background: rgba(0, 119, 204, .07);
+            color: var(--neon-blue);
+        }
+
+        .qq-review.bad {
+            background: rgba(204, 34, 68, .06);
+            color: var(--danger-red);
+        }
+
+        .quiz-score {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 16px;
+            padding: 16px 18px;
+            border-radius: 14px;
+        }
+
+        .quiz-score.pass {
+            background: rgba(0, 119, 204, .07);
+            border: 1px solid var(--cyan-dim);
+        }
+
+        .quiz-score.fail {
+            background: rgba(204, 34, 68, .06);
+            border: 1px solid rgba(204, 34, 68, .25);
+        }
+
+        .quiz-score .qs-num {
+            font-family: "Orbitron", sans-serif;
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--neon-blue);
+        }
+
+        .quiz-score.fail .qs-num {
+            color: var(--danger-red);
+        }
+
+        .quiz-score .qs-text {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .quiz-score .qs-text b {
+            color: var(--text-bright);
         }
 
         @keyframes slideUp {
@@ -1332,9 +1447,154 @@
             }
         }
 
+        /* ══════════ RESPONSIVE ══════════ */
         @media (max-width: 640px) {
+
+            .rightbar {
+                padding: 1.2rem 1rem;
+            }
+
+            /* ── header card: icon on top, text full width ── */
+            .av-header-top {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 14px;
+                padding: 1.4rem 1.2rem;
+            }
+
+            .av-header-icon {
+                width: 44px;
+                height: 44px;
+                font-size: 18px;
+            }
+
+            .av-header-info small {
+                font-size: 11px;
+                letter-spacing: 1.2px;
+            }
+
+            .av-header-info h2 {
+                font-size: 20px;
+                overflow-wrap: anywhere;
+            }
+
+            /* date / due / points stacked, no dangling "|" */
+            .date-received {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+                margin-top: 4px;
+            }
+
+            .date-received .divider {
+                display: none;
+            }
+
+            .av-date,
+            .av-points,
+            .av-due-badge {
+                font-size: 13px;
+            }
+
+            .av-due-badge {
+                padding: 0;
+                border-radius: 8px;
+            }
+
+            /* overdue badge keeps its red pill but sized to content */
+            .av-due-badge[style*="#fff5f5"] {
+                padding: 4px 10px;
+            }
+
+            /* ── description / instructions ── */
+            .av-desc-text,
+            .av-instructions-card .av-instruction {
+                font-size: 13.5px;
+            }
+
+            .av-instructions-card p {
+                font-size: 14px;
+            }
+
+            /* attached file names can be long */
+            .av-file-card {
+                max-width: 100%;
+            }
+
+            .av-file-badge {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .av-file-badge.pdf {
+                width: auto;
+            }
+
+            /* ── submission card ── */
             .sub-card {
                 padding: 1.2rem 1rem;
+                margin-top: 1.8rem;
+            }
+
+            .sub-switch button {
+                min-width: 0;
+                padding: 9px 8px;
+                font-size: 12.5px;
+                gap: 6px;
+            }
+
+            .sub-drop {
+                padding: 26px 16px;
+            }
+
+            /* submitted banner: button drops under the text */
+            .sub-banner {
+                flex-wrap: wrap;
+                align-items: flex-start;
+            }
+
+            .sub-banner .sb-text {
+                flex: 1 1 calc(100% - 40px);
+            }
+
+            .sub-banner .sub-unsubmit,
+            .sub-banner .sub-locked {
+                width: 100%;
+                /* margin-left: 32px; */
+                text-align: center;
+            }
+
+            /* submitted file card */
+            .sub-done-card .icon-info {
+                min-width: 0;
+                flex: 1;
+            }
+
+            .sub-done-card .sf-name {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+
+            .sub-thumb {
+                width: 44px;
+                height: 44px;
+                flex: 0 0 44px;
+                font-size: 18px;
+            }
+
+            /* actions: buttons full width */
+            .sub-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .sub-btns {
+                width: 100%;
+            }
+
+            .sub-btns button {
+                flex: 1;
+                justify-content: center;
             }
         }
     </style>
@@ -1361,46 +1621,67 @@
                 <?php else: ?>
 
                     <?php
+                    // Due date + time (no time = end of that day, same rule as the server)
                     $dueDT = '';
                     if (!empty($assignment['due_date'])) {
-                        $dueDT = $assignment['due_date'];
-                        if (!empty($assignment['due_time'])) {
-                            $dueDT .= ' ' . $assignment['due_time'];
-                        }
+                        $dueDT = $assignment['due_date'] . ' ' . ($assignment['due_time'] ?: '23:59:59');
                     }
+
                     $isOverdue = $dueDT && strtotime($dueDT) < time();
                     $lockAttach = $existingSubmission || $isOverdue;
+
+                    // Teacher already graded this (Quiz/Exam excluded)
+                    $isGraded = !$isQuiz && $existingSubmission
+                        && isset($existingSubmission['points_earned'])
+                        && $existingSubmission['points_earned'] !== null;
+
+                    $isReturned = $existingSubmission && !empty($existingSubmission['returned_at']);
+
+                    // Quiz/Exam: teacher's switch decides. Other types: always allowed.
+                    $allowSubmission = !$isQuiz || (int) ($assignment['allow_submission'] ?? 1) === 1;
+
+                    // Upload only BEFORE the deadline: first time, or again after the teacher returned it
+                    $canSubmit = $allowSubmission && !$isOverdue && (!$existingSubmission || $isReturned);
+
+                    $typeLabel = !empty($assignment['type'])
+                        ? ($assignment['type'] === 'Performance' ? 'Performance Task' : $assignment['type'])
+                        : 'Classwork';
                     ?>
 
                     <div class="navbar-bread">
+                        <div class="burger-notification">
+                            <?php include("../components/burder-button.php"); ?>
+                        </div>
                         <div class="bread-crambs">
                             Dashboard <i class="fa fa-chevron-right"></i>
                             My Subject
                             <i class="fa fa-chevron-right"></i>
-                            Classwork
+                            <a href="/learning_management/public/?url=subjects&subject=<?= htmlspecialchars($subjectSlug) ?>&tab=classwork"
+                                style="color:inherit;text-decoration:none;">Classwork</a>
                             <i class="fa fa-chevron-right"></i>
-                            <b><?= htmlspecialchars($assignment['task']) ?></b>
+                            <b><?= htmlspecialchars($typeLabel) ?></b>
                         </div>
 
                         <div class="notification">
-                            <button><i class="fa fa-bell"></i></button>
+                            <?php include("../components/navbar.php"); ?>
                         </div>
                     </div>
 
-                    <a href="/learning_management/public/?url=subjects&subject=<?= htmlspecialchars($subjectSlug) ?>"
+                    <a href="/learning_management/public/?url=subjects&subject=<?= htmlspecialchars($subjectSlug) ?>&tab=classwork"
                         class="mv-back-link">
                         <i class="fa fa-chevron-left"></i>
+                        Back to Classwork
                     </a>
 
                     <div class="av-header-card">
                         <div class="av-body-card">
                             <div class="av-header-top">
                                 <div class="av-header-icon">
-                                    <i class="fa fa-file-alt"></i>
+                                    <i class="fa <?= $isQuiz ? 'fa-clipboard-list' : 'fa-file-alt' ?>"></i>
                                 </div>
                                 <div class="av-header-info">
-                                    <small>New Assignment</small>
-                                    <h2><?= htmlspecialchars($assignment['task']) ?></h2>
+                                    <small><?= $isQuiz ? 'New Quiz' : 'New Assignment' ?></small>
+                                    <h2><?= htmlspecialchars($typeLabel) ?></h2>
                                     <div class="date-received">
                                         <span class="av-date">
                                             Date Received: <?= date('M j', strtotime($assignment['posted_at'])) ?>
@@ -1425,17 +1706,24 @@
                                         <div class="divider">|</div>
 
                                         <span class="av-points">
-                                            <?php if ($existingSubmission && isset($existingSubmission['points_earned']) && $existingSubmission['points_earned'] !== null): ?>
-                                                <?php
+                                            <?php
+                                            $shownScore = null;
+                                            if ($isQuiz && $quizAttempt) {
+                                                $shownScore = (int) $quizAttempt['score'];
+                                            } elseif ($existingSubmission && isset($existingSubmission['points_earned']) && $existingSubmission['points_earned'] !== null) {
+                                                $shownScore = (int) $existingSubmission['points_earned'];
+                                            }
+                                            ?>
+                                            <?php if ($shownScore !== null):
                                                 $percent = $assignment['points'] > 0
-                                                    ? ($existingSubmission['points_earned'] / $assignment['points']) * 100
+                                                    ? ($shownScore / $assignment['points']) * 100
                                                     : 0;
-                                                $scoreColor = $percent >= 75 ? '#0077cc' : '#cc2244';
+                                                $scoreColor = $percent >= 75 ? '#ffffff' : '#cc2244';
                                                 ?>
-                                                <span style="color:<?= $scoreColor ?>; font-size:15px; font-weight:600;">
-                                                    <?= (int) $existingSubmission['points_earned'] ?>
+                                                <span style="color:<?= $scoreColor ?>; font-size:13.5px; font-weight:700;">
+                                                    <?= $shownScore ?>
                                                 </span>
-                                                <span style="color:#ffffff; font-size:15px; font-weight:600;">
+                                                <span style="color:#ffffff; font-size:13.5px; font-weight:600;">
                                                     / <?= htmlspecialchars($assignment['points']) ?> pts
                                                 </span>
                                             <?php else: ?>
@@ -1450,11 +1738,11 @@
 
                             <div class="av-instructions-card">
                                 <div class="av-desc-text">
-                                    <?= nl2br(htmlspecialchars($assignment['description'])) ?>
+                                    <?= nl2br(htmlspecialchars($assignment['description'] ?? '')) ?>
                                 </div>
                                 <p>Instructions:</p>
                                 <div class="av-instruction">
-                                    <?= nl2br(htmlspecialchars($assignment['instructions'])) ?>
+                                    <?= nl2br(htmlspecialchars($assignment['instructions'] ?? '')) ?>
                                 </div>
                             </div>
 
@@ -1484,15 +1772,122 @@
                         </div>
 
 
+                        <?php if ($isQuiz): ?>
+                            <!-- ══════════════ QUIZ (separate from the file submission) ══════════════ -->
+                            <div class="sub-card quiz-card" id="quizArea">
+
+                                <?php if ($quizAttempt):
+                                    $qTotal = max(1, (int) $quizAttempt['total']);
+                                    $qScore = (int) $quizAttempt['score'];
+                                    $qPct = (int) round(($qScore / $qTotal) * 100);
+                                    $qPassed = $qPct >= 75;
+                                    ?>
+
+                                    <!-- ── QUIZ RESULT ── -->
+                                    <div class="sub-head">
+                                        <h5>Quiz</h5>
+                                        <span class="sub-status ok">Completed</span>
+                                    </div>
+
+                                    <div class="quiz-score <?= $qPassed ? 'pass' : 'fail' ?>">
+                                        <div class="qs-num"><?= $qScore ?> / <?= $qTotal ?></div>
+                                        <div class="qs-text">
+                                            <b><?= $qPct ?>% · <?= $qPassed ? 'Passed' : 'Did not pass' ?></b><br>
+                                            75% needed to pass · Taken
+                                            <?= date('M j, Y g:i A', strtotime($quizAttempt['submitted_at'] ?? 'now')) ?>
+                                        </div>
+                                    </div>
+
+                                    <?php $resultUrl = '/learning_management/public/?url=assignment_quiz&subject='
+                                        . urlencode($subjectSlug) . '&id=' . (int) $assignment['id']; ?>
+                                    <a class="sub-msg-toggle" href="<?= htmlspecialchars($resultUrl) ?>"
+                                        style="text-decoration:none;">
+                                        <i class="fa fa-list-check"></i> View result &amp; answers
+                                    </a>
+
+                                    <?php if (!$existingSubmission && $allowSubmission): ?>
+                                        <p class="sub-lead" style="margin-top:12px;">
+                                            <i class="fa fa-camera"></i> Screenshot your result and upload it under
+                                            <b>Your submission</b> below.
+                                        </p>
+                                    <?php endif; ?>
+
+                                <?php elseif ($isOverdue): ?>
+
+                                    <div class="sub-head">
+                                        <h5>Quiz</h5>
+                                        <span class="sub-status late">Closed</span>
+                                    </div>
+                                    <div class="sub-banner late">
+                                        <i class="fa fa-clock sb-icon"></i>
+                                        <div class="sb-text">
+                                            <div class="sb-title">This quiz is closed</div>
+                                            <div class="sb-sub">The deadline has passed. Message your teacher if you need
+                                                another chance.</div>
+                                        </div>
+                                    </div>
+
+                                <?php elseif (empty($quizQuestions)): ?>
+
+                                    <div class="sub-head">
+                                        <h5>Quiz</h5>
+                                        <span class="sub-status">Not available yet</span>
+                                    </div>
+                                    <p class="sub-lead">Your teacher hasn't added questions to this quiz yet.</p>
+
+                                <?php else:
+                                    $qCount = count($quizQuestions);
+                                    $quizUrl = '/learning_management/public/?url=assignment_quiz&subject='
+                                        . urlencode($subjectSlug) . '&id=' . (int) $assignment['id'];
+                                    ?>
+
+                                    <!-- ── START QUIZ ── -->
+                                    <div class="sub-head">
+                                        <h5>Quiz</h5>
+                                        <span class="sub-status">Not taken yet</span>
+                                    </div>
+                                    <p class="sub-lead">Take the quiz here. It opens on its own page, one question at a
+                                        time.</p>
+
+                                    <a class="sub-drop quiz-start" href="<?= htmlspecialchars($quizUrl) ?>">
+                                        <div class="bubble"><i class="fa fa-clipboard-list"></i></div>
+                                        <h6><?= $qCount ?> question<?= $qCount === 1 ? '' : 's' ?></h6>
+                                        <p class="dz-text">
+                                            You need <?= (int) ceil($qCount * 0.75) ?> of <?= $qCount ?> correct (75%) to
+                                            pass. You can take it only once.
+                                        </p>
+                                        <span class="sub-browse">Start quiz <i class="fa fa-arrow-right"></i></span>
+                                    </a>
+
+                                <?php endif; ?>
+                            </div><!-- /quiz-card -->
+                        <?php endif; ?>
+
+
                         <!-- ══════════════ SUBMISSION PANEL ══════════════ -->
                         <div class="sub-card" id="submissionArea">
 
-                            <input type="file" id="attachFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx" style="display:none">
+                            <input type="file" id="attachFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx"
+                                style="display:none">
                             <input type="file" id="attachImageInput" accept="image/*" style="display:none">
                             <input type="file" id="attachVideoInput" accept="video/*" style="display:none">
 
-                            <?php if ($existingSubmission):
+                            <?php if (!$allowSubmission): ?>
 
+                                <!-- ── NO FILE NEEDED (teacher turned submission off) ── -->
+                                <div class="sub-head">
+                                    <h5>Your submission</h5>
+                                    <span class="sub-status ok">
+                                        <?= $isGraded ? 'Graded' : 'Turned in' ?>
+                                    </span>
+                                </div>
+                                <p class="sub-lead">
+                                    No file upload is needed for this <?= strtolower($assignment['type'] ?? 'quiz') ?>.
+                                    Just answer the questions above.
+                                </p>
+
+                            <?php elseif ($existingSubmission && !$isReturned): ?>
+                                <?php
                                 $subRawPath = $existingSubmission['file_path']
                                     ?? $existingSubmission['submission_file']
                                     ?? $existingSubmission['file_name']
@@ -1546,20 +1941,32 @@
                                 <?php endif; ?>
 
                                 <div class="sub-banner done" id="msgBox">
-                                    <i class="fa fa-check-circle sb-icon"></i>
+                                    <i class="fa <?= $isGraded ? 'fa-award' : 'fa-check-circle' ?> sb-icon"></i>
+
                                     <div class="sb-text">
-                                        <div class="sb-title">Assignment submitted</div>
+                                        <div class="sb-title">
+                                            <?= $isGraded ? 'Assignment graded' : 'Assignment submitted' ?>
+                                        </div>
                                         <div class="sb-sub">
                                             Submitted on
                                             <?= date('M j, Y g:i A', strtotime($existingSubmission['submitted_at'] ?? 'now')) ?>
+                                            <?php if ($isGraded): ?>
+                                                · Score: <b><?= (int) $existingSubmission['points_earned'] ?></b>
+                                                / <?= htmlspecialchars($assignment['points']) ?> pts
+                                            <?php endif; ?>
                                         </div>
-                                    </div>
-                                    <?php if (!$isOverdue): ?>
+                                    </div><!-- /sb-text -->
+
+                                    <?php if ($isGraded): ?>
+                                        <button class="sub-locked" disabled title="Graded work can't be unsubmitted">
+                                            <i class="fa fa-lock"></i> Graded
+                                        </button>
+                                    <?php elseif (!$isOverdue): ?>
                                         <button class="sub-unsubmit" onclick="confirmUnsubmit()">Unsubmit</button>
                                     <?php else: ?>
                                         <button class="sub-locked" disabled><i class="fa fa-lock"></i> Locked</button>
                                     <?php endif; ?>
-                                </div>
+                                </div><!-- /sub-banner -->
 
                             <?php elseif ($isOverdue): ?>
 
@@ -1575,19 +1982,42 @@
                                         <div class="sb-title">Submissions are closed</div>
                                         <div class="sb-sub">
                                             The deadline was <?= date('M j, Y', strtotime($dueDT)) ?> at
-                                            <?= date('g:i A', strtotime($dueDT)) ?>. Message your teacher if you need an extension.
+                                            <?= date('g:i A', strtotime($dueDT)) ?>. Message if you need an extension.
+                                            <?php if ($isReturned && !empty($existingSubmission['feedback'])): ?>
+                                                <br><i class="fa fa-comment-dots"></i>
+                                                <?= nl2br(htmlspecialchars($existingSubmission['feedback'])) ?>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 </div>
 
                             <?php else: ?>
 
-                                <!-- ── OPEN FOR SUBMISSION ── -->
+                                <!-- ── OPEN FOR SUBMISSION (also shown when the teacher returned the work) ── -->
                                 <div class="sub-head">
                                     <h5>Your submission</h5>
-                                    <span class="sub-status" id="subStatus">Not submitted yet</span>
+                                    <span class="sub-status"
+                                        id="subStatus"><?= $isReturned ? 'Returned' : 'Not submitted yet' ?></span>
                                 </div>
                                 <p class="sub-lead">Pick what you're turning in, then drop your file below.</p>
+
+                                <?php if ($isReturned): ?>
+                                    <div class="sub-banner late">
+                                        <i class="fa fa-rotate-left sb-icon"></i>
+                                        <div class="sb-text">
+                                            <div class="sb-title">Returned by your teacher</div>
+                                            <div class="sb-sub">
+                                                Returned on
+                                                <?= date('M j, Y g:i A', strtotime($existingSubmission['returned_at'])) ?>.
+                                                Upload your corrected file and turn it in again.
+                                                <?php if (!empty($existingSubmission['feedback'])): ?>
+                                                    <br><i class="fa fa-comment-dots"></i>
+                                                    <?= nl2br(htmlspecialchars($existingSubmission['feedback'])) ?>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
 
                                 <div class="sub-switch" id="subSwitch">
                                     <button type="button" class="active" data-kind="file">
@@ -1613,7 +2043,7 @@
                                 <div class="sub-empty" id="subEmpty">Nothing attached yet.</div>
 
                                 <div class="sub-note">
-                                    <label for="subComment">Note for your teacher <span>(optional)</span></label>
+                                    <label for="subComment">Note <span>(optional)</span></label>
                                     <textarea id="subComment"
                                         placeholder="Anything your teacher should know about this submission?"></textarea>
                                 </div>
@@ -1632,13 +2062,14 @@
 
                             <!-- ── Message your teacher (always available) ── -->
                             <button class="sub-msg-toggle" id="msgToggleBtn" onclick="toggleMessageBox()">
-                                <i class="fa fa-comment"></i> Message your teacher
+                                <i class="fa fa-comment"></i> Message
                             </button>
 
                             <div id="msgBoxWrapper" style="display:none;">
                                 <div class="sub-msg-row">
                                     <input type="text" id="msgInput" placeholder="Write a message…">
-                                    <button class="sub-msg-send" id="msgSendBtn" title="Send message" onclick="sendMessage()">
+                                    <button class="sub-msg-send" id="msgSendBtn" title="Send message"
+                                        onclick="sendMessage()">
                                         <i class="fa fa-paper-plane" id="msgSendIcon"></i>
                                     </button>
                                 </div>
@@ -1673,7 +2104,9 @@
                 <div class="pdf-modal-docx" id="pdfModalDocx"></div>
                 <div class="pdf-modal-fallback" id="pdfModalFallback">
                     <i class="fa fa-file-alt"></i>
-                    <p>This file type can't be previewed in the browser yet. Download it to take a look, or check back after you turn it in.</p>
+                    <p>This file type can't be previewed in the browser yet. Download it to take a look, or check
+                        back
+                        after you turn it in.</p>
                 </div>
             </div>
         </div>
@@ -1797,11 +2230,7 @@
                 media.querySelector('video').src = fullPath;
 
             } else if (type === 'word') {
-                // Word docs are rendered client-side with mammoth.js by fetching
-                // the bytes ourselves — this works whether the file is a local
-                // blob (not submitted yet) or already stored on the server,
-                // because the browser fetches it directly rather than relying
-                // on Google's viewer, which can't reach non-public URLs.
+                // Word docs are rendered client-side with mammoth.js
                 docx.style.display = 'block';
                 docx.innerHTML = '<div class="docx-loading"><i class="fa fa-spinner fa-spin"></i> Rendering preview…</div>';
 
@@ -1820,8 +2249,6 @@
                 }
 
             } else if (type === 'powerpoint') {
-                // No reliable renderer exists for PowerPoint in the browser —
-                // showing a clear fallback beats a viewer that silently fails.
                 fallbackText.textContent = isLocal
                     ? "PowerPoint files can't be previewed before you turn them in. Download it to check the slides, or preview it here again once it's submitted."
                     : "PowerPoint files can't be previewed in the browser. Download it to check the slides.";
@@ -1892,14 +2319,25 @@
             if (i) i.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
         })();
 
+        // ── Quiz answers toggle ───────────────────────────────────────────────
+        function toggleQuizReview() {
+            const list = document.getElementById('quizReview');
+            const btn = document.getElementById('quizReviewToggle');
+            if (!list) return;
+            const open = list.style.display === 'none';
+            list.style.display = open ? 'grid' : 'none';
+            btn.classList.toggle('open', open);
+            btn.querySelector('span').textContent = open ? 'Hide my answers' : 'Show my answers';
+        }
+
         // ── Turn-in dialog (safe in every state) ──────────────────────────────
         function closeTurninDialog() {
             const o = document.getElementById('turninOverlay');
             if (o) o.classList.remove('open');
         }
 
-        // ── Submission panel (only when open for submission) ──────────────────
-        <?php if (!$existingSubmission && !$isOverdue): ?>
+        // ── Submission panel (first submission OR resubmission after the teacher returned it) ──
+        <?php if ($assignment && $canSubmit): ?>
 
             const KINDS = {
                 file: {
@@ -1931,7 +2369,7 @@
             let attachedFile = null;
             let attachedName = '';
             let attachedType = 'file';      // category sent to the server: file / image / video
-            let attachedPreviewType = 'pdf'; // what the preview modal renders: pdf / word / powerpoint / image / video
+            let attachedPreviewType = 'pdf'; // what the preview modal renders
             let attachedURL = null;
             let attachError = null;
             let currentKind = 'file';
@@ -1956,9 +2394,6 @@
                 return { base: name.slice(0, dot), ext: name.slice(dot) };
             }
 
-            // The "Document" tab covers PDF, Word and PowerPoint — but the
-            // preview modal needs to know which one it actually is, since each
-            // renders a different way (or shows a fallback for PPT).
             function detectPreviewType(category, filename) {
                 if (category !== 'file') return category; // image / video
                 const ext = splitName(filename).ext.toLowerCase().replace('.', '');
@@ -2073,14 +2508,14 @@
 
                 const nameRowHTML = isRenaming
                     ? '<div class="sf-name-row">' +
-                        '<input type="text" class="sf-rename-input" id="sfRenameInput">' +
-                        '<span class="sf-ext"></span>' +
-                        '<button type="button" class="sf-mini-btn" id="sfRenameSave" title="Save name"><i class="fa fa-check"></i></button>' +
-                      '</div>'
+                    '<input type="text" class="sf-rename-input" id="sfRenameInput">' +
+                    '<span class="sf-ext"></span>' +
+                    '<button type="button" class="sf-mini-btn" id="sfRenameSave" title="Save name"><i class="fa fa-check"></i></button>' +
+                    '</div>'
                     : '<div class="sf-name-row">' +
-                        '<span class="sf-name"></span>' +
-                        '<button type="button" class="sf-mini-btn" id="sfRenameStart" title="Rename"><i class="fa fa-pen"></i></button>' +
-                      '</div>';
+                    '<span class="sf-name"></span>' +
+                    '<button type="button" class="sf-mini-btn" id="sfRenameStart" title="Rename"><i class="fa fa-pen"></i></button>' +
+                    '</div>';
 
                 info.innerHTML = nameRowHTML +
                     '<div class="sf-sub">' + humanSize(attachedFile.size) + ' · ' + status + '</div>' +
@@ -2192,7 +2627,7 @@
                 if (bar) bar.style.width = '0%';
 
                 const fd = new FormData();
-                fd.append('assignment_id', '<?= $assignment["id"] ?>');
+                fd.append('assignment_id', '<?= $assignment["id"] ?? 0 ?>');
                 fd.append('comment', document.getElementById('subComment').value.trim());
                 const renamedFile = new File([attachedFile], attachedName, { type: attachedFile.type });
                 fd.append('submission_file', renamedFile);
@@ -2225,7 +2660,7 @@
                         );
                         showToast('Assignment turned in.', 'success');
                     } else {
-                        showToast(data.message || 'Submission failed. Please try again.', 'error');
+                        showToast(data.message || 'Could not turn in. Please try again.', 'error');
                         resetSendBtn();
                     }
                 };
@@ -2255,47 +2690,51 @@
                 const ext = (fileName.split('.').pop() || 'file').toUpperCase();
 
                 const fileCard = filePath ? `
-                    <div class="sub-done-file" id="submittedFileSection">
-                        <p class="sub-done-label"><i class="fa fa-check-circle"></i> Your submitted file</p>
-                        <div class="sub-done-card"
-                             onclick="openModal('${filePath.replace(/'/g, "\\'")}', '${fileName.replace(/'/g, "\\'")}', '${fileType}')">
-                            <div class="icon-info">
-                                <div class="sub-thumb"><i class="fa ${icon}"></i></div>
-                                <div class="sf-info">
-                                    <div class="sf-name">${fileName}</div>
-                                    <div class="sf-sub">${ext} · tap to preview</div>
-                                </div>
-                            </div>
-                            <span class="sub-iconbtn"><i class="fa fa-eye"></i></span>
-                        </div>
-                    </div>` : '';
+                <div class="sub-done-file" id="submittedFileSection">
+                    <p class="sub-done-label"><i class="fa fa-check-circle"></i> Your submitted file</p>
+                    <div class="sub-done-card"
+                         onclick="openModal('${filePath.replace(/'/g, "\\'")}', '${fileName.replace(/'/g, "\\'")}', '${fileType}')">
+                                                                    <div class="icon-info">
+                                                                        <div class="sub-thumb"><i class="fa ${icon}"></i></div>
+                                                                        <div class="sf-info">
+                                                                            <div class="sf-name">${fileName}</div>
+                                                                            <div class="sf-sub">${ext} · tap to preview</div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <span class="sub-iconbtn"><i class="fa fa-eye"></i></span>
+                                                                </div>
+                                                            </div>` : '';
 
                 area.innerHTML = `
-                    <div class="sub-head">
-                        <h5>Your submission</h5>
-                        <span class="sub-status ok">Turned in</span>
-                    </div>
-                    ${fileCard}
-                    <div class="sub-banner done">
-                        <i class="fa fa-check-circle sb-icon"></i>
-                        <div class="sb-text">
-                            <div class="sb-title">Assignment submitted</div>
-                            <div class="sb-sub">Submitted on ${dateStr}</div>
-                        </div>
-                        <button class="sub-unsubmit" onclick="confirmUnsubmit()">Unsubmit</button>
-                    </div>
+                                                            <div class="sub-head">
+                                                                <h5>Your submission</h5>
+                                                                <span class="sub-status ok">Turned in</span>
+                                                            </div>
+                                                            ${fileCard}
+                                                            <div class="sub-banner done" id="msgBox">
+                                                                <i class="fa fa-check-circle sb-icon"></i>
+                                                                <div class="sb-text">
+                                                                    <div class="sb-title">Assignment submitted</div>
+                                                                    <div class="sb-sub">Submitted on ${dateStr}</div>
+                                                                </div>
+                                                                <?php if (!$isOverdue): ?>
+                                                                                        <button class="sub-unsubmit" onclick="confirmUnsubmit()">Unsubmit</button>
+                                                                <?php else: ?>
+                                                                                        <button class="sub-locked" disabled><i class="fa fa-lock"></i> Locked</button>
+                                                                <?php endif; ?>
+                                                            </div>
 
-                    <button class="sub-msg-toggle" id="msgToggleBtn" onclick="toggleMessageBox()">
-                        <i class="fa fa-comment"></i> Message your teacher
-                    </button>
-                    <div id="msgBoxWrapper" style="display:none;">
-                        <div class="sub-msg-row">
-                            <input type="text" id="msgInput" placeholder="Write a message…">
-                            <button class="sub-msg-send" id="msgSendBtn" title="Send message" onclick="sendMessage()">
-                                <i class="fa fa-paper-plane" id="msgSendIcon"></i>
-                            </button>
-                        </div>
-                    </div>`;
+                                                            <button class="sub-msg-toggle" id="msgToggleBtn" onclick="toggleMessageBox()">
+                                                                <i class="fa fa-comment"></i> Message
+                                                            </button>
+                                                            <div id="msgBoxWrapper" style="display:none;">
+                                                                <div class="sub-msg-row">
+                                                                    <input type="text" id="msgInput" placeholder="Write a message…">
+                                                                    <button class="sub-msg-send" id="msgSendBtn" title="Send message" onclick="sendMessage()">
+                                                                        <i class="fa fa-paper-plane" id="msgSendIcon"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>`;
 
                 msgBoxVisible = false;
                 isSubmitting = false;
@@ -2341,7 +2780,12 @@
                         setTimeout(() => window.location.reload(), 1200);
                     } else {
                         closeUnsubmitDialog();
-                        showToast(data.message || 'Could not unsubmit. Please try again.', 'error');
+                        showToast(data.message || 'Could not unsubmit. Please try again.', data.graded ? 'warn' : 'error');
+                        if (data.graded) {
+                            // Teacher graded it while this page was open → reload to show the locked state
+                            setTimeout(() => window.location.reload(), 1500);
+                            return;
+                        }
                         btn.disabled = false; btn.textContent = 'Yes, unsubmit';
                     }
                 })
@@ -2356,7 +2800,7 @@
     <script>
         // ── Live due-date watcher ─────────────────────────────────────────────
         (function () {
-            <?php if (!$assignment): ?> return; <?php endif; ?>
+        <?php if (!$assignment): ?> return; <?php endif; ?>
 
             let knownDueDate = <?= json_encode($assignment['due_date'] ?? '') ?>;
             let knownDueTime = <?= json_encode($assignment['due_time'] ?? '') ?>;

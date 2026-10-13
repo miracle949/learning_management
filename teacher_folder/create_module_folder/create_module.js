@@ -240,7 +240,6 @@ function addLesson(btn) {
           <button type="button" onclick="addBlockToLesson(this, 'image')"><i class="fa fa-image"></i> Add Image</button>
           <button type="button" onclick="addBlockToLesson(this, 'video')"><i class="fa fa-video"></i> Add Video</button>
           <button type="button" onclick="addBlockToLesson(this, 'quiz')"><i class="fa fa-question-circle"></i> Add Quiz</button>
-          <button type="button" onclick="addBlockToLesson(this, 'activity')"><i class="fa fa-pen"></i> Add Activity</button>
           <button type="button" onclick="addBlockToLesson(this, 'flashcard')"><i class="fa fa-clone"></i> Add Flashcard</button>
           <button type="button" onclick="addBlockToLesson(this, 'drag_drop')"><i class="fa fa-arrows-alt"></i> Add Drag & Drop</button>
           <button type="button" onclick="addBlockToLesson(this, 'arrange_steps')"><i class="fa fa-random"></i> Add Arrange Steps</button>
@@ -251,6 +250,10 @@ function addLesson(btn) {
   lessonsWrap.appendChild(wrap.firstElementChild);
   renumberAll();
 }
+/*
+<button type="button" onclick="addBlockToLesson(this, 'activity')"><i class="fa fa-pen"></i> Add Activity</button>
+*/
+
 
 function removeLesson(btn) {
   btn.closest('.lesson-item').remove();
@@ -373,6 +376,12 @@ function buildBlockElement(type) {
   return el;
 }
 
+function durationFieldMarkup() {
+  // must stay a direct child of .block-fields so renumberAll() names it
+  return `<input type="number" data-field="duration_minutes" min="1" max="600"
+           placeholder="⏱ Time limit in minutes (optional — leave blank for no limit)">`;
+}
+
 function blockFieldsMarkup(type) {
   if (type === 'text') {
     return `
@@ -397,6 +406,7 @@ function blockFieldsMarkup(type) {
       <option value="Troubleshooting">
     </datalist>
     <textarea data-field="arrange_instructions" placeholder="Instructions (optional) — e.g. Arrange the steps in the correct order"></textarea>
+    ${durationFieldMarkup()}
 
     <div class="content-label" style="margin-top:0.75rem;">Steps (add them in the correct order)</div>
     <div class="steps-wrap"></div>
@@ -424,7 +434,12 @@ function blockFieldsMarkup(type) {
     return `
       <input type="text" data-field="quiz_title" placeholder="Quiz title">
       <textarea data-field="quiz_instructions" placeholder="Instructions (optional)"></textarea>
-      <input type="number" data-field="quiz_passing_score" placeholder="Passing score (%)" value="75" min="0" max="100">
+      ${durationFieldMarkup()}
+      <input type="hidden" data-field="quiz_passing_score" value="75">
+      <div class="quiz-passing-info" style="font-size:13px;color:#6b7280;margin:-0.25rem 0 0.75rem;">
+        <i class="fa fa-circle-check" style="color:#00A8CC;"></i>
+        Passing score: <strong>75%</strong> <span class="quiz-passing-detail"></span>
+      </div>
       <div class="questions-wrap"></div>
       <button type="button" class="btn-add-question" onclick="addQuizQuestion(this)">
         <i class="fa fa-plus"></i> Add question
@@ -454,7 +469,7 @@ function blockFieldsMarkup(type) {
     return `
     <input type="text" data-field="dragdrop_title" placeholder="Game title — e.g. Hardware Components Matching">
     <textarea data-field="dragdrop_instructions" placeholder="Instructions (optional) — e.g. Drag each component to its correct category"></textarea>
-
+    ${durationFieldMarkup()}
     <div class="content-label" style="margin-top:0.75rem;">Drop Categories</div>
     <div class="categories-wrap"></div>
     <button type="button" class="btn-add-question" onclick="addDragDropCategory(this)">
@@ -476,6 +491,7 @@ function blockFieldsMarkup(type) {
       <input type="text" data-field="connect_right_label" placeholder="Right column label (optional) — e.g. What They Do">
     </div>
     <textarea data-field="connect_instructions" placeholder="Instructions (optional) — e.g. Draw a line to match each item to its correct pair"></textarea>
+    ${durationFieldMarkup()}
 
     <div class="content-label" style="margin-top:0.75rem;">Pairs (left item matched to its correct right item)</div>
     <div class="pairs-wrap"></div>
@@ -590,19 +606,20 @@ function wireImageItemUpload(row) {
     fileInput.value = '';
     previewImg.src = '';
     previewDiv.style.display = 'none';
-    uploadBox.style.display = 'flex';
+    uploadBox.style.display = '';   // back to the stylesheet's layout
   });
 }
 
 /* ---------- quiz questions ---------- */
 function addQuizQuestion(btn) {
   const wrap = btn.previousElementSibling; // .questions-wrap
+  const block = btn.closest('.block');
   const row = document.createElement('div');
   row.className = 'question-row';
   row.innerHTML = `
     <div class="question-row-head">
       <span>Question</span>
-      <button type="button" class="danger" onclick="this.closest('.question-row').remove(); renumberAll();"><i class="fa fa-trash"></i></button>
+      <button type="button" class="danger" onclick="removeQuestionRow(this)"><i class="fa fa-trash"></i></button>
     </div>
     <input type="text" data-qfield="text" placeholder="Question text">
     <div class="choice-grid">
@@ -619,6 +636,25 @@ function addQuizQuestion(btn) {
     </select>`;
   wrap.appendChild(row);
   renumberAll();
+  updateQuizPassingInfo(block);
+}
+
+function removeQuestionRow(btn) {
+  const row = btn.closest('.question-row');
+  const block = row.closest('.block');
+  row.remove();
+  renumberAll();
+  updateQuizPassingInfo(block);
+}
+
+function updateQuizPassingInfo(block) {
+  if (!block || block.dataset.type !== 'quiz') return;
+  const total = block.querySelectorAll('.questions-wrap > .question-row').length;
+  const needed = total > 0 ? Math.ceil(total * 0.75) : 0;
+  const detailEl = block.querySelector('.quiz-passing-detail');
+  if (detailEl) {
+    detailEl.textContent = total > 0 ? `(${needed} of ${total} correct to pass)` : '';
+  }
 }
 
 /* ---------- activity questions ---------- */
@@ -696,8 +732,7 @@ function addDragDropCategory(btn) {
       <span>Category</span>
       <button type="button" class="danger" onclick="removeDragDropCategory(this)"><i class="fa fa-trash"></i></button>
     </div>
-    <input type="text" data-catfield="label" placeholder="Category name — e.g. Processing" oninput="refreshDragDropItemSelects(this.closest('.block'))">
-    <textarea data-catfield="description" placeholder="Category description (optional) — e.g. Components that process instructions and calculations"></textarea>`;
+    <input type="text" data-catfield="label" placeholder="Category name — e.g. Processing" oninput="refreshDragDropItemSelects(this.closest('.block'))">`;
   wrap.appendChild(row);
   renumberAll();
   refreshDragDropItemSelects(block);
@@ -723,27 +758,10 @@ function addDragDropItem(btn) {
       <button type="button" class="danger" onclick="this.closest('.item-row').remove(); renumberAll();"><i class="fa fa-trash"></i></button>
     </div>
     <input type="text" data-itemfield="label" placeholder="Item name — e.g. CPU (Processor)">
-    <input type="text" data-itemfield="subtitle" placeholder="Subtitle (optional) — e.g. Intel Core i9-13900K">
-    <select data-itemfield="cat_id"></select>
-
-    <div class="image-items-wrap item-image-slot">
-      <div class="image-item">
-        <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,image/*" class="item-image-file-input" style="display:none;">
-        <div class="image-upload-box item-image-upload-box">
-          <div class="image-upload-icon"><i class="fa fa-cloud-upload-alt"></i></div>
-          <p class="image-upload-title">Click to upload image (optional)</p>
-          <span class="image-upload-hint">JPG, PNG, GIF &nbsp;·&nbsp; Max 5MB</span>
-          <div class="image-upload-choose">Choose File</div>
-        </div>
-        <div class="image-preview item-image-preview" style="display:none;">
-          <img src="" alt="Preview" class="preview-img">
-          <button type="button" class="remove-preview-btn"><i class="fa fa-times"></i> Remove Image</button>
-        </div>
-      </div>
-    </div>`;
+    <textarea data-itemfield="description" placeholder="Description (optional) — e.g. Carries out the instructions of a computer program"></textarea>
+    <select data-itemfield="cat_id"></select>`;
   wrap.appendChild(row);
   populateItemCategoryOptions(row.querySelector('select'), block);
-  wireDragDropItemImageUpload(row);
   renumberAll();
 }
 
@@ -778,40 +796,6 @@ function addConnectPair(btn) {
     </div>`;
   wrap.appendChild(row);
   renumberAll();
-}
-
-function wireDragDropItemImageUpload(row) {
-  const uploadBox = row.querySelector('.item-image-upload-box');
-  const fileInput = row.querySelector('.item-image-file-input');
-  const previewDiv = row.querySelector('.item-image-preview');
-  const previewImg = row.querySelector('.preview-img');
-  const removeBtn = row.querySelector('.remove-preview-btn');
-
-  uploadBox.addEventListener('click', () => fileInput.click());
-
-  fileInput.addEventListener('change', () => {
-    const file = fileInput.files[0];
-    if (!file) return;
-    if (file.size > MAX_IMAGE_BYTES) {
-      alert('Image is too large. Maximum size is 5MB.');
-      fileInput.value = '';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      previewImg.src = e.target.result;
-      uploadBox.style.display = 'none';
-      previewDiv.style.display = 'flex';
-    };
-    reader.readAsDataURL(file);
-  });
-
-  removeBtn.addEventListener('click', () => {
-    fileInput.value = '';
-    previewImg.src = '';
-    previewDiv.style.display = 'none';
-    uploadBox.style.display = 'block';
-  });
 }
 
 function populateItemCategoryOptions(select, block, keepValue) {
@@ -883,7 +867,7 @@ function renumberAll() {
     if (tabsBar) {
       const tabBtn = tabsBar.children[modIdx];
       const label = tabBtn ? tabBtn.querySelector('.module-tab-label') : null;
-      if (label) label.textContent = `Module ${modIdx + 1}`;
+      if (label) label.textContent = `Module`;
     }
 
     moduleEl.querySelector('.module-title-input').name = `module_title[${modIdx}]`;
@@ -988,12 +972,6 @@ function renumberAll() {
           itemRow.querySelectorAll('[data-itemfield]').forEach(input => {
             input.name = `${prefix}[items][${itemIdx}][${input.dataset.itemfield}]`;
           });
-
-          // image file input for this item
-          const itemImageInput = itemRow.querySelector('.item-image-file-input');
-          if (itemImageInput) {
-            itemImageInput.name = `dragdrop_item_image[${modIdx}][${lesIdx}][${blockIdx}][${itemIdx}]`;
-          }
         });
 
         // nested connect-the-dots pairs — DOM order = display order
@@ -1031,3 +1009,4 @@ function maybeShowEmptyState() {
   empty.innerHTML = `<i class="fa fa-inbox"></i><p>No modules yet — click "Add Module" to start.</p>`;
   container.appendChild(empty);
 }
+

@@ -39,20 +39,6 @@
     background-color: #ffffff;
 }
 
-.container-fluid nav {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    /* padding: 1.5rem 1.5rem 1.5rem 1.5rem; */
-    padding: 1rem 2rem 1rem 1rem;
-    background-color: #ffffff;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-    border-left: 1px solid rgba(0, 0, 0, 0.1);
-    z-index: 999;
-}
-
 .container-fluid nav .nav-logo {
     display: flex;
     align-items: center;
@@ -262,27 +248,17 @@
     font-weight: 600;
     font-size: 24px;
     margin: 0 0 5px;
+    font-family: 'Poppins', sans-serif;
     /* color: var(--green); */
 }
 
 .container-fluid main .header p {
     /* margin-top: 0.5rem; */
     margin: 0;
-    font-size: 14px;
+    font-size: 14.5px;
     /* color: #808080; */
     color: var(--text-dim);
     font-weight: 500;
-}
-
-.container-fluid main .header button {
-    padding: 10px 20px;
-    border-radius: 10px;
-    border: none;
-    outline: none;
-    background-color: var(--green);
-    font-size: 14px;
-    font-weight: 600;
-    color: #ffffff;
 }
 
 .container-fluid .rightbar main .grade-filter form {
@@ -296,11 +272,14 @@ select.form-select {
     /* border: 1px solid rgba(0, 0, 0, 0.2); */
     border: 1px solid var(--border);
     background-color: #ffffff;
+    /* background-color: var(--neon-cyan); */
     cursor: pointer;
     border-radius: 28px;
     padding: 10px 16px;
     /* color: #374151; */
-    color: var(--text-dim);
+    /* color: var(--text-dim); */
+    color: #374151;
+    /* color: #ffffff; */
     font-weight: 600;
     width: 100%;
     max-width: 160px;
@@ -312,7 +291,7 @@ select.form-select {
 } */
 
 .container-fluid main .card-parent-box {
-    margin-top: 2rem;
+    margin-top: 1.5rem;
     display: flex;
     justify-content: center;
     flex-direction: column;
@@ -331,12 +310,14 @@ select.form-select {
 .container-fluid main .card-parent-box .card .card-header {
     height: 150px;
     padding: 0;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
 }
 
 .container-fluid main .card-parent-box .card .card-body {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: end;
     /* padding: 1.5rem; */
     padding: 1.1rem 1.5rem 1.2rem;
 }
@@ -347,9 +328,10 @@ select.form-select {
 
 .container-fluid main .card-parent-box .card .card-body .card-text h4 {
     /* font-size: 18px; */
-    font-size: 15.5px;
-    font-weight: 600;
+    font-size: 16px;
     margin: 0 0 5px;
+    font-weight: 600;
+    font-family: "Orbitron", sans-serif;
 }
 
 .container-fluid main .card-parent-box .card .card-body .card-text small {
@@ -398,4 +380,44 @@ select.form-select {
     padding: 10px 20px;
     border-radius: 10px;
     font-weight: 600;
+}
+
+.container-fluid main .card-parent-box .card .card-body .card-link a .fa {
+    font-size: 11px;
+}
+
+#learningModule.grid-view {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+#learningModule.grid-view .module-feed-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+}
+
+#learningModule.grid-view .card-img-banner {
+    width: 100%;
+    height: 120px;
+}
+
+#learningModule.grid-view .card-body {
+    flex: 1;
+}
+
+#learningModule.grid-view .card-actions {
+    padding: 0 16px 16px;
+}
+
+#learningModule.grid-view .btn-view-lessons {
+    width: 100%;
+    justify-content: center;
+}
+
+/* keep the Create module button on the right now that the toggle is gone */
+.modules-toolbar {
+    justify-content: flex-end;
 }

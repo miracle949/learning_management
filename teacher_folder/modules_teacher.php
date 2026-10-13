@@ -22,6 +22,11 @@
                         <h4>Interactive Modules</h4>
                         <p>Upload, manage and distribute learning content</p>
                     </div>
+                    <div class="header-nav-acc">
+                        <div class="welcome-nav-acc">
+                            <?php include("../components/navbar2.php"); ?>
+                        </div>
+                    </div>
                     <!-- <div>
                         <a class="<?= ($current_url ?? '') === 'modules_teacher' ? 'active' : '' ?>"
                             href="/learning_management/public/?url=create_module&subject_id=<?= (int) $subject['id'] ?>">
@@ -32,7 +37,7 @@
                 </div>
 
                 <!-- Grade Level Filter -->
-                <div class="grade-filter" style="margin: 2rem 0;">
+                <div class="grade-filter" style="margin: 2rem 0 0;">
                     <form method="GET" action="/learning_management/public/">
                         <input type="hidden" name="url" value="modules_teacher">
                         <select name="grade_id" class="form-select" onchange="this.form.submit()">
@@ -53,12 +58,9 @@
                     <?php else: ?>
                         <?php foreach ($subjects as $subject): ?>
                             <div class="card">
-                                <div class="card-header">
-                                    <?php if (!empty($subject['subject_image'])): ?>
-                                        <img src="/learning_management/<?= htmlspecialchars($subject['subject_image']) ?>"
-                                            alt="subject image"
-                                            style="width:100%;height:100%;object-fit:cover;border-radius: 20px 20px 0 0;">
-                                    <?php endif; ?>
+                                <div class="card-header"
+                                    style="background:var(--neon-cyan); display:flex; align-items:center; justify-content:center;">
+                                    <i class="fa fa-laptop-code" style="font-size:64px; color:rgba(255,255,255,.85);"></i>
                                 </div>
                                 <div class="card-body">
                                     <div class="card-text">
@@ -85,7 +87,7 @@
                                         <a class="<?= ($current_url ?? '') === 'modules_teacher' ? 'active' : '' ?>"
                                             href="/learning_management/public/?url=view_modules_teacher&subject_id=<?= (int) $subject['subject_id'] ?>&grade_id=<?= (int) $subject['grade_level_id'] ?>&section_id=<?= (int) $subject['section_id'] ?>">
                                             <span>View module</span>
-                                            <i class="fa fa-arrow-right"></i>
+                                            <i class="fa fa-chevron-right"></i>
                                         </a>
                                     </div>
                                 </div>

@@ -64,12 +64,19 @@ $current_url = isset($_GET['url']) ? $_GET['url'] : 'super_admin';
                 </a>
             </li>
 
-            <li class="<?= $current_url === 'roles_permissions' ? 'active' : '' ?>">
+            <li class="<?= $current_url === 'activities' ? 'active' : '' ?>">
+                <a href="/learning_management/public/?url=activities" class="text-decoration-none">
+                    <i class="fa fa-calendar"></i>
+                    <span>Contents</span>
+                </a>
+            </li>
+
+            <!-- <li class="<?= $current_url === 'roles_permissions' ? 'active' : '' ?>">
                 <a href="/learning_management/public/?url=roles_permissions" class="text-decoration-none">
                     <i class="fa fa-user-shield"></i>
                     <span>Roles & Permission</span>
                 </a>
-            </li>
+            </li> -->
 
             <li class="<?= $current_url === 'backup_restore' ? 'active' : '' ?>">
                 <a href="/learning_management/public/?url=backup_restore" class="text-decoration-none">

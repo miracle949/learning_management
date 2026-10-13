@@ -1,6 +1,7 @@
 <?php
 
 require_once "../app/models/SuperAdmin.php";
+require_once "../app/models/Teacher.php";   // interactive modules/lessons/games (shared with the teacher side)
 
 class SuperAdminController
 {
@@ -44,6 +45,53 @@ class SuperAdminController
         $activeSessions = $this->superAdminModel->getActiveSessionsSummary();
         $systemAlerts = $this->superAdminModel->getSystemAlerts($totalPendingApprovals);
 
+        // ── Dashboard cards: Learning Content · Academic Structure · System Status ──
+        $learningContent = $this->superAdminModel->getLearningContentCounts();
+        $sectionsPerGrade = $this->superAdminModel->getSectionsPerGrade();
+        $systemStatus = $this->superAdminModel->getSystemStatus(dirname(__DIR__, 2) . '/uploads/');
+
+        $schoolProfile = $this->superAdminModel->getSchoolProfile();
+        $sectionsList = $this->superAdminModel->getSectionsList();
+
+        $academicYears = $this->superAdminModel->getAcademicYears();
+        $selectedYearId = (int) ($_GET['ay'] ?? 0);
+        $selectedYear = null;
+        foreach ($academicYears as $ay) {
+            if ((int) $ay['id'] === $selectedYearId || (!$selectedYearId && $ay['is_current'])) {
+                $selectedYear = $ay;
+                break;
+            }
+        }
+        if ($selectedYear) {
+            $yStart = $selectedYear['start_date'] . ' 00:00:00';
+            $yEnd = $selectedYear['end_date'] . ' 23:59:59';
+
+            $totalStudents = $this->superAdminModel->countAllStudentsFiltered('', '', '', $yStart, $yEnd);
+            $learningContent = $this->superAdminModel->getLearningContentCounts($yStart, $yEnd);
+
+            // Teachers / Subjects / Sections / Academic Structure follow the school year too.
+            // (Admins and Last Backup intentionally stay global.)
+            $t = $this->superAdminModel->countTeachersCreatedBetween($yStart, $yEnd);
+            $s = $this->superAdminModel->countSubjectsCreatedBetween($yStart, $yEnd);
+            $c = $this->superAdminModel->countSectionsActiveBetween($yStart, $yEnd);
+            $g = $this->superAdminModel->getSectionsPerGradeActiveBetween($yStart, $yEnd);
+            $sectionsList = $this->superAdminModel->getSectionsList($yStart, $yEnd);
+
+            if ($t !== null)
+                $totalTeachers = $t;
+            if ($s !== null)
+                $totalSubjects = $s;
+            if ($c !== null)
+                $totalSections = $c;
+            if ($g !== null)
+                $sectionsPerGrade = $g;
+
+            $activityLogs = array_values(array_filter(
+                $this->superAdminModel->getActivityLogs(200),
+                fn($l) => $l['created_at'] >= $yStart && $l['created_at'] <= $yEnd
+            ));
+        }
+
         extract([
             'totalStudents' => $totalStudents,
             'totalTeachers' => $totalTeachers,
@@ -64,37 +112,96 @@ class SuperAdminController
             'lastBackup' => $lastBackup,
             'activeSessions' => $activeSessions,
             'systemAlerts' => $systemAlerts,
+            'learningContent' => $learningContent,
+            'sectionsPerGrade' => $sectionsPerGrade,
+            'systemStatus' => $systemStatus,
+            'schoolProfile' => $schoolProfile,
+            'academicYears' => $academicYears,
+            'selectedYear' => $selectedYear,
+            'sectionsList' => $sectionsList,
         ]);
 
         require "../app/view/super_admin.php";
+    }
+
+    // Same logic as the dashboard: ?ay=ID, else the current year
+    private function resolveAcademicYear(): array
+    {
+        $academicYears = $this->superAdminModel->getAcademicYears();
+        $selectedYearId = (int) ($_GET['ay'] ?? 0);
+        $selectedYear = null;
+        foreach ($academicYears as $ay) {
+            if ((int) $ay['id'] === $selectedYearId || (!$selectedYearId && $ay['is_current'])) {
+                $selectedYear = $ay;
+                break;
+            }
+        }
+        $yStart = $selectedYear ? $selectedYear['start_date'] . ' 00:00:00' : null;
+        $yEnd = $selectedYear ? $selectedYear['end_date'] . ' 23:59:59' : null;
+        return [$academicYears, $selectedYear, $yStart, $yEnd];
     }
 
     public function activities()
     {
         $gradeLevels = $this->superAdminModel->getAllGradeLevels();
         $selectedGrade = isset($_GET['grade_id']) ? (int) $_GET['grade_id'] : 0;
-        $subjects = $selectedGrade
-            ? $this->superAdminModel->getSubjectsByGradeLevel($selectedGrade)
-            : $this->superAdminModel->getAllSubjects();
+        // one card per subject + section, like the teacher side
+        $subjects = $this->superAdminModel->getSubjectsWithSections($selectedGrade);
         include "../super_admin_folder/activities.php";
     }
 
+    // ============================================================
+    // CREATE ACTIVITIES — the subject's modules page (like the
+    // teacher's modules.php): banner, module list (grid/list),
+    // and the Create Module modal with modules, lessons, quizzes
+    // and games. Shows only the modules of the chosen section.
+    // Route: ?url=create_activities&subject_id=X[&grade_id=Y][&section_id=Z]
+    // ============================================================
     public function create_activities()
     {
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'superadmin') {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $teacherModel = new Teacher();
         $subjectId = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
-        $subject = $subjectId ? $this->superAdminModel->getSubjectById($subjectId) : null;
+        $gradeLevelId = isset($_GET['grade_id']) ? (int) $_GET['grade_id'] : 0;
+        $sectionId = isset($_GET['section_id']) ? (int) $_GET['section_id'] : 0;
+
+        $subjectInfo = $subjectId ? $teacherModel->getSubjectWithGrade($subjectId) : null;
+        // only this section's modules (from all teachers + super admin)
+        $modules = $subjectId ? $teacherModel->getInteractiveModulesWithCount($subjectId, 0, $sectionId) : [];
+
+        if (!$gradeLevelId && $subjectInfo) {
+            $gradeLevelId = (int) $subjectInfo['grade_level_id'];
+        }
+
+        // grade + section shown in the banner (same helper the teacher side uses)
+        $sectionInfo = ($subjectId && $gradeLevelId && $sectionId > 0)
+            ? $teacherModel->getClassInfo($subjectId, $gradeLevelId, $sectionId)
+            : null;
+
+        extract([
+            'subjectId' => $subjectId,
+            'gradeLevelId' => $gradeLevelId,
+            'sectionId' => $sectionId,
+            'sectionInfo' => $sectionInfo,
+            'subjectInfo' => $subjectInfo,
+            'modules' => $modules,
+            'teacherModel' => $teacherModel,   // used in the view for getLessonsByModule()
+        ]);
+
         include "../super_admin_folder/create_activities.php";
     }
 
     // ============================================================
-    // SAVE INTERACTIVE MODULE
-    // ------------------------------------------------------------
-    // Every lesson now submits ONE ordered "blocks" array instead of
-    // separate video/image/activity/quiz/flashcard arrays. Each block
-    // carries its own type (text/image/video/quiz/activity/flashcard)
-    // and its index in that array IS its sort_order — so whatever
-    // order the admin arranged blocks in the builder UI is exactly
-    // what gets saved and, later, exactly what gets rendered.
+    // SAVE INTERACTIVE MODULE — posted by the Create Module modal
+    // on create_activities.php (built by create_module.js).
+    // Saves every block type: text, image, video, quiz, activity,
+    // flashcard, drag & drop, arrange steps, connect the dots.
+    // Uses the Teacher model because its insertInteractiveContent()
+    // has the game columns; modules are saved with teacher_id = NULL.
     // ============================================================
     public function save_interactive_module()
     {
@@ -103,7 +210,10 @@ class SuperAdminController
             exit;
         }
 
+        $teacherModel = new Teacher();
         $subject_id = (int) ($_POST['subject_id'] ?? 0);
+        $gradeLevelId = (int) ($_POST['grade_level_id'] ?? 0);
+        $sectionId = (int) ($_POST['section_id'] ?? 0);
 
         if (!$subject_id) {
             header("Location: /learning_management/public/?url=activities");
@@ -122,19 +232,23 @@ class SuperAdminController
         $moduleDescriptions = $_POST['module_description'] ?? [];
         $blocksData = $_POST['blocks'] ?? [];
         $blockImages = $_FILES['block_image'] ?? null;
+        $dragDropItemImages = $_FILES['dragdrop_item_image'] ?? null;
 
         foreach ($moduleTitles as $modIdx => $modTitle) {
             if (empty(trim($modTitle)))
                 continue;
 
-            $existingIMCount = $this->superAdminModel->countInteractiveModules($subject_id);
+            $existingIMCount = $teacherModel->countInteractiveModules($subject_id, $sectionId);
             $imModuleNumber = $existingIMCount + $modIdx + 1;
             $numberedIMTitle = 'Module ' . $imModuleNumber . ': ' . trim($modTitle);
 
-            $imResult = $this->superAdminModel->insertInteractiveModule(
+            $imResult = $teacherModel->insertInteractiveModule(
                 $subject_id,
                 $numberedIMTitle,
-                trim($moduleDescriptions[$modIdx] ?? '')
+                trim($moduleDescriptions[$modIdx] ?? ''),
+                $imModuleNumber,
+                null,           // created by super admin — not tied to a teacher
+                $sectionId      // module belongs to this section only
             );
             $interactiveModuleId = $imResult['id'] ?? null;
             if (!$interactiveModuleId)
@@ -149,14 +263,18 @@ class SuperAdminController
                 if (empty(trim($lesTitle)))
                     continue;
 
-                $existingLesCount = $this->superAdminModel->countLessons($interactiveModuleId);
+                $existingLesCount = $teacherModel->countLessons($interactiveModuleId);
                 $lessonNumber = $existingLesCount + $lesIdx + 1;
                 $numberedLesTitle = 'Lesson ' . $lessonNumber . ': ' . trim($lesTitle);
 
-                $lesResult = $this->superAdminModel->insertLesson(
+                // content is left blank here — the lesson's body is now
+                // made up of ordered "text" blocks stored in
+                // tbl_interactive_contents, not a single content column.
+                $lesResult = $teacherModel->insertLesson(
                     $interactiveModuleId,
                     $numberedLesTitle,
-                    trim($lessonTopics[$lesIdx] ?? '')
+                    trim($lessonTopics[$lesIdx] ?? ''),
+                    ''
                 );
                 $lessonId = $lesResult['id'] ?? null;
                 if (!$lessonId)
@@ -166,11 +284,6 @@ class SuperAdminController
 
                 $lessonBlocks = $blocksData[$modIdx][$lesIdx] ?? [];
 
-                // Every block (text, image, video, quiz, activity, flashcard)
-                // gets its own row in tbl_interactive_contents, tagged with
-                // sort_order = its position in the builder — so the exact
-                // order the admin arranged blocks in is preserved and can be
-                // reconstructed later with ORDER BY sort_order.
                 foreach ($lessonBlocks as $blockIdx => $block) {
                     $type = $block['type'] ?? '';
                     $sortOrder = (int) $blockIdx;
@@ -178,17 +291,13 @@ class SuperAdminController
                     switch ($type) {
 
                         // ── TEXT ──
-                        // 'heading' is optional — reuses the existing `title`
-                        // column on tbl_interactive_contents (no schema change
-                        // needed) as the section label, e.g. "The Software
-                        // Layer", rendered above this block's body text.
                         case 'text':
                             $text = trim($block['text'] ?? '');
                             $heading = trim($block['heading'] ?? '');
                             $keyIdea = trim($block['key_idea'] ?? '');
                             if ($text === '' && $heading === '')
-                                break;                       // only skip if BOTH are empty
-                            $this->superAdminModel->insertInteractiveContent($lessonId, 'text', [
+                                break;
+                            $teacherModel->insertInteractiveContent($lessonId, 'text', [
                                 'title' => $heading !== '' ? $heading : null,
                                 'body' => $text !== '' ? $text : null,
                                 'key_idea' => $keyIdea !== '' ? $keyIdea : null,
@@ -216,7 +325,7 @@ class SuperAdminController
                                     continue;
                                 $uniqueName = uniqid('img_') . '.' . $ext;
                                 if (move_uploaded_file($file['tmp_name'], $imageDir . $uniqueName)) {
-                                    $this->superAdminModel->insertInteractiveContent($lessonId, 'image', [
+                                    $teacherModel->insertInteractiveContent($lessonId, 'image', [
                                         'title' => $groupTitle !== '' ? $groupTitle : null,
                                         'file_path' => '/learning_management/uploads/lessons/images/' . $uniqueName,
                                         'file_name' => $file['name'],
@@ -233,7 +342,7 @@ class SuperAdminController
                             $vUrl = trim($block['video_url'] ?? '');
                             if ($vTitle === '' || $vUrl === '')
                                 break;
-                            $this->superAdminModel->insertInteractiveContent($lessonId, 'video', [
+                            $teacherModel->insertInteractiveContent($lessonId, 'video', [
                                 'title' => $vTitle,
                                 'file_path' => $vUrl,
                                 'file_type' => 'url',
@@ -251,7 +360,7 @@ class SuperAdminController
                                 $qText = trim($q['text'] ?? '');
                                 if ($qText === '')
                                     continue;
-                                $this->superAdminModel->insertInteractiveContent($lessonId, 'quiz', [
+                                $teacherModel->insertInteractiveContent($lessonId, 'quiz', [
                                     'title' => $qzTitle,
                                     'instructions' => trim($block['quiz_instructions'] ?? ''),
                                     'passing_score' => (int) ($block['quiz_passing_score'] ?? 75),
@@ -278,7 +387,7 @@ class SuperAdminController
                                 if ($qText === '')
                                     continue;
                                 $qType = $q['type'] ?? 'essay';
-                                $this->superAdminModel->insertInteractiveContent($lessonId, 'activity', [
+                                $teacherModel->insertInteractiveContent($lessonId, 'activity', [
                                     'title' => $actTitle,
                                     'instructions' => trim($block['activity_instructions'] ?? ''),
                                     'total_points' => (int) ($block['activity_points'] ?? 0),
@@ -303,10 +412,124 @@ class SuperAdminController
                                 $back = trim($c['back'] ?? '');
                                 if ($front === '' || $back === '')
                                     continue;
-                                $this->superAdminModel->insertInteractiveContent($lessonId, 'flashcard', [
+                                $teacherModel->insertInteractiveContent($lessonId, 'flashcard', [
                                     'card_type' => $c['card_type'] ?? 'term_definition',
                                     'card_front' => $front,
                                     'card_back' => $back,
+                                    'sort_order' => $sortOrder,
+                                ]);
+                            }
+                            break;
+
+                        // ── DRAG & DROP (one block = one matching game) ──
+                        case 'drag_drop':
+                            $gameTitle = trim($block['dragdrop_title'] ?? '');
+                            if ($gameTitle === '')
+                                break;
+                            $gameInstructions = trim($block['dragdrop_instructions'] ?? '');
+
+                            // cat_id -> [label, description] lookup
+                            $catMap = [];
+                            foreach (($block['categories'] ?? []) as $cat) {
+                                $label = trim($cat['label'] ?? '');
+                                $catId = $cat['cat_id'] ?? '';
+                                if ($label === '' || $catId === '')
+                                    continue;
+                                $catMap[$catId] = [
+                                    'label' => $label,
+                                    'description' => trim($cat['description'] ?? ''),
+                                ];
+                            }
+
+                            foreach (($block['items'] ?? []) as $itemIdx => $item) {
+                                $itemLabel = trim($item['label'] ?? '');
+                                if ($itemLabel === '')
+                                    continue;
+                                $catId = $item['cat_id'] ?? '';
+                                $categoryInfo = $catMap[$catId] ?? null;
+                                if ($categoryInfo === null)
+                                    continue; // item pointing at a deleted/unnamed category — skip
+
+                                $categoryLabel = $categoryInfo['label'];
+                                $categoryDescription = $categoryInfo['description'];
+                                $itemSubtitle = trim($item['subtitle'] ?? '');
+
+                                // ── handle optional item image ──
+                                $itemImagePath = null;
+                                $imgErr = $dragDropItemImages['error'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? UPLOAD_ERR_NO_FILE;
+                                if ($imgErr === UPLOAD_ERR_OK) {
+                                    $imgFileName = $dragDropItemImages['name'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? '';
+                                    $imgTmpName = $dragDropItemImages['tmp_name'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? '';
+                                    $imgSize = $dragDropItemImages['size'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? 0;
+                                    $imgExt = strtolower(pathinfo($imgFileName, PATHINFO_EXTENSION));
+
+                                    if ($imgSize <= 5 * 1024 * 1024 && in_array($imgExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {
+                                        $uniqueImgName = uniqid('ddi_') . '.' . $imgExt;
+                                        if (move_uploaded_file($imgTmpName, $imageDir . $uniqueImgName)) {
+                                            $itemImagePath = '/learning_management/uploads/lessons/images/' . $uniqueImgName;
+                                        }
+                                    }
+                                }
+
+                                $teacherModel->insertInteractiveContent($lessonId, 'drag_drop', [
+                                    'title' => $gameTitle,
+                                    'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
+                                    'dragdrop_item_label' => $itemLabel,
+                                    'dragdrop_item_subtitle' => $itemSubtitle !== '' ? $itemSubtitle : null,
+                                    'dragdrop_item_image' => $itemImagePath,
+                                    'dragdrop_category' => $categoryLabel,
+                                    'dragdrop_category_description' => $categoryDescription !== '' ? $categoryDescription : null, // NEW
+                                    'sort_order' => $sortOrder,
+                                ]);
+                            }
+                            break;
+                        // ── ARRANGE THE STEPS (one block = one sequencing game) ──
+                        case 'arrange_steps':
+                            $gameTitle = trim($block['arrange_title'] ?? '');
+                            if ($gameTitle === '')
+                                break;
+                            $gameCategory = trim($block['arrange_category'] ?? '');
+                            $gameInstructions = trim($block['arrange_instructions'] ?? '');
+
+                            foreach (($block['steps'] ?? []) as $stepIdx => $step) {
+                                $stepText = trim($step['text'] ?? '');
+                                if ($stepText === '')
+                                    continue;
+
+                                $teacherModel->insertInteractiveContent($lessonId, 'arrange_steps', [
+                                    'title' => $gameTitle,
+                                    'arrange_category' => $gameCategory !== '' ? $gameCategory : null,
+                                    'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
+                                    'question' => $stepText,
+                                    'step_order' => (int) $stepIdx,
+                                    'sort_order' => $sortOrder,
+                                ]);
+                            }
+                            break;
+
+                        // ── CONNECT THE DOTS (one block = one pair-matching game) ──
+                        case 'connect_pairs':
+                            $gameTitle = trim($block['connect_title'] ?? '');
+                            if ($gameTitle === '')
+                                break;
+                            $leftLabel = trim($block['connect_left_label'] ?? '');
+                            $rightLabel = trim($block['connect_right_label'] ?? '');
+                            $gameInstructions = trim($block['connect_instructions'] ?? '');
+
+                            foreach (($block['pairs'] ?? []) as $pairIdx => $pair) {
+                                $leftText = trim($pair['left_text'] ?? '');
+                                $rightText = trim($pair['right_text'] ?? '');
+                                if ($leftText === '' || $rightText === '')
+                                    continue;
+
+                                $teacherModel->insertInteractiveContent($lessonId, 'connect_pairs', [
+                                    'title' => $gameTitle,
+                                    'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
+                                    'connect_left_label' => $leftLabel !== '' ? $leftLabel : null,
+                                    'connect_right_label' => $rightLabel !== '' ? $rightLabel : null,
+                                    'connect_left_text' => $leftText,
+                                    'connect_right_text' => $rightText,
+                                    'step_order' => (int) $pairIdx,
                                     'sort_order' => $sortOrder,
                                 ]);
                             }
@@ -321,7 +544,10 @@ class SuperAdminController
             $_SESSION['save_skipped'] = $skipped;
         $_SESSION['save_success'] = true;
 
-        header("Location: /learning_management/public/?url=activities");
+        header("Location: /learning_management/public/?url=create_activities&subject_id={$subject_id}"
+            . ($gradeLevelId ? "&grade_id={$gradeLevelId}" : '')
+            . ($sectionId ? "&section_id={$sectionId}" : '')
+            . "&saved=1");
         exit;
     }
 
@@ -389,7 +615,9 @@ class SuperAdminController
         $grade11Sections = $gradeLevelModel->getGrade11Sections();
         $grade12Sections = $gradeLevelModel->getGrade12Sections();
 
-        $teacherStats = $this->superAdminModel->getTeacherStatusCounts();
+        [$academicYears, $selectedYear, $yStart, $yEnd] = $this->resolveAcademicYear();
+
+        $teacherStats = $this->superAdminModel->getTeacherStatusCounts($yStart, $yEnd);
 
         $search = trim($_GET['search'] ?? '');
         $grade = trim($_GET['grade'] ?? '');
@@ -399,7 +627,7 @@ class SuperAdminController
         $limit = 10;
         $offset = ($page - 1) * $limit;
 
-        $totalTeachers = $this->superAdminModel->countAllTeachersFiltered($search, $grade, $section, $status);
+        $totalTeachers = $this->superAdminModel->countAllTeachersFiltered($search, $grade, $section, $status, $yStart, $yEnd);
         $totalPages = (int) ceil($totalTeachers / $limit);
 
         $teachers = $this->superAdminModel->getAllTeachersFilteredPaginated(
@@ -408,7 +636,9 @@ class SuperAdminController
             $section,
             $status,
             $limit,
-            $offset
+            $offset,
+            $yStart,
+            $yEnd
         );
 
         extract(compact(
@@ -426,7 +656,9 @@ class SuperAdminController
             'grade',
             'section',
             'status',
-            'teacherStats'
+            'teacherStats',
+            'academicYears',
+            'selectedYear'
         ));
 
         require "../super_admin_folder/teacher_users.php";
@@ -442,6 +674,8 @@ class SuperAdminController
             exit;
         }
 
+        [$academicYears, $selectedYear, $yStart, $yEnd] = $this->resolveAcademicYear();
+
         $search = trim($_GET['search'] ?? '');
         $grade = trim($_GET['grade'] ?? '');
         $section = trim($_GET['section'] ?? '');
@@ -452,7 +686,7 @@ class SuperAdminController
         $gradeLevels = $this->superAdminModel->getAllGradeLevels();
         $allSections = $this->superAdminModel->getAllSections();
 
-        $totalStudents = $this->superAdminModel->countAllStudentsFiltered($search, $grade, $section);
+        $totalStudents = $this->superAdminModel->countAllStudentsFiltered($search, $grade, $section, $yStart, $yEnd);
         $totalPages = max(1, (int) ceil($totalStudents / $limit));
 
         $students = $this->superAdminModel->getAllStudentsFilteredPaginated(
@@ -460,12 +694,13 @@ class SuperAdminController
             $offset,
             $search,
             $grade,
-            $section
+            $section,
+            $yStart,
+            $yEnd
         );
 
-        // ADD THESE TWO — used by the stat cards
-        $totalGrade12 = $this->superAdminModel->countAllStudentsFiltered('', 'Grade 12', '');
-        $totalGrade11 = $this->superAdminModel->countAllStudentsFiltered('', 'Grade 11', '');
+        $totalGrade12 = $this->superAdminModel->countAllStudentsFiltered('', 'Grade 12', '', $yStart, $yEnd);
+        $totalGrade11 = $this->superAdminModel->countAllStudentsFiltered('', 'Grade 11', '', $yStart, $yEnd);
 
         extract(compact(
             'students',
@@ -479,8 +714,10 @@ class SuperAdminController
             'search',
             'grade',
             'section',
-            'totalGrade12',   // ADD
-            'totalGrade11'    // ADD
+            'totalGrade12',
+            'totalGrade11',
+            'academicYears',
+            'selectedYear'
         ));
 
         require "../super_admin_folder/student_users.php";
@@ -668,10 +905,47 @@ class SuperAdminController
         $profile = $this->superAdminModel->getSchoolProfile();
         $strandSettings = $this->superAdminModel->getAllStrandSettings();
         $landingVideos = $this->superAdminModel->getAllLandingVideos(); // NEW
+        $relatedStrands = $this->superAdminModel->getRelatedStrandsForEdit();   // landing "related strands" cards
+        $landingContent = $this->superAdminModel->getLandingContent();          // Why It Matters + Compare Tracks text
 
-        extract(compact('profile', 'strandSettings', 'landingVideos'));
+        extract(compact('profile', 'strandSettings', 'landingVideos', 'relatedStrands', 'landingContent'));
 
         require "../super_admin_folder/school_profile.php";
+    }
+
+    // ============================================================
+    // Saves one uploaded image from a School Profile file input like
+    // name="strand_image_file[12]". Returns the web path, or null if
+    // nothing (valid) was uploaded for that key.
+    // ============================================================
+    private function saveLandingImage(string $field, $key): ?string
+    {
+        $files = $_FILES[$field] ?? null;
+        if (!$files || ($files['error'][$key] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return null;
+        }
+        if (($files['size'][$key] ?? 0) > 5 * 1024 * 1024) {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($files['name'][$key] ?? '', PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            return null;
+        }
+        if (@getimagesize($files['tmp_name'][$key]) === false) {
+            return null; // not a real image
+        }
+
+        $dir = dirname(__DIR__, 2) . '/uploads/landing/';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $name = uniqid('landing_') . '.' . $ext;
+        if (!move_uploaded_file($files['tmp_name'][$key], $dir . $name)) {
+            return null;
+        }
+        return '/learning_management/uploads/landing/' . $name;
     }
 
     public function saveSchoolProfile()
@@ -705,34 +979,114 @@ class SuperAdminController
 
             $this->superAdminModel->updateSchoolProfile($data);
 
-            $offeredStrandIds = $_POST['strands_offered'] ?? []; // array of checked strand ids
+            // ── ACADEMIC SETUP: strands ──
+            $deletedStrands = array_map('intval', $_POST['strand_delete'] ?? []);
+            $this->superAdminModel->deleteStrands($deletedStrands);
+
+            $offeredStrandIds = array_diff(array_map('intval', $_POST['strands_offered'] ?? []), $deletedStrands);
             $this->superAdminModel->setStrandOfferedStates($offeredStrandIds);
 
-            // NEW — persist per-strand description/image edits
+            // description + image per strand (uploaded image replaces the current one)
             $strandDescriptions = $_POST['strand_description'] ?? [];
-            $strandImages = $_POST['strand_image'] ?? [];
+            $strandImages = $_POST['strand_image'] ?? [];          // hidden: current image path
+            foreach (array_keys($strandDescriptions) as $sid) {
+                if (in_array((int) $sid, $deletedStrands, true)) {
+                    unset($strandDescriptions[$sid]);
+                    continue;
+                }
+                $uploaded = $this->saveLandingImage('strand_image_file', $sid);
+                if ($uploaded)
+                    $strandImages[$sid] = $uploaded;
+            }
             $this->superAdminModel->updateStrandContent($strandDescriptions, $strandImages);
 
-            // NEW — persist "Strands in Action" video edits
+            // strands added with "+ Add Strand"
+            foreach (($_POST['new_strand'] ?? []) as $i => $ns) {
+                $code = trim($ns['strand_code'] ?? '');
+                $name = trim($ns['strand_name'] ?? '');
+                if ($code === '' || $name === '')
+                    continue;
+                $this->superAdminModel->addStrand(
+                    $code,
+                    $name,
+                    trim($ns['track'] ?? 'Academic Track'),
+                    trim($ns['category_label'] ?? ''),
+                    trim($ns['short_description'] ?? ''),
+                    $this->saveLandingImage('new_strand_image_file', $i) ?? '',
+                    !empty($ns['is_offered'])
+                );
+            }
+
+            // ── RELATED STRANDS: edit / add / remove (uploaded image replaces the current one) ──
+            $related = $_POST['related'] ?? [];
+            foreach ($related as $key => $row) {
+                $uploaded = $this->saveLandingImage('related_image_file', $key);
+                if ($uploaded)
+                    $related[$key]['image_url'] = $uploaded;
+            }
+            $this->superAdminModel->saveRelatedStrands($related, $_POST['related_delete'] ?? []);
+
+            // ── WHY IT MATTERS + COMPARE TRACKS text ──
+            $this->superAdminModel->saveLandingContent($_POST['landing'] ?? []);
+
+            // ── STRANDS IN ACTION: edit / add / remove videos (YouTube URL → video ID) ──
+            $deletedVideos = array_map('intval', $_POST['video_delete'] ?? []);
+            $this->superAdminModel->deleteLandingVideos($deletedVideos);
+
             $videoTitles = $_POST['video_title'] ?? [];
             $videoCategories = $_POST['video_category'] ?? [];
             $videoDurations = $_POST['video_duration'] ?? [];
-            $videoIds = $_POST['video_youtube_id'] ?? [];
+            $videoUrls = $_POST['video_url'] ?? [];
             $videoActive = $_POST['video_active'] ?? []; // only checked ones are present
+            $badVideoLinks = 0;
 
             foreach ($videoTitles as $id => $title) {
                 $id = (int) $id;
-                if ($id <= 0)
+                if ($id <= 0 || in_array($id, $deletedVideos, true))
                     continue;
+
+                $videoId = SuperAdmin::extractYoutubeId($videoUrls[$id] ?? '');
+                if ($videoId === '') {
+                    $badVideoLinks++;
+                    continue; // keep the old video instead of saving a broken link
+                }
 
                 $this->superAdminModel->updateLandingVideo(
                     $id,
                     trim($title),
                     trim($videoCategories[$id] ?? ''),
                     trim($videoDurations[$id] ?? ''),
-                    trim($videoIds[$id] ?? ''),
+                    $videoId,
                     isset($videoActive[$id])
                 );
+            }
+
+            foreach (($_POST['new_video'] ?? []) as $nv) {
+                $title = trim($nv['title'] ?? '');
+                $videoId = SuperAdmin::extractYoutubeId($nv['url'] ?? '');
+                if ($title === '' && trim($nv['url'] ?? '') === '')
+                    continue; // empty card
+                if ($videoId === '') {
+                    $badVideoLinks++;
+                    continue;
+                }
+                $this->superAdminModel->addLandingVideo(
+                    $title,
+                    trim($nv['category'] ?? ''),
+                    trim($nv['duration'] ?? ''),
+                    $videoId,
+                    !empty($nv['active'])
+                );
+            }
+
+            if ($badVideoLinks > 0) {
+                $_SESSION['flash'] = [
+                    'type' => 'error',
+                    'message' => "Saved, but {$badVideoLinks} video link(s) weren't valid YouTube links and were skipped.",
+                    'page' => 'school_profile'
+                ];
+                header("Location: /learning_management/public/?url=school_profile");
+                exit;
             }
 
             $_SESSION['flash'] = [

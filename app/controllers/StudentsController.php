@@ -34,11 +34,28 @@ class StudentsController
         }
 
         $studentModel = new Students();
+
+        if (!$studentModel->isAssignmentForStudent($assignmentId, (int) $studentId)) {
+            echo json_encode(['success' => false, 'message' => 'This work is not for your section.']);
+            exit;
+        }
+
+        // ✅ NEW — graded classwork (not quiz/exam) can no longer be unsubmitted
+        if ($studentModel->isSubmissionLockedByGrade($assignmentId, $studentId)) {
+            echo json_encode([
+                'success' => false,
+                'graded' => true,
+                'message' => 'This work has already been graded, so it can no longer be unsubmitted.',
+            ]);
+            exit;
+        }
+
         $result = $studentModel->deleteAssignmentSubmission($assignmentId, $studentId);
 
 
 
         if ($result) {
+            $studentModel->syncQuizScoreToSubmission($assignmentId, $studentId);
             echo json_encode(['success' => true]);
         } else {
             echo json_encode(['success' => false, 'message' => 'Could not delete submission.']);
@@ -66,6 +83,7 @@ class StudentsController
     public function submit_assignment()
     {
         header('Content-Type: application/json');
+        date_default_timezone_set('Asia/Manila');
 
         $studentId = $_SESSION['student_id'] ?? 0;
 
@@ -84,6 +102,26 @@ class StudentsController
         if (!$studentId) {
             echo json_encode(['success' => false, 'message' => 'Not logged in.']);
             exit;
+        }
+
+        // PASTE HERE
+        if (!(new Students())->isAssignmentForStudent($assignmentId, (int) $studentId)) {
+            echo json_encode(['success' => false, 'message' => 'This work is not for your section.']);
+            exit;
+        }
+
+        // ADD: deadline check, before saving any file
+        $studentModel = new Students();
+        $due = $studentModel->getAssignmentDueDate($assignmentId);
+        if (!empty($due['due_date'])) {
+            $dueTs = strtotime($due['due_date'] . ' ' . ($due['due_time'] ?: '23:59:59'));
+            if ($dueTs < time()) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'The deadline has passed. Submissions are closed.',
+                ]);
+                exit;
+            }
         }
 
         $filePath = null;
@@ -113,14 +151,28 @@ class StudentsController
 
         $studentModel = new Students();
 
+        if (!$studentModel->isFileSubmissionAllowed($assignmentId)) {
+            echo json_encode(['success' => false, 'message' => 'File submission is turned off for this quiz.']);
+            exit;
+        }
+
         // Check if already submitted
         $existing = $studentModel->getAssignmentSubmission($assignmentId, $studentId);
-        if ($existing) {
+
+        if ($existing && empty($existing['returned_at'])) {
             echo json_encode(['success' => false, 'message' => 'You have already submitted this assignment.']);
             exit;
         }
 
-        $result = $studentModel->saveAssignmentSubmission($assignmentId, $studentId, $filePath, $message);
+        if ($existing) {
+            // Teacher returned it, so the student may resubmit (works even after the deadline)
+            $result = $studentModel->resubmitAssignment($assignmentId, $studentId, $filePath, $message);
+            if ($result) {
+                $studentModel->syncQuizScoreToSubmission($assignmentId, $studentId);
+            }
+        } else {
+            $result = $studentModel->saveAssignmentSubmission($assignmentId, $studentId, $filePath, $message);
+        }
 
         if ($result) {
             echo json_encode([
@@ -143,6 +195,10 @@ class StudentsController
         $assignment = $studentModel->getAssignmentByIdAndSlug($assignmentId, $subjectSlug);
         $templates = $assignment ? $studentModel->getAssignmentTemplates($assignmentId) : [];
 
+        // Quiz-type assignment → load its questions (without answers)
+        $isQuiz = $assignment && in_array(strtolower(trim($assignment['type'] ?? '')), ['quiz', 'exam'], true);
+        $quizQuestions = $isQuiz ? $studentModel->getAssignmentQuizQuestionsForStudent($assignmentId) : [];
+
         $studentId = $_SESSION['student_id'] ?? 0;
         if (!$studentId && !empty($_SESSION['user_id'])) {
             $subjectModel = new subjects();
@@ -152,11 +208,208 @@ class StudentsController
                 $_SESSION['student_id'] = $studentId;
             }
         }
+
+        if ($assignmentId && !$studentModel->isAssignmentForStudent($assignmentId, (int) $studentId)) {
+            header("Location: /learning_management/public/?url=all_subjects");
+            exit;
+        }
+
         $existingSubmission = ($assignment && $studentId)
             ? $studentModel->getAssignmentSubmission($assignmentId, $studentId)
             : null;
 
+        // Opening a returned work counts as reading its notification
+        if ($existingSubmission && !empty($existingSubmission['returned_at'])) {
+            $retKey = 'ret:' . (int) $existingSubmission['id'] . ':'
+                . preg_replace('/\D/', '', $existingSubmission['returned_at']);
+            $studentModel->markNotificationRead((int) ($_SESSION['user_id'] ?? 0), $retKey);
+        }
+
+        $quizAttempt = ($isQuiz && $studentId)
+            ? $studentModel->getAssignmentQuizAttempt($assignmentId, $studentId)
+            : null;
+
+        $quizAnswers = $quizAttempt
+            ? $studentModel->getAssignmentQuizAnswers((int) $quizAttempt['id'])
+            : [];
+
         require_once "../app/view/assignment_view.php";
+    }
+
+    public function assignment_quiz()
+    {
+        date_default_timezone_set('Asia/Manila');
+        $studentModel = new Students();
+        $assignmentId = (int) ($_GET['id'] ?? 0);
+        $subjectSlug = trim($_GET['subject'] ?? '');
+        $backUrl = '/learning_management/public/?url=assignment_view&subject='
+            . urlencode($subjectSlug) . '&id=' . $assignmentId;
+
+        $assignment = $studentModel->getAssignmentByIdAndSlug($assignmentId, $subjectSlug);
+        if (!$assignment || !in_array(strtolower(trim($assignment['type'] ?? '')), ['quiz', 'exam'], true)) {
+            header("Location: {$backUrl}");
+            exit;
+        }
+
+        $studentId = $_SESSION['student_id'] ?? 0;
+        if (!$studentId && !empty($_SESSION['user_id'])) {
+            $subjectModel = new subjects();
+            $studentRow = $subjectModel->getStudentByUserId($_SESSION['user_id']);
+            if ($studentRow) {
+                $studentId = (int) $studentRow['id'];
+                $_SESSION['student_id'] = $studentId;
+            }
+        }
+        if (!$studentId) {
+            header("Location: /learning_management/public/?url=login");
+            exit;
+        }
+
+        if (!$studentModel->isAssignmentForStudent($assignmentId, (int) $studentId)) {
+            header("Location: /learning_management/public/?url=all_subjects");
+            exit;
+        }
+
+        $quizQuestions = $studentModel->getAssignmentQuizQuestionsForStudent($assignmentId);
+
+        // Already taken → show the result screen + answer review
+        $quizAttempt = $studentModel->getAssignmentQuizAttempt($assignmentId, $studentId);
+        $quizReview = $quizAttempt
+            ? $studentModel->getAssignmentQuizReview((int) $quizAttempt['id'])
+            : [];
+
+        if (!$quizAttempt) {
+            // Not taken: only allow before the deadline and when there are questions
+            if (!empty($assignment['due_date'])) {
+                $dueTs = strtotime($assignment['due_date'] . ' ' . ($assignment['due_time'] ?: '23:59:59'));
+                if ($dueTs < time()) {
+                    header("Location: {$backUrl}");
+                    exit;
+                }
+            }
+            if (empty($quizQuestions)) {
+                header("Location: {$backUrl}");
+                exit;
+            }
+        }
+
+        require "../app/view/assignment_quiz.php";
+    }
+
+    public function submit_assignment_quiz()
+    {
+        header('Content-Type: application/json');
+        date_default_timezone_set('Asia/Manila');
+
+        $studentId = $_SESSION['student_id'] ?? 0;
+        if (!$studentId && !empty($_SESSION['user_id'])) {
+            $subjectModel = new subjects();
+            $studentRow = $subjectModel->getStudentByUserId($_SESSION['user_id']);
+            if ($studentRow) {
+                $studentId = (int) $studentRow['id'];
+                $_SESSION['student_id'] = $studentId;
+            }
+        }
+        if (!$studentId) {
+            echo json_encode(['success' => false, 'message' => 'Not logged in.']);
+            exit;
+        }
+
+        $assignmentId = (int) ($_POST['assignment_id'] ?? 0);
+        $answers = $_POST['answers'] ?? [];
+        if (!$assignmentId || !is_array($answers)) {
+            echo json_encode(['success' => false, 'message' => 'Invalid quiz.']);
+            exit;
+        }
+
+        $studentModel = new Students();
+
+        if (!in_array(strtolower((string) $studentModel->getAssignmentType($assignmentId)), ['quiz', 'exam'], true)) {
+            echo json_encode(['success' => false, 'message' => 'This assignment is not a quiz.']);
+            exit;
+        }
+
+        if ($studentModel->getAssignmentQuizAttempt($assignmentId, $studentId)) {
+            echo json_encode(['success' => false, 'message' => 'You have already taken this quiz.']);
+            exit;
+        }
+
+        // Deadline check on the server too, not just in the browser
+        $due = $studentModel->getAssignmentDueDate($assignmentId);
+        if (!empty($due['due_date'])) {
+            $dueTs = strtotime($due['due_date'] . ' ' . ($due['due_time'] ?: '23:59:59'));
+            if ($dueTs < time()) {
+                echo json_encode(['success' => false, 'message' => 'This quiz is already closed.']);
+                exit;
+            }
+        }
+
+        $questions = $studentModel->getAssignmentQuizQuestionsForStudent($assignmentId);
+        foreach ($questions as $q) {
+            if (empty($answers[$q['id']])) {
+                echo json_encode(['success' => false, 'message' => 'Please answer every question before submitting.']);
+                exit;
+            }
+        }
+
+        try {
+            $result = $studentModel->saveAssignmentQuizAttempt($assignmentId, $studentId, $answers);
+        } catch (\Throwable $e) {
+            error_log('[submit_assignment_quiz] ' . $e->getMessage());
+            $result = null;
+        }
+
+        if (!$result) {
+            echo json_encode(['success' => false, 'message' => 'Could not save your quiz. Please try again.']);
+            exit;
+        }
+
+        // save each picked answer so the teacher can see per-question results
+        try {
+            $studentModel->saveQuizAttemptAnswers($assignmentId, $studentId, $answers);
+        } catch (\Throwable $e) {
+            error_log('[submit_assignment_quiz] answers not saved: ' . $e->getMessage());
+        }
+
+        echo json_encode(['success' => true] + $result);
+        exit;
+    }
+
+    // Teacher clicks a student on the People tab → JSON for the modal
+    public function student_classwork_summary()
+    {
+        header('Content-Type: application/json');
+        date_default_timezone_set('Asia/Manila');
+
+        if (empty($_SESSION['teacher_id'])) {
+            echo json_encode(['success' => false, 'message' => 'Not allowed.']);
+            exit;
+        }
+
+        $subjectId = (int) ($_GET['subject_id'] ?? 0);
+        $sectionId = (int) ($_GET['section_id'] ?? 0);
+        $studentId = (int) ($_GET['student_id'] ?? 0);
+        $nameParam = trim($_GET['name'] ?? '');
+
+        $studentModel = new Students();
+
+        if (!$studentId && $nameParam !== '') {
+            $studentId = $studentModel->getStudentIdByNameInClass($nameParam, $subjectId);
+        }
+        if (!$studentId || !$subjectId) {
+            echo json_encode(['success' => false, 'message' => 'Student not found in this class.']);
+            exit;
+        }
+
+        $name = $studentModel->getStudentNameInClass($studentId, $subjectId);
+        if ($name === null) {
+            echo json_encode(['success' => false, 'message' => 'Student not found in this class.']);
+            exit;
+        }
+
+        echo json_encode(['success' => true, 'name' => $name]
+            + $studentModel->getStudentClassworkSummary($studentId, $subjectId, $sectionId));
+        exit;
     }
 
     // ── INTERACTIVE MODULES ────────────────────────────────────
@@ -164,8 +417,8 @@ class StudentsController
     {
         $studentModel = new Students();
         $subject = $_GET['subject'] ?? null;
-        $subjectInfo = $subject ? $studentModel->getSubjectBySlug($subject) : null;
-        $modules = $subject ? $studentModel->getInteractiveModules($subject) : [];
+        // $subjectInfo = $subject ? $studentModel->getSubjectBySlug($subject) : null;
+        // $modules = $subject ? $studentModel->getInteractiveModules($subject) : [];
         $studentId = $_SESSION['student_id'] ?? 0;
 
         if (!$studentId && !empty($_SESSION['user_id'])) {
@@ -176,6 +429,30 @@ class StudentsController
                 $_SESSION['student_id'] = $studentId;
             }
         }
+
+        $modules = $studentId ? $studentModel->getInteractiveModulesForStudent($studentId) : [];
+        $enrolledSubjects = $studentId ? $studentModel->getEnrolledSubjects($studentId) : [];
+
+        // Only keep subjects that Subject Access has switched ON for the student's section
+        $subjectModel = new subjects();
+        $accessible = $studentId
+            ? $subjectModel->getAccessibleSubjectsForStudent((int) ($_SESSION['user_id'] ?? 0))
+            : [];
+        $allowedIds = array_map('intval', array_column($accessible, 'id'));
+        $allowedCodes = array_column($accessible, 'subject_code');
+
+        $enrolledSubjects = array_values(array_filter(
+            $enrolledSubjects,
+            fn($s) => in_array((int) $s['id'], $allowedIds, true)
+        ));
+        $enrolledSubjects = $this->getAccessibleEnrolledSubjects($studentId);
+        $allowedCodes = array_column($enrolledSubjects, 'subject_code');
+
+        $modules = $studentId ? $studentModel->getInteractiveModulesForStudent($studentId) : [];
+        $modules = array_values(array_filter(
+            $modules,
+            fn($m) => in_array($m['subject_code'], $allowedCodes, true)
+        ));
 
         $startedModuleIds = $studentId ? $studentModel->getStartedModuleIds($studentId) : [];
         $moduleProgress = $studentId ? $studentModel->getModuleProgressMap($studentId) : [];
@@ -190,6 +467,7 @@ class StudentsController
         $quizCounts = [];
         $dragDropCounts = [];
         $arrangeStepsCounts = [];
+        $connectPairsCounts = [];
 
         foreach ($modules as $mod) {
             $lessonCounts[$mod['id']] = $studentModel->countIMlessons($mod['id']);
@@ -199,16 +477,21 @@ class StudentsController
             $quizCounts[$mod['id']] = $studentModel->countIMquizzes($mod['id']);
             $dragDropCounts[$mod['id']] = $studentModel->countIMdragdrops($mod['id']);
             $arrangeStepsCounts[$mod['id']] = $studentModel->countIMarrangesteps($mod['id']);
+            $connectPairsCounts[$mod['id']] = $studentModel->countIMconnectpairs($mod['id']); // ← add
         }
 
-        $totalModulesAll = $studentId ? $studentModel->countTotalModulesForStudent($studentId) : 0;
-        $enrolledClassesCount = $studentId ? $studentModel->countEnrolledClasses($studentId) : 0;
+        $totalModulesAll = count($modules);
+        $enrolledClassesCount = count($enrolledSubjects);
+
         $totalQuizzesAll = $studentId ? $studentModel->countTotalQuizzesForStudent($studentId) : 0;
         $completedQuizzesAll = $studentId ? $studentModel->countCompletedQuizzesForStudent($studentId) : 0;
         $inProgressModulesAll = $studentId ? $studentModel->countModulesInProgressForStudent($studentId) : 0;
         $upcomingDeadlines = $studentId ? $studentModel->getUpcomingDeadlines($studentId, 60) : [];
         $totalActivitiesAll = $studentId ? $studentModel->countTotalActivitiesForStudent($studentId) : 0;
         $activitiesThisWeek = $studentId ? $studentModel->countActivitiesCompletedThisWeek($studentId) : 0;
+
+        $completedQuizCounts = $studentId ? $studentModel->getCompletedQuizCountsByModule($studentId) : [];
+        $activitiesWeekCounts = $studentId ? $studentModel->getActivitiesThisWeekByModule($studentId) : [];
 
         // Build a simple list of in-progress modules (for "Your Current Progress")
         $inProgressModules = [];
@@ -245,6 +528,8 @@ class StudentsController
         if ($studentId && $moduleId) {
             $studentModel = new Students();
             $studentModel->markModuleStarted($moduleId, $studentId);
+
+            $enrolledSubjects = $studentId ? $studentModel->getEnrolledSubjects($studentId) : [];
 
             // ✅ NEW — log "opened a module" for the recent activity feed
             $moduleInfo = $studentModel->getInteractiveModuleById($moduleId);
@@ -290,6 +575,16 @@ class StudentsController
 
         if (!$lessonId && !empty($lessons)) {
             $lessonId = $lessons[0]['id'];
+        }
+
+        if (
+            $module && !$studentModel->isSubjectEnabledForStudent(
+                (int) ($studentModel->getSubjectBySlug($module['subject_code'])['id'] ?? 0),
+                (int) $studentId
+            )
+        ) {
+            header("Location: /learning_management/public/?url=all_subjects");
+            exit;
         }
 
         // ✅ safety net: always mark started when student opens a lesson
@@ -390,6 +685,11 @@ class StudentsController
                 $completedCount++;
         }
 
+        // Sidebar: every lesson with its parts (reading, video, quiz, games…)
+        $lessonOutline = $module
+            ? $studentModel->getModuleLessonOutline($moduleId, (int) $studentId, $lessonCompletion)
+            : [];
+
         $currentIndex = 0;
         $prevLessonId = null;
         $nextLessonId = null;
@@ -406,6 +706,175 @@ class StudentsController
         $studentLrn = $_SESSION['student_lrn'] ?? null;
 
         require "../app/view/subject_lessons.php";
+    }
+
+    public function all_subjects()
+    {
+        $subjectModel = new subjects();
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+
+        $studentRow = $userId ? $subjectModel->getStudentByUserId($userId) : null;
+        $studentId = $studentRow ? (int) $studentRow['id'] : 0;
+        if ($studentId) {
+            $_SESSION['student_id'] = $studentId;
+        }
+
+        // Same source as Modules / Progress / Classworks:
+        // enabled subject IDs for the section → one row per subject (also auto-enrolls)
+        $visibleSubjects = $this->getAccessibleEnrolledSubjects($studentId);
+
+        $studentModel = new Students();
+        foreach ($visibleSubjects as &$sub) {
+            $t = $studentModel->getTeacherBySubjectAndSection((int) $sub['id'], (int) $sub['section_id']);
+            $sub['teacher_name'] = $t['name'] ?? '';
+        }
+        unset($sub);
+
+        $electiveSubjects = array_values(array_filter($visibleSubjects, fn($s) => (int) $s['is_core'] === 0));
+        $coreSubjects = array_values(array_filter($visibleSubjects, fn($s) => (int) $s['is_core'] === 1));
+
+        require "../app/view/all_subjects.php";
+    }
+
+    public function teacher_reports()
+    {
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+
+        $teacher_id = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+
+        // Every subject+section this teacher handles (for the dropdown)
+        $classes = $teacherModel->getTeacherSubjectsForReports((int) $teacher_id);
+
+        // ?class=12-5  → subject 12, section 5.  Anything else → all classes
+        $classFilter = $_GET['class'] ?? 'all';
+        $subjectId = 0;
+        $sectionId = 0;
+        if (preg_match('/^(\d+)-(\d+)$/', (string) $classFilter, $m)) {
+            $subjectId = (int) $m[1];
+            $sectionId = (int) $m[2];
+        } else {
+            $classFilter = 'all';
+        }
+
+        $rows = $teacherModel->getStudentProgressSummary((int) $teacher_id, $subjectId, $sectionId);
+
+        // ── One group per class (subject + section) ──
+        // Seed from the teacher's classes so a class with no students
+        // still shows up (with an empty table) instead of disappearing.
+        $groups = [];
+        foreach ($classes as $c) {
+            if ($subjectId && ((int) $c['subject_id'] !== $subjectId || (int) $c['section_id'] !== $sectionId)) {
+                continue;
+            }
+            $key = (int) $c['subject_id'] . '-' . (int) $c['section_id'];
+            $groups[$key] = [
+                'key' => $key,
+                'subject_id' => (int) $c['subject_id'],
+                'section_id' => (int) $c['section_id'],
+                'grade_name' => $c['grade_name'],
+                'subject_name' => $c['subject_name'],
+                'section_name' => $c['section_name'],
+                'students' => [],
+            ];
+        }
+
+        foreach ($rows as $r) {
+            $key = (int) $r['subject_id'] . '-' . (int) $r['section_id'];
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'key' => $key,
+                    'subject_id' => (int) $r['subject_id'],
+                    'section_id' => (int) $r['section_id'],
+                    'grade_name' => $r['grade_level'],
+                    'subject_name' => $r['subject_name'],
+                    'section_name' => $r['section_name'],
+                    'students' => [],
+                ];
+            }
+            $groups[$key]['students'][] = $r;
+        }
+
+        // Order: grade → section → subject, so classes of the same
+        // section sit together under one section heading.
+        uasort($groups, function ($a, $b) {
+            return [$a['grade_name'], $a['section_name'], $a['subject_name']]
+                <=> [$b['grade_name'], $b['section_name'], $b['subject_name']];
+        });
+        $groups = array_values($groups);
+
+        $totalStudents = count(array_unique(array_column($rows, 'student_id')));
+
+        $filterLabel = 'All Classes';
+        if ($subjectId && !empty($groups)) {
+            $g = $groups[0];
+            $filterLabel = $g['grade_name'] . ' · ' . $g['subject_name'] . ' · ' . $g['section_name'];
+        }
+
+        extract([
+            'classes' => $classes,
+            'classFilter' => $classFilter,
+            'groups' => $groups,
+            'totalStudents' => $totalStudents,
+            'filterLabel' => $filterLabel,
+        ]);
+
+        require "../teacher_folder/teacher_reports.php";
+    }
+
+    // ============================================================
+    // REPORTS — "View Detail" drill-down (JSON)
+    // Route: ?url=teacher_report_detail&student_id=&subject_id=&section_id=
+    // ============================================================
+    public function teacher_report_detail()
+    {
+        header('Content-Type: application/json');
+
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+
+        $teacher_id = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+
+        $studentId = (int) ($_GET['student_id'] ?? 0);
+        $subjectId = (int) ($_GET['subject_id'] ?? 0);
+        $sectionId = (int) ($_GET['section_id'] ?? 0);
+
+        // Teacher may only open students of a class they actually handle
+        $allowed = false;
+        foreach ($teacherModel->getTeacherSubjectsForReports((int) $teacher_id) as $c) {
+            if ((int) $c['subject_id'] === $subjectId && (int) $c['section_id'] === $sectionId) {
+                $allowed = true;
+                break;
+            }
+        }
+
+        if (!$studentId || !$allowed) {
+            echo json_encode(['success' => false, 'message' => 'You can only view students in your own classes.']);
+            exit;
+        }
+
+        $rows = $teacherModel->getStudentProgressDetail($studentId, $subjectId, (int) $teacher_id, $sectionId);
+
+        echo json_encode(['success' => true, 'rows' => $rows]);
+        exit;
     }
 
     // ✅ ADD THIS NEW METHOD — called when student clicks Finish
@@ -437,6 +906,97 @@ class StudentsController
         exit;
     }
 
+    // ── PROFILE PHOTO (AJAX) — action = upload | remove ──
+    public function update_profile_image()
+    {
+        header('Content-Type: application/json');
+
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if (!$userId || ($_SESSION['role'] ?? '') !== 'student') {
+            echo json_encode(['ok' => false, 'msg' => 'Please log in again.']);
+            exit;
+        }
+
+        $model = new Students();
+        $model->ensureProfileSchema();
+
+        $publicBase = '/learning_management/uploads/profiles/';
+        $dir = dirname(__DIR__, 2) . '/uploads/profiles/';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        // delete the old file (only if it lives in our profiles folder)
+        $deleteOld = function () use ($model, $userId, $publicBase, $dir) {
+            $p = $model->getStudentProfile($userId);
+            $old = $p['profile_image'] ?? '';
+            if ($old && strpos($old, $publicBase) === 0) {
+                $file = $dir . basename($old);
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+        };
+
+        $action = $_POST['action'] ?? 'upload';
+
+        if ($action === 'remove') {
+            $deleteOld();
+            $model->setProfileImage($userId, null);
+            echo json_encode(['ok' => true, 'url' => null]);
+            exit;
+        }
+
+        // ── upload ──
+        $f = $_FILES['profile_image'] ?? null;
+        if (!$f || $f['error'] !== UPLOAD_ERR_OK) {
+            echo json_encode(['ok' => false, 'msg' => 'Please choose an image.']);
+            exit;
+        }
+        if ($f['size'] > 3 * 1024 * 1024) {
+            echo json_encode(['ok' => false, 'msg' => 'Image must be 3 MB or smaller.']);
+            exit;
+        }
+        $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) || !@getimagesize($f['tmp_name'])) {
+            echo json_encode(['ok' => false, 'msg' => 'Only JPG, PNG, GIF or WEBP images are allowed.']);
+            exit;
+        }
+
+        $name = 'u' . $userId . '_' . uniqid() . '.' . $ext;
+        if (!move_uploaded_file($f['tmp_name'], $dir . $name)) {
+            echo json_encode(['ok' => false, 'msg' => 'Upload failed. Please try again.']);
+            exit;
+        }
+
+        $deleteOld();
+        $url = $publicBase . $name;
+        $model->setProfileImage($userId, $url);
+
+        echo json_encode(['ok' => true, 'url' => $url]);
+        exit;
+    }
+
+    // Pages only (not the JSON endpoints)
+    private function requireSubjectEnabled(string $slug): void
+    {
+        $studentId = (int) ($_SESSION['student_id'] ?? 0);
+        if (!$studentId && !empty($_SESSION['user_id'])) {
+            $row = (new subjects())->getStudentByUserId($_SESSION['user_id']);
+            if ($row) {
+                $studentId = (int) $row['id'];
+                $_SESSION['student_id'] = $studentId;
+            }
+        }
+        $model = new Students();
+        $subject = $slug !== '' ? $model->getSubjectBySlug($slug) : null;
+
+        if (!$subject || !$model->isSubjectEnabledForStudent((int) $subject['id'], $studentId)) {
+            header("Location: /learning_management/public/?url=all_subjects");
+            exit;
+        }
+    }
+
 
     public function subject_activity()
     {
@@ -461,6 +1021,8 @@ class StudentsController
             header("Location: /learning_management/public/?url=modules&subject=" . urlencode($subject));
             exit;
         }
+
+
 
         $lessonId = (int) $activity['lesson_id'];
         $moduleId = (int) $activity['module_id'];
@@ -648,30 +1210,23 @@ class StudentsController
         }
 
         if (!empty($data['quizzes'])) {
+            $quizLessonId = (int) ($data['lesson_id'] ?? 0);
             foreach ($data['quizzes'] as $qzId => $info) {
                 $qzId = (int) $qzId;
-                $passingScore = (int) ($info['passing_score'] ?? 75);
                 $answers = $info['answers'] ?? [];
                 if (!$qzId || empty($answers))
                     continue;
 
-                $existing = $studentModel->getIMQuizResult($qzId, $studentId);
-                if (!$existing) {
-                    $questions = $studentModel->getIMQuizQuestions($qzId);
-                    $score = 0;
-                    $total = count($questions);
-                    foreach ($questions as $q) {
-                        $submitted = strtolower(trim($answers[$q['id']] ?? ''));
-                        $correct = strtolower(trim($q['correct_ans']));
-                        if ($submitted === $correct)
-                            $score++;
-                    }
-                    $studentModel->saveIMQuizResult($qzId, $studentId, $score, $total, $passingScore, json_encode($answers));
+                if (!$studentModel->getIMQuizResult($qzId, $studentId)) {
+                    $studentModel->saveIMQuizResult($qzId, $studentId, $answers, $quizLessonId);
 
-                    $quizTitle = $questions[0]['title'] ?? 'Quiz';
-                    $quizLessonId = (int) ($data['lesson_id'] ?? 0);
-                    $quizLessonRow = $quizLessonId ? $studentModel->getIMLessonById($quizLessonId) : null;
-                    $studentModel->logActivity($studentId, 'quiz_completed', $quizTitle, $quizLessonRow['subject_name'] ?? null);
+                    $quizInfo = $studentModel->getIMQuizById($qzId);
+                    $studentModel->logActivity(
+                        $studentId,
+                        'quiz_completed',
+                        $quizInfo['title'] ?? 'Quiz',
+                        $quizInfo['subject_name'] ?? null
+                    );
                 }
             }
         }
@@ -886,16 +1441,11 @@ class StudentsController
             $existing = $studentModel->getIMQuizResult($quizId, $studentId);
 
             if (!$existing && $quizId) {
-                $questions = $studentModel->getIMQuizQuestions($quizId);
-                $score = 0;
-                $totalQ = count($questions);
-                foreach ($questions as $q) {
-                    $submitted = strtolower(trim($_POST['answer_' . $q['id']] ?? ''));
-                    $correct = strtolower(trim($q['correct_ans']));
-                    if ($submitted === $correct)
-                        $score++;
+                $answers = [];
+                foreach ($studentModel->getIMQuizQuestions($quizId) as $q) {
+                    $answers[$q['id']] = $_POST['answer_' . $q['id']] ?? '';
                 }
-                $studentModel->saveIMQuizResult($quizId, $studentId, $score, $totalQ, $passingScore);
+                $studentModel->saveIMQuizResult($quizId, $studentId, $answers, $lessonId ?? null);
             }
         }
 
@@ -976,14 +1526,11 @@ class StudentsController
             $passingScore = (int) ($_POST['passing_score'] ?? 75);
             $existing = $studentModel->getIMQuizResult($quizId, $studentId);
             if (!$existing && $quizId) {
-                $questions = $studentModel->getIMQuizQuestions($quizId);
-                $score = 0;
-                $total = count($questions);
-                foreach ($questions as $q) {
-                    if (strtolower($_POST['answer_' . $q['id']] ?? '') === strtolower($q['correct_ans']))
-                        $score++;
+                $answers = [];
+                foreach ($studentModel->getIMQuizQuestions($quizId) as $q) {
+                    $answers[$q['id']] = $_POST['answer_' . $q['id']] ?? '';
                 }
-                $studentModel->saveIMQuizResult($quizId, $studentId, $score, $total, $passingScore);
+                $studentModel->saveIMQuizResult($quizId, $studentId, $answers, $lessonId ?? null);
             }
         }
         $moduleId = (int) ($_POST['module_id'] ?? 0);
@@ -992,13 +1539,130 @@ class StudentsController
         exit;
     }
 
+    public function progress()
+    {
+        date_default_timezone_set('Asia/Manila');
+
+        $studentId = $_SESSION['student_id'] ?? 0;
+        if (!$studentId && !empty($_SESSION['user_id'])) {
+            $subjectModel = new subjects();
+            $studentRow = $subjectModel->getStudentByUserId($_SESSION['user_id']);
+            if ($studentRow) {
+                $studentId = (int) $studentRow['id'];
+                $_SESSION['student_id'] = $studentId;
+            }
+        }
+
+        $studentModel = new Students();
+        $enrolledSubjects = $this->getAccessibleEnrolledSubjects($studentId);
+        $allowedCodes = array_column($enrolledSubjects, 'subject_code');
+
+        $moduleTotalsBySubject = $studentId ? $studentModel->getModuleTotalsBySubject($studentId) : [];
+        $moduleTotalsBySubject = array_intersect_key($moduleTotalsBySubject, array_flip($allowedCodes));
+        $byAccess = fn($r) => in_array($r['subject_code'], $allowedCodes, true);
+
+        // ── Top stat cards ──
+        $modulesTaken = $studentModel->countModulesStartedForStudent($studentId);
+
+        // ── Top stat cards ──
+        $modulesTaken = $studentModel->countModulesStartedForStudent($studentId);
+        $completeModules = $studentModel->countModulesFinishedForStudent($studentId);
+        $quizzesTaken = $studentModel->countDistinctQuizzesTakenForStudent($studentId);
+        $assignmentsCompletedCount = $studentModel->countCompletedAssignments($studentId);
+
+        // ── Assignments section ──
+        $pendingAssignments = array_values(array_filter($studentModel->getPendingAssignments($studentId), $byAccess));
+        $missingAssignments = array_values(array_filter($studentModel->getMissingAssignments($studentId), $byAccess));
+        $completedAssignments = array_values(array_filter($studentModel->getCompletedAssignments($studentId), $byAccess));
+        $assignmentsTotalCount = count($pendingAssignments) + count($missingAssignments) + count($completedAssignments);
+
+        // ── Quizzes section ──
+        $quizProgress = array_values(array_filter($studentModel->getQuizProgressForStudent($studentId), $byAccess));
+
+        // ── Modules section ──
+        $moduleProgressList = array_values(array_filter($studentModel->getModuleProgressListForStudent($studentId), $byAccess));
+        $totalModulesEnrolled = array_sum($moduleTotalsBySubject);
+        $completeModules = count(array_filter($moduleProgressList, fn($m) => (int) $m['is_finished'] === 1));
+        $modulesTaken = count($moduleProgressList);
+        $quizzesTaken = count($quizProgress);
+        $assignmentsCompletedCount = count($completedAssignments);
+
+        $inProgressModulesCount = 0;
+        foreach ($moduleProgressList as $m) {
+            if (!$m['is_finished'] && (float) $m['completion_percentage'] > 0) {
+                $inProgressModulesCount++;
+            }
+        }
+
+        // ── Games section ──
+        $dragDropProgress = $studentModel->getDragDropProgressForStudent($studentId);
+        $arrangeStepsProgress = $studentModel->getArrangeStepsProgressForStudent($studentId);
+        $connectPairsProgress = $studentModel->getConnectPairsProgressForStudent($studentId);
+
+        $allGameRows = array_merge($dragDropProgress, $arrangeStepsProgress, $connectPairsProgress);
+        $gameOverallPercentage = 0;
+        if (!empty($allGameRows)) {
+            $sum = array_sum(array_column($allGameRows, 'percentage'));
+            $gameOverallPercentage = (int) round($sum / count($allGameRows));
+        }
+
+        // ── Charts ──
+        $performanceBySubject = $studentModel->getQuizPerformanceBySubject($studentId);
+
+        // ── BonBon study tips: lesson quiz + game scores, per lesson ──
+        $lessonInsights = array_values(array_filter($studentModel->getLessonInsightsForStudent($studentId), $byAccess));
+
+        require "../app/view/progress.php";
+    }
+
+    // Subjects the admin switched ON for this student's section (electives AND core).
+// Also auto-enrolls, so assignments/modules/progress queries (which join
+// tbl_student_enrollments) include them.
+    private function getAccessibleEnrolledSubjects(int $studentId): array
+    {
+        if (!$studentId) {
+            return [];
+        }
+        $subjectModel = new subjects();
+        $studentRow = $subjectModel->getStudentByUserId((int) ($_SESSION['user_id'] ?? 0));
+        if (!$studentRow) {
+            return [];
+        }
+        $sectionId = (int) $studentRow['section_id'];
+        $studentModel = new Students();
+        $gradeLevelId = $studentModel->getSectionGradeLevelId($sectionId)
+            ?: (int) ($studentRow['grade_level_id'] ?? 0);
+
+        $enabledIds = array_map('intval', $subjectModel->getEnabledSubjectIdsForSection($gradeLevelId, $sectionId));
+
+        $studentModel = new Students();
+        $rows = $studentModel->getSubjectsByIds($enabledIds);
+
+        // Electives and Core are mutually exclusive:
+        // if any elective is ON -> electives only; otherwise -> core only.
+        $electives = array_values(array_filter($rows, fn($r) => (int) $r['is_core'] === 0));
+        $core = array_values(array_filter($rows, fn($r) => (int) $r['is_core'] === 1));
+        $list = $electives ?: $core;
+
+        foreach ($list as &$sub) {
+            $sub['section_id'] = $sectionId;
+            if (!$subjectModel->isEnrolled($studentId, (int) $sub['id'])) {
+                $subjectModel->enrollStudent($studentId, (int) $sub['id'], $sectionId);
+            }
+        }
+        unset($sub);
+
+        usort($list, fn($a, $b) => strcasecmp($a['subject_name'], $b['subject_name']));
+        return $list;
+    }
+
     // ── EXISTING METHODS ───────────────────────────────────────
     public function module_view()
     {
         $studentModel = new Students();
         $moduleId = isset($_GET['id']) ? (int) trim($_GET['id']) : 0;
         $subjectSlug = isset($_GET['subject']) ? trim($_GET['subject']) : '';
-        $module = $studentModel->getModuleByIdAndSlug($moduleId, $subjectSlug);
+        $module = $studentModel->getModuleByIdAndSlug($moduleId, $subjectSlug, (int) ($_SESSION['student_id'] ?? 0));
         $attachments = $module ? $studentModel->getModuleMaterials($moduleId) : [];
         require_once "../app/view/module_view.php";
     }
@@ -1046,25 +1710,68 @@ class StudentsController
             }
         }
 
-        $pendingAssignments = $studentId ? $studentModel->getPendingAssignments($studentId) : [];
-        $missingAssignments = $studentId ? $studentModel->getMissingAssignments($studentId) : [];
-        $upcomingDeadlines = $studentId ? $studentModel->getUpcomingDeadlines($studentId, 60) : []; // ✅ ADDED — fixes empty "Upcoming deadlines" card
-        $pendingCount = $studentId ? $studentModel->countPendingAssignments($studentId) : 0;
-        $enrolledCount = $studentId ? $studentModel->countEnrolledClasses($studentId) : 0;
-        $announcements = $studentId ? $studentModel->getDashboardAnnouncements($studentId) : [];
-        $completedCount = $studentId ? $studentModel->countCompletedAssignments($studentId) : 0;
+        // Only subjects Subject Access switched ON (electives OR core). Also auto-enrolls.
+        $accessible = $studentId ? $this->getAccessibleEnrolledSubjects((int) $studentId) : [];
+        $allowedCodes = array_column($accessible, 'subject_code');
+        $allowedNames = array_column($accessible, 'subject_name');
+        $byAccess = fn($r) => in_array($r['subject_code'], $allowedCodes, true);
 
-        // ✅ NEW — this was never being fetched, so "My Recent Activity" was always empty
-        $recentActivities = $studentId ? $studentModel->getRecentActivity($studentId, 15) : [];
+        $pendingAssignments = $studentId ? array_values(array_filter($studentModel->getPendingAssignments($studentId), $byAccess)) : [];
+        $missingAssignments = $studentId ? array_values(array_filter($studentModel->getMissingAssignments($studentId), $byAccess)) : [];
+        $completedAssignments = $studentId ? array_values(array_filter($studentModel->getCompletedAssignments($studentId), $byAccess)) : [];
+        $upcomingDeadlines = $studentId ? array_values(array_filter($studentModel->getUpcomingDeadlines($studentId, 60), $byAccess)) : [];
+        $announcements = $studentId ? array_values(array_filter($studentModel->getDashboardAnnouncements($studentId), $byAccess)) : [];
+        $inProgressModules = $studentId ? array_values(array_filter($studentModel->getInProgressModulesForStudent($studentId), $byAccess)) : [];
 
-        $dueSoonCount = $studentId ? $studentModel->countDueSoonAssignments($studentId) : 0;
-        $pendingDueThisWeek = $studentId ? $studentModel->countPendingDueThisWeek($studentId) : 0;
-        $completedThisWeek = $studentId ? $studentModel->countCompletedThisWeek($studentId) : 0;
-        $overallProgressPercent = $studentId ? $studentModel->getOverallProgressForStudent($studentId) : 0;
-        $overallProgressDelta = $studentId ? $studentModel->getOverallProgressDeltaThisWeek($studentId) : 0;
+        $recentActivities = $studentId ? array_values(array_filter(
+            $studentModel->getRecentActivity($studentId, 50),
+            fn($a) => empty($a['subject_name']) || in_array($a['subject_name'], $allowedNames, true)
+        )) : [];
+        $recentActivities = array_slice($recentActivities, 0, 15);
 
-        // ✅ NEW — was missing, this is why "Your Current Progress" was always empty
-        $inProgressModules = $studentId ? $studentModel->getInProgressModulesForStudent($studentId) : [];
+        $pendingCount = count($pendingAssignments);
+        $enrolledCount = count($accessible);
+        $completedCount = count($completedAssignments);
+
+        $today = strtotime('today');
+        $weekEnd = strtotime('+7 days', $today);
+        $weekAgo = strtotime('-7 days', $today);
+
+        $dueSoonCount = count(array_filter($pendingAssignments, function ($a) use ($today, $weekEnd) {
+            $d = !empty($a['due_date']) ? strtotime($a['due_date']) : 0;
+            return $d && $d >= $today && $d <= $weekEnd;
+        }));
+        $pendingDueThisWeek = $dueSoonCount;
+        $completedThisWeek = count(array_filter(
+            $completedAssignments,
+            fn($a) => !empty($a['submitted_at']) && strtotime($a['submitted_at']) >= $weekAgo
+        ));
+
+        // Overall progress, counting only accessible subjects
+        $moduleTotals = $studentId
+            ? array_intersect_key($studentModel->getModuleTotalsBySubject($studentId), array_flip($allowedCodes))
+            : [];
+        $totalModules = array_sum($moduleTotals);
+        $progressList = $studentId
+            ? array_filter($studentModel->getModuleProgressListForStudent($studentId), $byAccess)
+            : [];
+        $modulePct = $totalModules > 0
+            ? min(100, (int) round(array_sum(array_column($progressList, 'completion_percentage')) / $totalModules))
+            : 0;
+
+        $totalAssignments = count($pendingAssignments) + count($missingAssignments) + count($completedAssignments);
+        $assignmentPct = $totalAssignments > 0 ? ($completedCount / $totalAssignments) * 100 : 0;
+
+        if ($totalModules > 0 && $totalAssignments > 0) {
+            $overallProgressPercent = (int) round(($assignmentPct + $modulePct) / 2);
+        } elseif ($totalModules > 0) {
+            $overallProgressPercent = $modulePct;
+        } elseif ($totalAssignments > 0) {
+            $overallProgressPercent = (int) round($assignmentPct);
+        } else {
+            $overallProgressPercent = 0;
+        }
+        $overallProgressDelta = $totalAssignments > 0 ? (int) round(($completedThisWeek / $totalAssignments) * 100) : 0;
 
         // ✅ NEW — attach "next up" lesson info, and the current topic, for each in-progress module
         foreach ($inProgressModules as &$ip) {
@@ -1085,6 +1792,12 @@ class StudentsController
             $ip['current_topic'] = $currentLesson['topic'] ?? null;
         }
         unset($ip);
+
+        // Real school year + strand (instead of the hardcoded "CSS Batch 2026")
+        $academicYear = $studentModel->getCurrentAcademicYear();
+        $schoolYearLabel = $academicYear['label'] ?? '';
+        $sectionName = trim((string) ($_SESSION['section'] ?? ''));
+        $strandCode = $sectionName !== '' ? strtoupper(explode(' ', $sectionName)[0]) : '';
 
         require "../app/view/dashboard.php";
     }
@@ -1108,9 +1821,16 @@ class StudentsController
 
         $studentModel = new Students();
 
-        $pendingAssignments = $studentId ? $studentModel->getPendingAssignments($studentId) : [];
-        $missingAssignments = $studentId ? $studentModel->getMissingAssignments($studentId) : [];
-        $completedAssignments = $studentId ? $studentModel->getCompletedAssignments($studentId) : [];
+        // Enrolls first, so the assignment queries below can see core subjects too
+        $enrolledSubjects = $this->getAccessibleEnrolledSubjects($studentId);
+        $allowedCodes = array_column($enrolledSubjects, 'subject_code');
+        $byAccess = fn($a) => in_array($a['subject_code'], $allowedCodes, true);
+
+        $pendingAssignments = $studentId ? array_values(array_filter($studentModel->getPendingAssignments($studentId), $byAccess)) : [];
+        $missingAssignments = $studentId ? array_values(array_filter($studentModel->getMissingAssignments($studentId), $byAccess)) : [];
+        $completedAssignments = $studentId ? array_values(array_filter($studentModel->getCompletedAssignments($studentId), $byAccess)) : [];
+
+        // Only keep subjects that Subject Access has switched ON for the student's section
 
         $pendingCount = count($pendingAssignments);
         $missingCount = count($missingAssignments);
@@ -1253,7 +1973,7 @@ class StudentsController
         $studentModel = new Students();
         $announcementId = isset($_GET['id']) ? (int) trim($_GET['id']) : 0;
         $subjectSlug = isset($_GET['subject']) ? trim($_GET['subject']) : '';
-        $announcement = $studentModel->getAnnouncementByIdAndSlug($announcementId, $subjectSlug);
+        $announcement = $studentModel->getAnnouncementByIdAndSlug($announcementId, $subjectSlug, (int) ($_SESSION['student_id'] ?? 0));
         require_once "../app/view/announcement_view.php";
     }
 
@@ -1420,10 +2140,27 @@ class StudentsController
 
             error_log('[submit_dragdrop] lessonId=' . $lessonId . ' gameTitle=' . $gameTitle . ' studentId=' . $studentId . ' answers=' . json_encode($answers));
 
-            if (!$lessonId || !$gameTitle || empty($answers)) {
-                echo json_encode(['ok' => false, 'msg' => 'missing data', 'lessonId' => $lessonId, 'gameTitle' => $gameTitle, 'answersCount' => count($answers)]);
+            if (!$lessonId || !$gameTitle) {
+                echo json_encode(['ok' => false, 'msg' => 'missing data']);
                 exit;
             }
+
+            $studentModel = new Students();
+            $allGames = $studentModel->getLessonDragDrops($lessonId);
+            $items = $allGames[$gameTitle]['items'] ?? [];
+            if (!$items) {
+                echo json_encode(['ok' => false, 'msg' => 'game not found']);
+                exit;
+            }
+            // Time ran out → cards not placed are saved as wrong ('')
+            if (!is_array($answers))
+                $answers = [];
+            foreach ($items as $it) {
+                if (!isset($answers[$it['label']]))
+                    $answers[$it['label']] = '';
+            }
+
+            $existing = $studentModel->getDragDropSubmission($lessonId, $gameTitle, $studentId);
 
             $studentModel = new Students();
             $existing = $studentModel->getDragDropSubmission($lessonId, $gameTitle, $studentId);
@@ -1443,8 +2180,6 @@ class StudentsController
                 }
             }
 
-            $allGames = $studentModel->getLessonDragDrops($lessonId);
-            $items = $allGames[$gameTitle]['items'] ?? [];
             $finalAnswers = $existing['answers'] ?? $answers;
 
             $correct = 0;
@@ -1547,10 +2282,26 @@ class StudentsController
             $gameTitle = trim($_POST['game_title'] ?? '');
             $answers = $_POST['answers'] ?? [];
 
-            if (!$lessonId || !$gameTitle || empty($answers)) {
+            if (!$lessonId || !$gameTitle) {
                 echo json_encode(['ok' => false, 'msg' => 'missing data']);
                 exit;
             }
+
+            $studentModel = new Students();
+            $allGames = $studentModel->getLessonConnectPairsData($lessonId);
+            $pairs = $allGames[$gameTitle]['pairs'] ?? [];
+            if (!$pairs) {
+                echo json_encode(['ok' => false, 'msg' => 'game not found']);
+                exit;
+            }
+            if (!is_array($answers))
+                $answers = [];
+            foreach ($pairs as $p) {
+                if (!isset($answers[$p['left']]))
+                    $answers[$p['left']] = '';
+            }
+
+            $existing = $studentModel->getConnectPairsSubmission($lessonId, $gameTitle, $studentId);
 
             $studentModel = new Students();
             $existing = $studentModel->getConnectPairsSubmission($lessonId, $gameTitle, $studentId);
@@ -1625,18 +2376,11 @@ class StudentsController
             $existing = $studentModel->getIMQuizResult($quizId, $studentId);
 
             if (!$existing) {
-                $questions = $studentModel->getIMQuizQuestions($quizId);
-                $score = 0;
-                $total = count($questions);
-                foreach ($questions as $q) {
-                    $submitted = strtolower(trim($answers[$q['id']] ?? ''));
-                    $correct = strtolower(trim($q['correct_ans']));
-                    if ($submitted === $correct) {
-                        $score++;
-                    }
+                $saved = $studentModel->saveIMQuizResult($quizId, $studentId, $answers, $lessonId);
+                if (!$saved) {
+                    echo json_encode(['ok' => false, 'msg' => 'db insert failed']);
+                    exit;
                 }
-
-                $studentModel->saveIMQuizResult($quizId, $studentId, $score, $total, $passingScore, json_encode($answers));
 
                 $quizInfo = $studentModel->getIMQuizById($quizId);
                 $quizTitle = $quizInfo['title'] ?? 'Quiz';

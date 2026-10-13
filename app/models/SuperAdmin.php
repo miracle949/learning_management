@@ -88,6 +88,28 @@ class SuperAdmin extends Model
         ],
     ];
 
+    public function getAcademicYears(): array
+    {
+        try {
+            $res = $this->db->query("SELECT * FROM tbl_academic_years ORDER BY start_date DESC");
+            return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    public function countStudentsEnrolledBetween(string $start, string $end): int
+    {
+        $stmt = $this->db->prepare("
+        SELECT COUNT(DISTINCT student_id) AS total
+        FROM tbl_student_enrollments
+        WHERE enrolled_at BETWEEN ? AND ?
+    ");
+        $stmt->bind_param("ss", $start, $end);
+        $stmt->execute();
+        return (int) $stmt->get_result()->fetch_assoc()['total'];
+    }
+
     public function getRolePermissions(string $role): array
     {
         $definitions = self::ROLE_PERMISSIONS[$role] ?? [];
@@ -203,6 +225,40 @@ class SuperAdmin extends Model
         $stmt->bind_param("i", $id);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
+    }
+
+    // ============================================================
+    // SUBJECT CARDS for activities.php — one card per subject +
+    // section (like the teacher's modules_teacher.php). Sections come
+    // from tbl_teacher_assignments, so only real classes show up.
+    // A subject with no assigned section still shows once
+    // (section_id / section_name = NULL).
+    // ============================================================
+    public function getSubjectsWithSections($gradeLevelId = 0)
+    {
+        $sql = "
+        SELECT s.id, s.subject_name, s.subject_description, s.subject_code,
+               s.subject_image, s.grade_level_id,
+               gl.name AS grade_name,
+               sec.id AS section_id, sec.section_name
+        FROM tbl_subjects s
+        LEFT JOIN tbl_grade_level gl ON gl.id = s.grade_level_id
+        LEFT JOIN (
+            SELECT DISTINCT subject_id, section_id FROM tbl_teacher_assignments
+        ) ta ON ta.subject_id = s.id
+        LEFT JOIN tbl_sections sec ON sec.id = ta.section_id
+    ";
+        if ($gradeLevelId) {
+            $sql .= " WHERE s.grade_level_id = ?";
+        }
+        $sql .= " ORDER BY gl.name ASC, s.subject_name ASC, sec.section_name ASC";
+
+        $stmt = $this->db->prepare($sql);
+        if ($gradeLevelId) {
+            $stmt->bind_param("i", $gradeLevelId);
+        }
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
     // ============================================================
@@ -712,138 +768,28 @@ class SuperAdmin extends Model
 
     // ============================================================
     // ACTIVITY LOGS — pulls from existing tables, no new table needed
+    // ------------------------------------------------------------
+    // Each source below is its own try/catch'd query (instead of one
+    // giant UNION ALL) so that a missing table/column in any single
+    // source (e.g. tbl_quiz_results not having the exact column name
+    // assumed here) just drops that source's entries instead of
+    // fataling the whole dashboard. If quiz entries stop appearing,
+    // check getQuizActivityLogs() below against your actual
+    // tbl_quiz_results columns.
     // ============================================================
     public function getActivityLogs($limit = 15)
     {
-        $sql = "
-    SELECT * FROM (
+        // Pull a generous batch from every source, then merge/sort/slice.
+        $fetchLimit = max($limit * 4, 50);
 
-        SELECT
-            'enrollment' AS action,
-            CONCAT('Enrolled in ', s.subject_name, ' · ', sec.section_name) AS description,
-            'student' AS role,
-            u.name AS user_name,
-            'tbl_student_enrollments' AS target,
-            'Success' AS status,
-            se.enrolled_at AS created_at
-        FROM tbl_student_enrollments se
-        JOIN tbl_students st  ON st.id  = se.student_id
-        JOIN tbl_users u      ON u.id   = st.user_id
-        JOIN tbl_subjects s   ON s.id   = se.subject_id
-        JOIN tbl_sections sec ON sec.id = se.section_id
-
-        UNION ALL
-
-        SELECT
-            'module_created' AS action,
-            CONCAT('Created module ', im.title, ' in ', s.subject_name) AS description,
-            'teacher' AS role,
-            COALESCE(u.name, 'Unknown') AS user_name,
-            'tbl_interactive_modules' AS target,
-            'Success' AS status,
-            im.created_at AS created_at
-        FROM tbl_interactive_modules im
-        JOIN tbl_subjects s      ON s.id = im.subject_id
-        LEFT JOIN tbl_teachers t ON t.id = im.teacher_id
-        LEFT JOIN tbl_users u    ON u.id = t.user_id
-
-        UNION ALL
-
-        SELECT
-            'activity_submitted' AS action,
-            CONCAT('Submitted assignment ', a.title, ' in ', s.subject_name) AS description,
-            'student' AS role,
-            u.name AS user_name,
-            'tbl_assignment_submissions' AS target,
-            'Success' AS status,
-            asub.submitted_at AS created_at
-        FROM tbl_assignment_submissions asub
-        JOIN tbl_assignments a ON a.id  = asub.assignment_id
-        JOIN tbl_subjects s    ON s.id  = a.subject_id
-        JOIN tbl_students st   ON st.id = asub.student_id
-        JOIN tbl_users u       ON u.id  = st.user_id
-
-        UNION ALL
-
-        SELECT
-            CASE WHEN qr.passed = 1 THEN 'quiz_passed' ELSE 'quiz_submitted' END AS action,
-            CONCAT(
-                CASE WHEN qr.passed = 1 THEN 'Passed' ELSE 'Submitted' END,
-                ' quiz in ', s.subject_name,
-                ' (', qr.score, '/', qr.total, ')'
-            ) AS description,
-            'student' AS role,
-            u.name AS user_name,
-            'tbl_quiz_results' AS target,
-            CASE WHEN qr.passed = 1 THEN 'Success' ELSE 'Review' END AS status,
-            qr.taken_at AS created_at
-        FROM tbl_quiz_results qr
-        JOIN tbl_interactive_contents ic ON ic.id = qr.content_id
-        JOIN tbl_lessons l               ON l.id  = ic.lesson_id
-        JOIN tbl_interactive_modules im  ON im.id = l.interactive_module_id
-        JOIN tbl_subjects s              ON s.id  = im.subject_id
-        JOIN tbl_students st             ON st.id = qr.student_id
-        JOIN tbl_users u                 ON u.id  = st.user_id
-
-        UNION ALL
-
-        SELECT
-            'activity_submitted' AS action,
-            CONCAT('Submitted activity in ', s.subject_name) AS description,
-            'student' AS role,
-            u.name AS user_name,
-            'tbl_activity_submissions' AS target,
-            'Success' AS status,
-            act_sub.submitted_at AS created_at
-        FROM tbl_activity_submissions act_sub
-        JOIN tbl_interactive_contents ic ON ic.id = act_sub.content_id
-        JOIN tbl_lessons l               ON l.id  = ic.lesson_id
-        JOIN tbl_interactive_modules im  ON im.id = l.interactive_module_id
-        JOIN tbl_subjects s              ON s.id  = im.subject_id
-        JOIN tbl_students st             ON st.id = act_sub.student_id
-        JOIN tbl_users u                 ON u.id  = st.user_id
-
-        UNION ALL
-
-        SELECT
-            'subject_created' AS action,
-            CONCAT('Created subject ', s.subject_name, ' · ', COALESCE(gl.name, '')) AS description,
-            'superadmin' AS role,
-            'Super Admin' AS user_name,
-            'tbl_subjects' AS target,
-            'Success' AS status,
-            s.created_at AS created_at
-        FROM tbl_subjects s
-        LEFT JOIN tbl_grade_level gl ON gl.id = s.grade_level_id
-        WHERE s.created_at IS NOT NULL
-
-        UNION ALL
-
-        SELECT
-            'subject_updated' AS action,
-            CONCAT('Updated subject ', s.subject_name, ' · ', COALESCE(gl.name, '')) AS description,
-            'superadmin' AS role,
-            'Super Admin' AS user_name,
-            'tbl_subjects' AS target,
-            'Success' AS status,
-            s.updated_at AS created_at
-        FROM tbl_subjects s
-        LEFT JOIN tbl_grade_level gl ON gl.id = s.grade_level_id
-        WHERE s.updated_at IS NOT NULL
-          AND s.updated_at <> s.created_at
-
-    ) AS combined
-    WHERE created_at IS NOT NULL
-    ORDER BY created_at DESC
-    LIMIT ?
-    ";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bind_param("i", $limit);
-        $stmt->execute();
-        $logs = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-
-        // Optional extra feed sources — no-op if those tables don't exist yet
+        $logs = [];
+        $logs = array_merge($logs, $this->getModuleCreatedActivityLogs($fetchLimit));
+        $logs = array_merge($logs, $this->getBulkEnrollmentActivityLogs($fetchLimit));
+        $logs = array_merge($logs, $this->getAssignmentSubmittedActivityLogs($fetchLimit));
+        $logs = array_merge($logs, $this->getQuizActivityLogs($fetchLimit));
+        $logs = array_merge($logs, $this->getActivitySubmissionActivityLogs($fetchLimit));
+        $logs = array_merge($logs, $this->getSubjectCreatedActivityLogs($fetchLimit));
+        $logs = array_merge($logs, $this->getSubjectUpdatedActivityLogs($fetchLimit));
         $logs = array_merge($logs, $this->getBackupActivityLogs());
         $logs = array_merge($logs, $this->getFailedLoginActivityLogs());
 
@@ -855,6 +801,214 @@ class SuperAdmin extends Model
         }
 
         return $logs;
+    }
+
+    private function getEnrollmentActivityLogs($limit = 50): array
+    {
+        try {
+            // Enrollment happens through bulk import, so show one entry per
+            // student + section (not one per subject).
+            $stmt = $this->db->prepare("
+                SELECT
+                    'enrollment' AS action,
+                    CONCAT('Enrolled via bulk import · ', sec.section_name) AS description,
+                    'student' AS role,
+                    u.name AS user_name,
+                    'tbl_student_enrollments' AS target,
+                    'Success' AS status,
+                    MAX(se.enrolled_at) AS created_at
+                FROM tbl_student_enrollments se
+                JOIN tbl_students st  ON st.id  = se.student_id
+                JOIN tbl_users u      ON u.id   = st.user_id
+                JOIN tbl_sections sec ON sec.id = se.section_id
+                GROUP BY se.student_id, se.section_id, u.name, sec.section_name
+                ORDER BY created_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    private function getModuleCreatedActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT
+                    'module_created' AS action,
+                    CONCAT('Created module ', im.title, ' in ', s.subject_name) AS description,
+                    'teacher' AS role,
+                    COALESCE(u.name, 'Unknown') AS user_name,
+                    'tbl_interactive_modules' AS target,
+                    'Success' AS status,
+                    im.created_at AS created_at
+                FROM tbl_interactive_modules im
+                JOIN tbl_subjects s      ON s.id = im.subject_id
+                LEFT JOIN tbl_teachers t ON t.id = im.teacher_id
+                LEFT JOIN tbl_users u    ON u.id = t.user_id
+                ORDER BY im.created_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    private function getAssignmentSubmittedActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT
+                    'activity_submitted' AS action,
+                    CONCAT('Submitted assignment ', a.title, ' in ', s.subject_name) AS description,
+                    'student' AS role,
+                    u.name AS user_name,
+                    'tbl_assignment_submissions' AS target,
+                    'Success' AS status,
+                    asub.submitted_at AS created_at
+                FROM tbl_assignment_submissions asub
+                JOIN tbl_assignments a ON a.id  = asub.assignment_id
+                JOIN tbl_subjects s    ON s.id  = a.subject_id
+                JOIN tbl_students st   ON st.id = asub.student_id
+                JOIN tbl_users u       ON u.id  = st.user_id
+                ORDER BY asub.submitted_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    // ASSUMPTION: tbl_quiz_results has a `passed` column. If your schema
+    // names it differently (e.g. is_passed, result), update the two
+    // references to qr.passed below to match, or this source will just
+    // silently return no entries (caught below) instead of fataling.
+    private function getQuizActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT
+                    CASE WHEN qr.passed = 1 THEN 'quiz_passed' ELSE 'quiz_submitted' END AS action,
+                    CONCAT(
+                        CASE WHEN qr.passed = 1 THEN 'Passed' ELSE 'Submitted' END,
+                        ' quiz in ', s.subject_name,
+                        ' (', qr.score, '/', qr.total, ')'
+                    ) AS description,
+                    'student' AS role,
+                    u.name AS user_name,
+                    'tbl_quiz_results' AS target,
+                    CASE WHEN qr.passed = 1 THEN 'Success' ELSE 'Review' END AS status,
+                    qr.taken_at AS created_at
+                FROM tbl_quiz_results qr
+                JOIN tbl_interactive_contents ic ON ic.id = qr.content_id
+                JOIN tbl_lessons l               ON l.id  = ic.lesson_id
+                JOIN tbl_interactive_modules im  ON im.id = l.interactive_module_id
+                JOIN tbl_subjects s              ON s.id  = im.subject_id
+                JOIN tbl_students st             ON st.id = qr.student_id
+                JOIN tbl_users u                 ON u.id  = st.user_id
+                ORDER BY qr.taken_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            // e.g. "Unknown column 'qr.passed'" if the schema differs —
+            // skip quiz activity entries rather than fatal the dashboard.
+            return [];
+        }
+    }
+
+    private function getActivitySubmissionActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT
+                    'activity_submitted' AS action,
+                    CONCAT('Submitted activity in ', s.subject_name) AS description,
+                    'student' AS role,
+                    u.name AS user_name,
+                    'tbl_activity_submissions' AS target,
+                    'Success' AS status,
+                    act_sub.submitted_at AS created_at
+                FROM tbl_activity_submissions act_sub
+                JOIN tbl_interactive_contents ic ON ic.id = act_sub.content_id
+                JOIN tbl_lessons l               ON l.id  = ic.lesson_id
+                JOIN tbl_interactive_modules im  ON im.id = l.interactive_module_id
+                JOIN tbl_subjects s              ON s.id  = im.subject_id
+                JOIN tbl_students st             ON st.id = act_sub.student_id
+                JOIN tbl_users u                 ON u.id  = st.user_id
+                ORDER BY act_sub.submitted_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    private function getSubjectCreatedActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT
+                    'subject_created' AS action,
+                    CONCAT('Created subject ', s.subject_name, ' · ', COALESCE(gl.name, '')) AS description,
+                    'admin' AS role,
+                    'Admin' AS user_name,
+                    'tbl_subjects' AS target,
+                    'Success' AS status,
+                    s.created_at AS created_at
+                FROM tbl_subjects s
+                LEFT JOIN tbl_grade_level gl ON gl.id = s.grade_level_id
+                WHERE s.created_at IS NOT NULL
+                ORDER BY s.created_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    private function getSubjectUpdatedActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT
+                    'subject_updated' AS action,
+                    CONCAT('Updated subject ', s.subject_name, ' · ', COALESCE(gl.name, '')) AS description,
+                    'admin' AS role,
+                    'Admin' AS user_name,
+                    'tbl_subjects' AS target,
+                    'Success' AS status,
+                    s.updated_at AS created_at
+                FROM tbl_subjects s
+                LEFT JOIN tbl_grade_level gl ON gl.id = s.grade_level_id
+                WHERE s.updated_at IS NOT NULL
+                  AND s.updated_at <> s.created_at
+                ORDER BY s.updated_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
     }
 
     private function getBackupActivityLogs($limit = 5)
@@ -915,8 +1069,20 @@ class SuperAdmin extends Model
         string $section = '',
         string $status = '',
         int $limit = 10,
-        int $offset = 0
+        int $offset = 0,
+        ?string $start = null,
+        ?string $end = null
     ): array {
+        $params = [];
+        $types = '';
+        $yearSql = '';
+        if ($start && $end) {
+            $yearSql = " AND u.created_at BETWEEN ? AND ?";
+            $params[] = $start;
+            $params[] = $end;
+            $types .= 'ss';
+        }
+
         $innerSQL = "
         SELECT
             t.id   AS teacher_id,
@@ -941,13 +1107,11 @@ class SuperAdmin extends Model
         LEFT JOIN tbl_subjects s             ON ta.subject_id   = s.id
         LEFT JOIN tbl_sections sec           ON ta.section_id   = sec.id
         LEFT JOIN tbl_grade_level gl         ON ta.grade_level_id = gl.id
-        WHERE u.role = 'teacher'
+        WHERE u.role = 'teacher' {$yearSql}
         GROUP BY t.id, u.name, u.username
     ";
 
         $outerWhere = [];
-        $params = [];
-        $types = '';
 
         if ($search !== '') {
             $like = '%' . $search . '%';
@@ -1020,8 +1184,20 @@ class SuperAdmin extends Model
         string $search = '',
         string $grade = '',
         string $section = '',
-        string $status = ''
+        string $status = '',
+        ?string $start = null,
+        ?string $end = null
     ): int {
+        $params = [];
+        $types = '';
+        $yearSql = '';
+        if ($start && $end) {
+            $yearSql = " AND u.created_at BETWEEN ? AND ?";
+            $params[] = $start;
+            $params[] = $end;
+            $types .= 'ss';
+        }
+
         $innerSQL = "
         SELECT
             t.id AS teacher_id,
@@ -1042,13 +1218,11 @@ class SuperAdmin extends Model
         LEFT JOIN tbl_subjects s             ON ta.subject_id   = s.id
         LEFT JOIN tbl_sections sec           ON ta.section_id   = sec.id
         LEFT JOIN tbl_grade_level gl         ON ta.grade_level_id = gl.id
-        WHERE u.role = 'teacher'
+        WHERE u.role = 'teacher' {$yearSql}
         GROUP BY t.id, u.name, u.username
     ";
 
         $outerWhere = [];
-        $params = [];
-        $types = '';
 
         if ($search !== '') {
             $like = '%' . $search . '%';
@@ -1098,16 +1272,27 @@ class SuperAdmin extends Model
         return $count;
     }
 
-    public function getTeacherStatusCounts(): array
+    public function getTeacherStatusCounts(?string $start = null, ?string $end = null): array
     {
-        $result = $this->db->query("
+        $yearSql = ($start && $end) ? " AND u.created_at BETWEEN ? AND ?" : '';
+
+        $sql = "
         SELECT t.id AS teacher_id, COUNT(DISTINCT ta.id) AS class_count
         FROM tbl_teachers t
         JOIN tbl_users u ON t.user_id = u.id
         LEFT JOIN tbl_teacher_assignments ta ON ta.teacher_id = t.id
-        WHERE u.role = 'teacher'
+        WHERE u.role = 'teacher' {$yearSql}
         GROUP BY t.id
-    ");
+    ";
+
+        if ($yearSql) {
+            $stmt = $this->db->prepare($sql);
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            $result = $stmt->get_result();
+        } else {
+            $result = $this->db->query($sql);
+        }
 
         $active = 0;
         $inactive = 0;
@@ -1149,7 +1334,9 @@ class SuperAdmin extends Model
         int $offset,
         string $search = '',
         string $grade = '',
-        string $section = ''
+        string $section = '',
+        ?string $start = null,
+        ?string $end = null
     ): array {
         $where = ["u.role = 'student'"];
         $params = [];
@@ -1171,6 +1358,13 @@ class SuperAdmin extends Model
             $where[] = "LOWER(sec.section_name) = ?";
             $params[] = strtolower($section);
             $types .= 's';
+        }
+        if ($start && $end) {
+            $where[] = "EXISTS (SELECT 1 FROM tbl_student_enrollments se
+                                WHERE se.student_id = s.id AND se.enrolled_at BETWEEN ? AND ?)";
+            $params[] = $start;
+            $params[] = $end;
+            $types .= 'ss';
         }
 
         $whereClause = implode(' AND ', $where);
@@ -1199,7 +1393,9 @@ class SuperAdmin extends Model
     public function countAllStudentsFiltered(
         string $search = '',
         string $grade = '',
-        string $section = ''
+        string $section = '',
+        ?string $start = null,
+        ?string $end = null
     ): int {
         $where = ["u.role = 'student'"];
         $params = [];
@@ -1221,6 +1417,13 @@ class SuperAdmin extends Model
             $where[] = "LOWER(sec.section_name) = ?";
             $params[] = strtolower($section);
             $types .= 's';
+        }
+        if ($start && $end) {
+            $where[] = "EXISTS (SELECT 1 FROM tbl_student_enrollments se
+                                WHERE se.student_id = s.id AND se.enrolled_at BETWEEN ? AND ?)";
+            $params[] = $start;
+            $params[] = $end;
+            $types .= 'ss';
         }
 
         $whereClause = implode(' AND ', $where);
@@ -1263,6 +1466,48 @@ class SuperAdmin extends Model
         $stmt2->bind_param("iisi", $grade_level_id, $section_id, $student_LRN, $student_id);
         $stmt2->execute();
         $stmt2->close();
+    }
+
+    // One entry per teacher bulk enrollment, same grouping as the Admin dashboard:
+// "<Teacher> enrolled N students in <Subject> · <Section>"
+    private function getBulkEnrollmentActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+            SELECT
+                'enrollment' AS action,
+                CONCAT(
+                    COALESCE((SELECT u2.name
+                              FROM tbl_teacher_assignments ta
+                              JOIN tbl_teachers t2 ON t2.id = ta.teacher_id
+                              JOIN tbl_users u2    ON u2.id = t2.user_id
+                              WHERE ta.subject_id = se.subject_id
+                                AND ta.section_id = se.section_id
+                              LIMIT 1), 'A teacher'),
+                    ' enrolled ', COUNT(DISTINCT se.student_id), ' students in ',
+                    s.subject_name, ' · ', sec.section_name
+                ) AS description,
+                'teacher' AS role,
+                'Teacher' AS user_name,
+                'tbl_student_enrollments' AS target,
+                'Success' AS status,
+                MAX(se.enrolled_at) AS created_at
+            FROM tbl_student_enrollments se
+            JOIN tbl_subjects s   ON s.id   = se.subject_id
+            JOIN tbl_sections sec ON sec.id = se.section_id
+            GROUP BY se.subject_id, se.section_id,
+                     DATE_FORMAT(se.enrolled_at, '%Y-%m-%d %H:%i'),
+                     s.subject_name, sec.section_name
+            HAVING COUNT(DISTINCT se.student_id) > 1
+            ORDER BY created_at DESC
+            LIMIT ?
+        ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
     }
 
     // ============================================================
@@ -1559,6 +1804,197 @@ class SuperAdmin extends Model
             UPDATE tbl_strand_settings SET is_offered = 1 WHERE id IN ($placeholders)
         ");
             $stmt->bind_param($types, ...$ids);
+            $stmt->execute();
+        }
+    }
+
+    // ============================================================
+// RELATED STRANDS (the 3 recommendation cards on the landing page)
+// Stored in tbl_strand_settings with is_related_recommendation = 1.
+// ============================================================
+    public function getRelatedStrandsForEdit(): array
+    {
+        $result = $this->db->query("
+        SELECT id, strand_code, strand_name, category_label, related_blurb, image_url, sort_order
+        FROM tbl_strand_settings
+        WHERE is_related_recommendation = 1
+        ORDER BY sort_order ASC, id ASC
+    ");
+        return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    }
+
+    // $rows: [id => [...fields]] for existing cards, ['new_1' => [...]] for added ones
+    // $deleteIds: ids of existing cards the admin removed
+    public function saveRelatedStrands(array $rows, array $deleteIds = []): void
+    {
+        foreach ($deleteIds as $id) {
+            $id = (int) $id;
+            if ($id <= 0)
+                continue;
+            $stmt = $this->db->prepare("DELETE FROM tbl_strand_settings WHERE id = ? AND is_related_recommendation = 1");
+            $stmt->bind_param("i", $id);
+            $stmt->execute();
+        }
+
+        $order = 0;
+        foreach ($rows as $key => $row) {
+            $order++;
+            $code = trim($row['strand_code'] ?? '');
+            $name = trim($row['strand_name'] ?? '');
+            $category = trim($row['category_label'] ?? '');
+            $blurb = trim($row['related_blurb'] ?? '');
+            $image = trim($row['image_url'] ?? '');
+
+            if (ctype_digit((string) $key)) {
+                $id = (int) $key;
+                if (in_array($id, array_map('intval', $deleteIds), true))
+                    continue;
+                $stmt = $this->db->prepare("
+                UPDATE tbl_strand_settings
+                SET strand_code = ?, strand_name = ?, category_label = ?, related_blurb = ?, image_url = ?, sort_order = ?
+                WHERE id = ? AND is_related_recommendation = 1
+            ");
+                $stmt->bind_param("sssssii", $code, $name, $category, $blurb, $image, $order, $id);
+                $stmt->execute();
+            } elseif ($name !== '') {
+                $track = 'TVL Track';
+                $stmt = $this->db->prepare("
+                INSERT INTO tbl_strand_settings
+                    (strand_code, strand_name, track, category_label, short_description, related_blurb,
+                     image_url, is_offered, is_related_recommendation, sort_order)
+                VALUES (?, ?, ?, ?, '', ?, ?, 0, 1, ?)
+            ");
+                $stmt->bind_param("ssssssi", $code, $name, $track, $category, $blurb, $image, $order);
+                $stmt->execute();
+            }
+        }
+    }
+
+    // New strand added from Academic Setup → shows in "Strands Offered"
+    // and in the landing page's "Compare Tracks" tabs.
+    public function addStrand(string $code, string $name, string $track, string $category, string $description, string $image, bool $offered = true): void
+    {
+        $res = $this->db->query("SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_order FROM tbl_strand_settings WHERE is_related_recommendation = 0");
+        $nextOrder = $res ? (int) $res->fetch_assoc()['next_order'] : 1;
+        $isOffered = $offered ? 1 : 0;
+
+        $stmt = $this->db->prepare("
+        INSERT INTO tbl_strand_settings
+            (strand_code, strand_name, track, category_label, short_description, related_blurb,
+             image_url, is_offered, is_related_recommendation, sort_order)
+        VALUES (?, ?, ?, ?, ?, '', ?, ?, 0, ?)
+    ");
+        $stmt->bind_param("ssssssii", $code, $name, $track, $category, $description, $image, $isOffered, $nextOrder);
+        $stmt->execute();
+    }
+
+    // Remove strands from Academic Setup (only real strands, never the related cards)
+    public function deleteStrands(array $ids): void
+    {
+        foreach ($ids as $id) {
+            $id = (int) $id;
+            if ($id <= 0)
+                continue;
+            $stmt = $this->db->prepare("DELETE FROM tbl_strand_settings WHERE id = ? AND is_related_recommendation = 0");
+            $stmt->bind_param("i", $id);
+            $stmt->execute();
+        }
+    }
+
+    // ============================================================
+// YOUTUBE HELPERS — admins paste a normal YouTube link; only the
+// 11-character video ID is stored for "Strands in Action".
+// ============================================================
+    public static function extractYoutubeId(string $input): string
+    {
+        $input = trim($input);
+        if (preg_match('~(?:youtu\.be/|[?&]v=|/embed/|/shorts/|/live/)([A-Za-z0-9_-]{11})~', $input, $m)) {
+            return $m[1];
+        }
+        return preg_match('~^[A-Za-z0-9_-]{11}$~', $input) ? $input : '';
+    }
+
+    public static function youtubeWatchUrl(string $videoId): string
+    {
+        return $videoId !== '' ? 'https://www.youtube.com/watch?v=' . $videoId : '';
+    }
+
+    // ============================================================
+// STRANDS IN ACTION — add / remove videos
+// ============================================================
+    public function addLandingVideo(string $title, string $category, string $duration, string $videoId, bool $isActive): void
+    {
+        $res = $this->db->query("SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_order FROM tbl_landing_videos");
+        $nextOrder = $res ? (int) $res->fetch_assoc()['next_order'] : 1;
+        $active = $isActive ? 1 : 0;
+
+        $stmt = $this->db->prepare("
+        INSERT INTO tbl_landing_videos (title, category_label, duration_label, youtube_video_id, sort_order, is_active)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ");
+        $stmt->bind_param("ssssii", $title, $category, $duration, $videoId, $nextOrder, $active);
+        $stmt->execute();
+    }
+
+    public function deleteLandingVideos(array $ids): void
+    {
+        foreach ($ids as $id) {
+            $id = (int) $id;
+            if ($id <= 0)
+                continue;
+            $stmt = $this->db->prepare("DELETE FROM tbl_landing_videos WHERE id = ?");
+            $stmt->bind_param("i", $id);
+            $stmt->execute();
+        }
+    }
+
+    // ============================================================
+// LANDING PAGE TEXT ("Why It Matters" + "Compare Tracks")
+// Key/value rows in tbl_landing_content. Anything not saved yet
+// falls back to the text currently on the landing page.
+// ============================================================
+    public const LANDING_CONTENT_DEFAULTS = [
+        'why_eyebrow' => 'Why It Matters',
+        'why_heading' => 'Your Strand Shapes',
+        'why_heading_bold' => 'Your Next Step',
+        'why_paragraph_1' => 'Choosing a Senior High School strand is one of the biggest decisions before college or work. Every track — Academic, Technical-Vocational-Livelihood, Sports, and Arts & Design — leads to a different mix of subjects, skills, and opportunities after graduation.',
+        'why_paragraph_2' => "This page brings every option together so you can compare what each strand teaches, the tools and equipment you'll actually use, and the careers or college courses each one prepares you for — before you have to choose.",
+        'why_video_id' => 'https://www.youtube.com/watch?v=ML_hMpuXTHk',   // stored as a full YouTube URL
+        'why_tags' => 'Academic Track, TVL Track, Sports Track, Arts & Design, Deped K-12, Career Guidance',
+        'compare_eyebrow' => 'Compare Tracks',
+        'compare_heading' => 'What Each Track Focuses On',
+        'compare_intro' => "Every strand belongs to one of four major tracks. Here's what sets each track apart — the subjects, skills, and overall focus.",
+    ];
+
+    public function getLandingContent(): array
+    {
+        $content = self::LANDING_CONTENT_DEFAULTS;
+        try {
+            $result = $this->db->query("SELECT content_key, content_value FROM tbl_landing_content");
+            if ($result) {
+                foreach ($result->fetch_all(MYSQLI_ASSOC) as $row) {
+                    if (array_key_exists($row['content_key'], $content) && $row['content_value'] !== null) {
+                        $content[$row['content_key']] = $row['content_value'];
+                    }
+                }
+            }
+        } catch (\mysqli_sql_exception $e) {
+            // table not created yet — defaults are fine
+        }
+        return $content;
+    }
+
+    public function saveLandingContent(array $values): void
+    {
+        $stmt = $this->db->prepare("
+        INSERT INTO tbl_landing_content (content_key, content_value) VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE content_value = VALUES(content_value)
+    ");
+        foreach (self::LANDING_CONTENT_DEFAULTS as $key => $default) {
+            if (!array_key_exists($key, $values))
+                continue;
+            $value = trim((string) $values[$key]);
+            $stmt->bind_param("ss", $key, $value);
             $stmt->execute();
         }
     }
@@ -1906,6 +2342,190 @@ class SuperAdmin extends Model
             'success' => $success,
             'flagged' => $flagged,
             'today' => $today,
+        ];
+    }
+
+    // ============================================================
+    // DASHBOARD — Learning Content card
+    // Quizzes / activities / games are stored one row per question
+    // (or item), so they're counted as distinct lesson + title.
+    // ============================================================
+    public function getLearningContentCounts($start = null, $end = null): array
+    {
+        $count = function (string $sql): int {
+            try {
+                $res = $this->db->query($sql);
+                return $res ? (int) ($res->fetch_row()[0] ?? 0) : 0;
+            } catch (\mysqli_sql_exception $e) {
+                return 0;
+            }
+        };
+
+        $w = $start
+            ? " AND im.created_at BETWEEN '" . $this->db->real_escape_string($start) . "' AND '" . $this->db->real_escape_string($end) . "'"
+            : '';
+
+        $from = "FROM tbl_interactive_contents ic
+             JOIN tbl_lessons l ON l.id = ic.lesson_id
+             JOIN tbl_interactive_modules im ON im.id = l.interactive_module_id";
+
+        return [
+            'modules' => $count("SELECT COUNT(*) FROM tbl_interactive_modules im WHERE 1=1 $w"),
+            'lessons' => $count("SELECT COUNT(*) FROM tbl_lessons l JOIN tbl_interactive_modules im ON im.id = l.interactive_module_id WHERE 1=1 $w"),
+            'quizzes' => $count("SELECT COUNT(*) FROM (SELECT DISTINCT ic.lesson_id, ic.title $from WHERE ic.type = 'quiz' $w) q"),
+            'activities' => $count("SELECT COUNT(*) FROM (SELECT DISTINCT ic.lesson_id, ic.title $from WHERE ic.type = 'activity' $w) a"),
+            'games' => $count("SELECT COUNT(*) FROM (SELECT DISTINCT ic.lesson_id, ic.type, ic.title $from WHERE ic.type IN ('drag_drop','arrange_steps','connect_pairs') $w) g"),
+        ];
+    }
+
+    // ── School-year filtered counts (return null if the column doesn't exist,
+//    so the dashboard falls back to the overall total instead of crashing) ──
+    public function countTeachersCreatedBetween(string $start, string $end): ?int
+    {
+        try {
+            $stmt = $this->db->prepare("
+            SELECT COUNT(*) AS total
+            FROM tbl_teachers t
+            JOIN tbl_users u ON t.user_id = u.id
+            WHERE u.role = 'teacher' AND u.created_at BETWEEN ? AND ?
+        ");
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            return (int) $stmt->get_result()->fetch_assoc()['total'];
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
+    }
+
+    public function countSubjectsCreatedBetween(string $start, string $end): ?int
+    {
+        try {
+            $stmt = $this->db->prepare("
+            SELECT COUNT(*) AS total FROM tbl_subjects
+            WHERE created_at BETWEEN ? AND ?
+        ");
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            return (int) $stmt->get_result()->fetch_assoc()['total'];
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
+    }
+
+    // Sections that had students enrolled during the school year
+    public function countSectionsActiveBetween(string $start, string $end): ?int
+    {
+        try {
+            $stmt = $this->db->prepare("
+            SELECT COUNT(DISTINCT section_id) AS total
+            FROM tbl_student_enrollments
+            WHERE enrolled_at BETWEEN ? AND ?
+        ");
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            return (int) $stmt->get_result()->fetch_assoc()['total'];
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
+    }
+
+    public function getSectionsPerGradeActiveBetween(string $start, string $end): ?array
+    {
+        try {
+            $stmt = $this->db->prepare("
+            SELECT gl.id, gl.name AS grade_name, COUNT(DISTINCT se.section_id) AS total
+            FROM tbl_grade_level gl
+            LEFT JOIN tbl_sections sec ON sec.grade_level_id = gl.id
+            LEFT JOIN tbl_student_enrollments se
+                   ON se.section_id = sec.id
+                  AND se.enrolled_at BETWEEN ? AND ?
+            GROUP BY gl.id, gl.name
+            ORDER BY gl.name ASC
+        ");
+            $stmt->bind_param("ss", $start, $end);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
+    }
+
+    // List for the Sections modal. With a school year: only sections that had
+// enrollments in it. Without: every section.
+    public function getSectionsList($start = null, $end = null): array
+    {
+        try {
+            if ($start && $end) {
+                $stmt = $this->db->prepare("
+                SELECT sec.id, sec.section_name, gl.name AS grade_name,
+                       COUNT(DISTINCT se.student_id) AS students
+                FROM tbl_sections sec
+                JOIN tbl_grade_level gl ON gl.id = sec.grade_level_id
+                JOIN tbl_student_enrollments se
+                  ON se.section_id = sec.id AND se.enrolled_at BETWEEN ? AND ?
+                GROUP BY sec.id, sec.section_name, gl.name
+                ORDER BY gl.name ASC, sec.section_name ASC
+            ");
+                $stmt->bind_param("ss", $start, $end);
+                $stmt->execute();
+                return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            }
+
+            $res = $this->db->query("
+            SELECT sec.id, sec.section_name, gl.name AS grade_name,
+                   COUNT(st.id) AS students
+            FROM tbl_sections sec
+            JOIN tbl_grade_level gl ON gl.id = sec.grade_level_id
+            LEFT JOIN tbl_students st ON st.section_id = sec.id
+            GROUP BY sec.id, sec.section_name, gl.name
+            ORDER BY gl.name ASC, sec.section_name ASC
+        ");
+            return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+        } catch (\mysqli_sql_exception $e) {
+            return [];
+        }
+    }
+
+    // ============================================================
+    // DASHBOARD — Academic Structure card (sections per grade level)
+    // ============================================================
+    public function getSectionsPerGrade(): array
+    {
+        $result = $this->db->query("
+            SELECT gl.id, gl.name AS grade_name, COUNT(sec.id) AS total
+            FROM tbl_grade_level gl
+            LEFT JOIN tbl_sections sec ON sec.grade_level_id = gl.id
+            GROUP BY gl.id, gl.name
+            ORDER BY gl.name ASC
+        ");
+        return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    }
+
+    // ============================================================
+    // DASHBOARD — System Status card
+    // database : a real query against the DB
+    // lms      : always online if this page is rendering
+    // storage  : uploads folder exists + is writable (+ free space)
+    // ============================================================
+    public function getSystemStatus(string $uploadDir): array
+    {
+        $dbOnline = false;
+        try {
+            $dbOnline = (bool) $this->db->query("SELECT 1");
+        } catch (\mysqli_sql_exception $e) {
+            $dbOnline = false;
+        }
+
+        $storageOnline = is_dir($uploadDir) && is_writable($uploadDir);
+        $freeBytes = $storageOnline ? @disk_free_space($uploadDir) : false;
+        $storageDetail = $storageOnline
+            ? ($freeBytes !== false ? round($freeBytes / 1073741824, 1) . ' GB free' : 'Writable')
+            : 'Uploads folder not writable';
+
+        return [
+            ['label' => 'Database', 'online' => $dbOnline, 'detail' => $dbOnline ? 'Connected' : 'Not responding'],
+            ['label' => 'LMS', 'online' => true, 'detail' => 'Running'],
+            ['label' => 'Storage', 'online' => $storageOnline, 'detail' => $storageDetail],
         ];
     }
 }

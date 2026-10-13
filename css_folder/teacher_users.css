@@ -871,10 +871,28 @@ form label {
 }
 
 div.modal-body {
-    height: 500px;
+    overflow-y: auto;
+    /* removed: height: 500px; */
+}
+
+/* let the form participate in the modal's flex layout */
+.modal-dialog-scrollable .modal-content>form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.modal-dialog-scrollable .modal-content>form .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
 }
 
+.modal-dialog-scrollable .modal-content>form .modal-footer {
+    flex-shrink: 0;
+}
 
 div.modal-footer button:nth-child(1) {
     background: none;
@@ -1499,6 +1517,7 @@ a.page-link {
     border: 1px solid var(--border);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
+
 /* 
 .stat-card-top {
     display: flex;
@@ -1554,7 +1573,7 @@ a.page-link {
     margin: 10px 0 0; */
 }
 
-.stat-card-value h3{
+.stat-card-value h3 {
     font-size: 24px;
     font-weight: 600;
     color: #1a1a1a;

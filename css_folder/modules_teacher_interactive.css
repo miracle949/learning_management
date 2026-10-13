@@ -44,19 +44,6 @@ body {
     overflow: hidden;
 }
 
-.container-fluid nav {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 2rem 1rem 1rem;
-    background-color: #ffffff;
-    border-bottom: 1px solid rgba(0, 229, 255, 0.15);
-    box-shadow: 0 1px 3px rgba(0, 229, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-    border-left: 1px solid rgba(0, 229, 255, 0.15);
-    z-index: 999;
-}
-
 .container-fluid nav .nav-logo {
     display: flex;
     align-items: center;
@@ -182,6 +169,7 @@ body {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
     /* overflow: hidden; */
     margin-bottom: 1.5rem;
+    /* margin-top: 1.5rem; */
 }
 
 .module-title .module-picture {
@@ -225,7 +213,7 @@ body {
     /* padding: 24px 28px; */
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: end;
     gap: 2rem;
     background-color: var(--neon-cyan);
     position: relative;
@@ -244,8 +232,9 @@ body {
     /* text-transform: uppercase; */
     /* color: var(--cyan-darker); */
     color: #ffffff;
-    margin: 0 0 .4rem;
+    margin: 0 0 10px;
     font-weight: 600;
+    font-family: "Orbitron", sans-serif;
     /* letter-spacing: .5px; */
 }
 
@@ -257,6 +246,53 @@ body {
     line-height: 26px;
     margin: 0;
     max-width: 500px;
+}
+
+.module-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.module-right .interactive-card {
+    background: rgba(255, 255, 255, .18);
+    padding: 5px 20px;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-radius: 10px;
+}
+
+.module-right .interactive-card .interactive-num{
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.module-right .interactive-card .interactive-label{
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.grade-section {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 10px;
+}
+
+.grade-section span {
+    margin-top: 4px;
+    font-size: 13px;
+    /* color: #ffffff; */
+    /* background-color: var(--neon-cyan); */
+    /* background-color: #ffffff; */
+    background: rgba(255, 255, 255, .18);
+    /* color: var(--neon-cyan); */
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 5px 13px;
 }
 
 .module-browse-btn {
@@ -353,9 +389,10 @@ body {
 /* ── SECTION HEADER + VIEW TOGGLE ── */
 .modules-toolbar {
     display: flex;
-    justify-content: space-between;
+    /* justify-content: space-between; */
+    justify-content: end;
     align-items: center;
-    margin-bottom: 1rem;
+    margin-bottom: 1.5rem;
     gap: 1rem;
     flex-wrap: wrap;
 }
@@ -438,7 +475,8 @@ body {
 }
 
 .view-toggle {
-    display: inline-flex;
+    /* display: inline-flex; */
+    display: none;
     background: #fff;
     border: 1px solid var(--card-border);
     border-radius: 10px;
@@ -1640,4 +1678,55 @@ body {
     opacity: .5;
     cursor: not-allowed;
     box-shadow: none;
+}
+
+/* disabled Save button — both modals */
+#saveModuleBtn:disabled,
+#saveEditModuleBtn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* edit modal: the module box sits directly in the body, no outer card */
+#editModuleModal .modal-body {
+    padding: 1.5rem;
+}
+
+#editModuleModal .edit-module-item {
+    margin-top: 0;
+}
+
+/* rows that had no styles yet (drag & drop, arrange steps, connect the dots) */
+.module-builder-modal .category-row,
+.module-builder-modal .item-row,
+.module-builder-modal .step-row,
+.module-builder-modal .pair-row {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .8rem;
+    margin-bottom: .6rem;
+    background: #fff;
+}
+
+.module-builder-modal .item-row .image-item {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+/* tag colors for the newer block types */
+.module-builder-modal .tag-dragdrop {
+    background: rgba(249, 115, 22, .12);
+    color: #f97316;
+}
+
+.module-builder-modal .tag-arrange {
+    background: rgba(168, 85, 247, .12);
+    color: #a855f7;
+}
+
+.module-builder-modal .tag-connect {
+    background: rgba(14, 165, 233, .12);
+    color: #0ea5e9;
 }

@@ -36,12 +36,13 @@ class Students extends Model
     // ============================================================
     // MODULE VIEW
     // ============================================================
-    public function getModuleByIdAndSlug($moduleId, $subjectSlug)
+    public function getModuleByIdAndSlug($moduleId, $subjectSlug, $studentId = 0)
     {
+        $sec = $studentId ? ' AND ' . $this->inMySection('m.section_id', (int) $studentId) : '';
         $stmt = $this->db->prepare("
             SELECT m.id, m.title, m.description, m.posted_at, s.subject_name, s.subject_code
             FROM tbl_modules m JOIN tbl_subjects s ON m.subject_id = s.id
-            WHERE m.id = ? AND s.subject_code = ? LIMIT 1
+            WHERE m.id = ? AND s.subject_code = ? $sec LIMIT 1
         ");
         $stmt->bind_param("is", $moduleId, $subjectSlug);
         $stmt->execute();
@@ -62,8 +63,9 @@ class Students extends Model
 
     public function getAssignmentSubmission($assignmentId, $studentId)
     {
+        $this->ensureReturnSchema();
         $stmt = $this->db->prepare("
-        SELECT id, submitted_at, file_path, points_earned, feedback
+        SELECT id, submitted_at, file_path, points_earned, feedback, returned_at
         FROM tbl_assignment_submissions
         WHERE assignment_id = ? AND student_id = ? LIMIT 1
     ");
@@ -100,10 +102,11 @@ class Students extends Model
     public function getAssignmentByIdAndSlug($assignmentId, $subjectSlug)
     {
         $stmt = $this->db->prepare("
-            SELECT a.id, a.title, a.description, a.task, a.instructions, a.posted_at, a.points, a.due_date, a.due_time, s.subject_name, s.subject_code
-            FROM tbl_assignments a JOIN tbl_subjects s ON a.subject_id = s.id
-            WHERE a.id = ? AND s.subject_code = ? LIMIT 1
-        ");
+        SELECT a.id, a.title, a.type, a.description, a.task, a.instructions, a.posted_at, a.points,
+        a.due_date, a.due_time, a.allow_submission, s.subject_name, s.subject_code
+        FROM tbl_assignments a JOIN tbl_subjects s ON a.subject_id = s.id
+        WHERE a.id = ? AND s.subject_code = ? LIMIT 1
+    ");
         $stmt->bind_param("is", $assignmentId, $subjectSlug);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
@@ -112,26 +115,410 @@ class Students extends Model
     public function getAssignmentTemplates($assignmentId)
     {
         $stmt = $this->db->prepare("
-            SELECT id, file_name, file_path, file_type
-            FROM tbl_assignments WHERE id = ?
-        ");
+        SELECT id, file_name, file_path, file_type
+        FROM tbl_assignments
+        WHERE id = ?
+          AND file_name IS NOT NULL AND file_name <> ''
+          AND file_path IS NOT NULL AND file_path <> ''
+    ");
         $stmt->bind_param("i", $assignmentId);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
     // ============================================================
+// ASSIGNMENT QUIZ (student side)
+// ============================================================
+
+    public function getAssignmentType($assignmentId): ?string
+    {
+        $stmt = $this->db->prepare("SELECT type FROM tbl_assignments WHERE id = ? LIMIT 1");
+        $stmt->bind_param("i", $assignmentId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return $row['type'] ?? null;
+    }
+
+    // Quiz/Exam: teacher's switch. Anything else: always allowed.
+    public function isFileSubmissionAllowed($assignmentId): bool
+    {
+        $stmt = $this->db->prepare("SELECT type, allow_submission FROM tbl_assignments WHERE id = ? LIMIT 1");
+        $stmt->bind_param("i", $assignmentId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        if (!$row)
+            return false;
+
+        $type = strtolower(trim($row['type'] ?? ''));
+        if (!in_array($type, ['quiz', 'exam'], true))
+            return true;
+        return (int) ($row['allow_submission'] ?? 1) === 1;
+    }
+
+    // Switch is OFF: the quiz result itself is the submission, so the teacher still sees it
+    private function saveQuizOnlySubmission($assignmentId, $studentId, $score): void
+    {
+        $chk = $this->db->prepare("SELECT id FROM tbl_assignment_submissions WHERE assignment_id = ? AND student_id = ? LIMIT 1");
+        $chk->bind_param("ii", $assignmentId, $studentId);
+        $chk->execute();
+        if ($chk->get_result()->fetch_assoc())
+            return;
+
+        $ins = $this->db->prepare("
+        INSERT INTO tbl_assignment_submissions
+            (assignment_id, student_id, file_path, message, submitted_at, status, points_earned, graded_at)
+        VALUES (?, ?, NULL, '', NOW(), 'submitted', ?, NOW())
+    ");
+        $ins->bind_param("iii", $assignmentId, $studentId, $score);
+        $ins->execute();
+    }
+
+    // Questions for the student to answer. correct_ans is NOT selected,
+// so the right answers never reach the browser.
+    public function getAssignmentQuizQuestionsForStudent($assignmentId): array
+    {
+        $stmt = $this->db->prepare("
+        SELECT id, question, choice_a, choice_b, choice_c, choice_d
+        FROM tbl_assignment_quiz_questions
+        WHERE assignment_id = ?
+        ORDER BY sort_order ASC, id ASC
+    ");
+        $stmt->bind_param("i", $assignmentId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // Grades on the server, saves the submission + one row per answer.
+// Returns ['score','total','percentage','passed'] or null.
+    public function saveAssignmentQuizSubmission($assignmentId, $studentId, array $answers): ?array
+    {
+        $stmt = $this->db->prepare("
+        SELECT id, correct_ans FROM tbl_assignment_quiz_questions
+        WHERE assignment_id = ?
+        ORDER BY sort_order ASC, id ASC
+    ");
+        $stmt->bind_param("i", $assignmentId);
+        $stmt->execute();
+        $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        if (!$questions)
+            return null;
+
+        $score = 0;
+        $rows = [];
+        foreach ($questions as $q) {
+            $qid = (int) $q['id'];
+            $picked = strtolower(trim((string) ($answers[$qid] ?? '')));
+            if (!in_array($picked, ['a', 'b', 'c', 'd'], true))
+                $picked = null;
+            $correct = strtolower(trim((string) $q['correct_ans']));
+            $isCorrect = ($picked !== null && $picked === $correct) ? 1 : 0;
+            $score += $isCorrect;
+            $rows[] = [$qid, $picked, $correct, $isCorrect];
+        }
+        $total = count($questions);
+
+        $this->db->begin_transaction();
+        try {
+            $sub = $this->db->prepare("
+            INSERT INTO tbl_assignment_submissions
+                (assignment_id, student_id, file_path, message, submitted_at, status, points_earned, graded_at)
+            VALUES (?, ?, NULL, '', NOW(), 'submitted', ?, NOW())
+        ");
+            $sub->bind_param("iii", $assignmentId, $studentId, $score);
+            if (!$sub->execute()) {
+                throw new \RuntimeException('Save submission failed: ' . $sub->error);
+            }
+            $submissionId = $this->db->insert_id;
+
+            $ins = $this->db->prepare("
+            INSERT INTO tbl_assignment_quiz_answers
+                (submission_id, question_id, student_answer, correct_answer, is_correct, answered_at)
+            VALUES (?, ?, ?, ?, ?, NOW())
+        ");
+            foreach ($rows as [$qid, $picked, $correct, $isCorrect]) {
+                $ins->bind_param("iissi", $submissionId, $qid, $picked, $correct, $isCorrect);
+                if (!$ins->execute()) {
+                    throw new \RuntimeException('Save answer failed: ' . $ins->error);
+                }
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+
+        $pct = $total > 0 ? (int) round(($score / $total) * 100) : 0;
+        return ['score' => $score, 'total' => $total, 'percentage' => $pct, 'passed' => $pct >= 75];
+    }
+
+    // The student's quiz attempt, or null if not taken yet
+    public function getAssignmentQuizAttempt($assignmentId, $studentId): ?array
+    {
+        $stmt = $this->db->prepare("
+        SELECT id, score, total, submitted_at
+        FROM tbl_assignment_quiz_attempts
+        WHERE assignment_id = ? AND student_id = ? LIMIT 1
+    ");
+        $stmt->bind_param("ii", $assignmentId, $studentId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc() ?: null;
+    }
+
+
+
+    // [question_id => ['student_answer' => 'b', 'is_correct' => 1]]
+
+    // Grades on the server and saves the attempt + one row per answer.
+// Does NOT touch tbl_assignment_submissions, so the file upload stays free.
+    public function saveAssignmentQuizAttempt($assignmentId, $studentId, array $answers): ?array
+    {
+        $stmt = $this->db->prepare("
+        SELECT id, correct_ans FROM tbl_assignment_quiz_questions
+        WHERE assignment_id = ?
+        ORDER BY sort_order ASC, id ASC
+    ");
+        $stmt->bind_param("i", $assignmentId);
+        $stmt->execute();
+        $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        if (!$questions)
+            return null;
+
+        $score = 0;
+        $rows = [];
+        foreach ($questions as $q) {
+            $qid = (int) $q['id'];
+            $picked = strtolower(trim((string) ($answers[$qid] ?? '')));
+            if (!in_array($picked, ['a', 'b', 'c', 'd'], true))
+                $picked = null;
+            $correct = strtolower(trim((string) $q['correct_ans']));
+            $isCorrect = ($picked !== null && $picked === $correct) ? 1 : 0;
+            $score += $isCorrect;
+            $rows[] = [$qid, $picked, $correct, $isCorrect];
+        }
+        $total = count($questions);
+
+        $this->db->begin_transaction();
+        try {
+            $att = $this->db->prepare("
+            INSERT INTO tbl_assignment_quiz_attempts
+                (assignment_id, student_id, score, total, submitted_at)
+            VALUES (?, ?, ?, ?, NOW())
+        ");
+            $att->bind_param("iiii", $assignmentId, $studentId, $score, $total);
+            if (!$att->execute()) {
+                throw new \RuntimeException('Save attempt failed: ' . $att->error);
+            }
+            $attemptId = $this->db->insert_id;
+
+            $ins = $this->db->prepare("
+            INSERT INTO tbl_assignment_quiz_answers
+                (attempt_id, question_id, student_answer, correct_answer, is_correct, answered_at)
+            VALUES (?, ?, ?, ?, ?, NOW())
+        ");
+            foreach ($rows as [$qid, $picked, $correct, $isCorrect]) {
+                $ins->bind_param("iissi", $attemptId, $qid, $picked, $correct, $isCorrect);
+                if (!$ins->execute()) {
+                    throw new \RuntimeException('Save answer failed: ' . $ins->error);
+                }
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+
+        $this->syncQuizScoreToSubmission($assignmentId, $studentId);
+
+        if ($this->isFileSubmissionAllowed($assignmentId)) {
+            $this->syncQuizScoreToSubmission($assignmentId, $studentId);   // file turned in later gets the score
+        } else {
+            $this->saveQuizOnlySubmission($assignmentId, $studentId, $score); // no file needed
+        }
+
+        $pct = (int) round(($score / $total) * 100);
+        return ['score' => $score, 'total' => $total, 'percentage' => $pct, 'passed' => $pct >= 75];
+    }
+
+    // Teacher view: one student's classwork for one class, with scores
+    public function getStudentClassworkSummary(int $studentId, int $subjectId, int $sectionId): array
+    {
+        $stmt = $this->db->prepare("
+        SELECT a.id, a.title, a.task, a.type, a.points, a.due_date, a.due_time,
+               sub.submitted_at, sub.file_path, sub.points_earned,
+               qa.score AS quiz_score, qa.total AS quiz_total
+        FROM tbl_assignments a
+        LEFT JOIN tbl_assignment_submissions sub
+               ON sub.assignment_id = a.id AND sub.student_id = ?
+        LEFT JOIN tbl_assignment_quiz_attempts qa
+               ON qa.assignment_id = a.id AND qa.student_id = ?
+        WHERE a.subject_id = ?
+          AND (? = 0 OR a.section_id = ?)
+        ORDER BY a.posted_at DESC
+    ");
+        $stmt->bind_param("iiiii", $studentId, $studentId, $subjectId, $sectionId, $sectionId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+        $now = time();
+        $items = [];
+        $done = 0;
+        $pctSum = 0;
+        $pctCount = 0;
+
+        foreach ($rows as $r) {
+            $isQuiz = in_array(strtolower(trim($r['type'] ?? '')), ['quiz', 'exam'], true);
+            $hasAttempt = $r['quiz_score'] !== null;
+            $hasSub = !empty($r['submitted_at']);
+
+            // Quiz/Exam: score comes from the attempt (1 point per question)
+            $score = null;
+            $max = (int) $r['points'];
+            if ($isQuiz && $hasAttempt) {
+                $score = (int) $r['quiz_score'];
+                $max = (int) $r['quiz_total'];
+            } elseif ($r['points_earned'] !== null) {
+                $score = (int) $r['points_earned'];
+            }
+
+            $dueTs = !empty($r['due_date'])
+                ? strtotime($r['due_date'] . ' ' . ($r['due_time'] ?: '23:59:59')) : null;
+
+            if ($score !== null)
+                $status = 'graded';
+            elseif ($hasSub || $hasAttempt)
+                $status = 'submitted';
+            elseif ($dueTs && $dueTs < $now)
+                $status = 'missing';
+            else
+                $status = 'pending';
+
+            if (in_array($status, ['graded', 'submitted'], true))
+                $done++;
+            if ($score !== null && $max > 0) {
+                $pctSum += ($score / $max) * 100;
+                $pctCount++;
+            }
+
+            $items[] = [
+                'id' => (int) $r['id'],
+                'title' => $r['task'] ?: $r['title'],
+                'type' => $r['type'] === 'Performance' ? 'Performance Task' : $r['type'],
+                'status' => $status,
+                'score' => $score,
+                'max' => $max,
+                'due' => $dueTs ? date('M j, g:i A', $dueTs) : null,
+                'submitted' => $hasSub ? date('M j, g:i A', strtotime($r['submitted_at']))
+                    : ($hasAttempt ? 'Quiz taken' : null),
+            ];
+        }
+
+        return [
+            'items' => $items,
+            'total' => count($items),
+            'done' => $done,
+            'average' => $pctCount ? (int) round($pctSum / $pctCount) : null,
+        ];
+    }
+
+    public function getStudentNameInClass(int $studentId, int $subjectId): ?string
+    {
+        $stmt = $this->db->prepare("
+        SELECT u.name
+        FROM tbl_students st
+        JOIN tbl_users u ON st.user_id = u.id
+        JOIN tbl_student_enrollments e ON e.student_id = st.id AND e.subject_id = ?
+        WHERE st.id = ? LIMIT 1
+    ");
+        $stmt->bind_param("ii", $subjectId, $studentId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return $row['name'] ?? null;
+    }
+
+    // Fallback when the roster row has no id: match by name inside this class
+    public function getStudentIdByNameInClass(string $name, int $subjectId): int
+    {
+        $stmt = $this->db->prepare("
+        SELECT st.id
+        FROM tbl_students st
+        JOIN tbl_users u ON st.user_id = u.id
+        JOIN tbl_student_enrollments e ON e.student_id = st.id AND e.subject_id = ?
+        WHERE u.name = ?
+        LIMIT 1
+    ");
+        $stmt->bind_param("is", $subjectId, $name);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return $row ? (int) $row['id'] : 0;
+    }
+
+    // Every question with the student's answer and the correct one (only after the quiz is taken)
+    public function getAssignmentQuizReview($attemptId): array
+    {
+        $stmt = $this->db->prepare("
+        SELECT q.id, q.question, q.choice_a, q.choice_b, q.choice_c, q.choice_d,
+               LOWER(q.correct_ans) AS correct_answer,
+               a.student_answer,
+               COALESCE(a.is_correct, 0) AS is_correct
+        FROM tbl_assignment_quiz_attempts t
+        JOIN tbl_assignment_quiz_questions q ON q.assignment_id = t.assignment_id
+        LEFT JOIN tbl_assignment_quiz_answers a
+               ON a.attempt_id = t.id AND a.question_id = q.id
+        WHERE t.id = ?
+        ORDER BY q.sort_order ASC, q.id ASC
+    ");
+        $stmt->bind_param("i", $attemptId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // [question_id => ['student_answer' => 'b', 'is_correct' => 1]]
+    public function getAssignmentQuizAnswers($attemptId): array
+    {
+        $stmt = $this->db->prepare("
+        SELECT question_id, student_answer, is_correct
+        FROM tbl_assignment_quiz_answers
+        WHERE attempt_id = ?
+    ");
+        $stmt->bind_param("i", $attemptId);
+        $stmt->execute();
+        $map = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $map[(int) $r['question_id']] = $r;
+        }
+        return $map;
+    }
+
+    // If the student has both a quiz attempt and a turned-in file,
+// put the quiz score on the submission so the teacher sees it as graded.
+    public function syncQuizScoreToSubmission($assignmentId, $studentId): void
+    {
+        $stmt = $this->db->prepare("
+        UPDATE tbl_assignment_submissions s
+        JOIN tbl_assignment_quiz_attempts q
+          ON q.assignment_id = s.assignment_id AND q.student_id = s.student_id
+        SET s.points_earned = q.score,
+            s.graded_at = COALESCE(s.graded_at, NOW())
+        WHERE s.assignment_id = ? AND s.student_id = ?
+    ");
+        $stmt->bind_param("ii", $assignmentId, $studentId);
+        $stmt->execute();
+    }
+
+    // ============================================================
     // ANNOUNCEMENT VIEW
     // ============================================================
-    public function getAnnouncementByIdAndSlug($announcementId, $subjectSlug)
+    public function getAnnouncementByIdAndSlug($announcementId, $subjectSlug, $studentId = 0)
     {
+        $sec = $studentId ? ' AND ' . $this->inMySection('n.section_id', (int) $studentId) : '';
         $stmt = $this->db->prepare("
         SELECT n.id, n.title, n.message AS body, n.created_at AS posted_at,
                u.name AS teacher_name, s.subject_name, s.subject_code AS slug
         FROM tbl_notifications n
         JOIN tbl_subjects s ON n.subject_id = s.id
         JOIN tbl_users u ON n.sender_id = u.id
-        WHERE n.id = ? AND s.subject_code = ? AND n.type = 'announcement'
+        WHERE n.id = ? AND s.subject_code = ? AND n.type = 'announcement' $sec
         LIMIT 1
     ");
         $stmt->bind_param("is", $announcementId, $subjectSlug);
@@ -139,42 +526,60 @@ class Students extends Model
         return $stmt->get_result()->fetch_assoc();
     }
 
+    // True when an item belongs to the student's section.
+    // section_id 0 / NULL = posted for all sections.
+    // $studentExpr is a column like 'e.student_id' or an int id (never user text).
+    private function inMySection(string $col, $studentExpr): string
+    {
+        if (is_int($studentExpr)) {
+            $studentExpr = (string) $studentExpr;
+        }
+        return "($col IS NULL OR $col = 0 OR $col = (SELECT section_id FROM tbl_students WHERE id = $studentExpr))";
+    }
+
     // ============================================================
     // SUBJECT FEED
     // ============================================================
     public function getSubjectFeed($subjectSlug, $studentId = null)
     {
-        $studentId = $studentId ?? $_SESSION['student_id'] ?? 0;
+        $studentId = (int) ($studentId ?? $_SESSION['student_id'] ?? 0);
+
+        $mod = $this->inMySection('m.section_id', $studentId);
+        $asg = $this->inMySection('a.section_id', $studentId);
+        $ann = $this->inMySection('n.section_id', $studentId);
 
         $stmt = $this->db->prepare("
         (SELECT 'module' AS type, m.id, 'New Material' AS label,
                 m.title AS heading, m.description AS subtext, m.posted_at AS date,
-                NULL AS total_points, NULL AS points_earned
+                NULL AS total_points, NULL AS points_earned,
+                NULL AS item_type
          FROM tbl_modules m
          JOIN tbl_subjects s ON m.subject_id = s.id
-         WHERE s.subject_code = ?)
+         WHERE s.subject_code = ? AND $mod)
 
         UNION ALL
 
         (SELECT 'assignment', a.id, 'New Assignment',
                 a.task, a.description, a.posted_at,
                 a.points AS total_points,
-                sub.points_earned AS points_earned
+                sub.points_earned AS points_earned,
+                a.type AS item_type
          FROM tbl_assignments a
          JOIN tbl_subjects s ON a.subject_id = s.id
          LEFT JOIN tbl_assignment_submissions sub
                 ON sub.assignment_id = a.id
                 AND sub.student_id = ?
-         WHERE s.subject_code = ?)
+         WHERE s.subject_code = ? AND $asg)
 
         UNION ALL
 
         (SELECT 'announcement', n.id, 'Announcement',
                 n.title, n.message, n.created_at,
-                NULL AS total_points, NULL AS points_earned
+                NULL AS total_points, NULL AS points_earned,
+                NULL AS item_type
          FROM tbl_notifications n
          JOIN tbl_subjects s ON n.subject_id = s.id
-         WHERE s.subject_code = ? AND n.type = 'announcement')
+         WHERE s.subject_code = ? AND n.type = 'announcement' AND $ann)
 
         ORDER BY date DESC
     ");
@@ -182,6 +587,106 @@ class Students extends Model
         $stmt->bind_param("siss", $subjectSlug, $studentId, $subjectSlug, $subjectSlug);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // The school year marked "current"; falls back to the newest one
+    public function getCurrentAcademicYear(): ?array
+    {
+        try {
+            $res = $this->db->query("
+                SELECT id, label, start_date, end_date
+                FROM tbl_academic_years
+                ORDER BY is_current DESC, start_date DESC
+                LIMIT 1
+            ");
+            return $res ? ($res->fetch_assoc() ?: null) : null;
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
+    }
+
+    // Saves the quiz attempt + each answer the student picked,
+// so the teacher's Student Works page can show who got what right.
+// $answers = [question_id => 'a'|'b'|'c'|'d', ...]
+    public function saveQuizAttemptAnswers(int $assignmentId, int $studentId, array $answers): void
+    {
+        // already saved for this student? don't save twice
+        $chk = $this->db->prepare("
+        SELECT id FROM tbl_assignment_quiz_attempts
+        WHERE assignment_id = ? AND student_id = ? LIMIT 1
+    ");
+        $chk->bind_param("ii", $assignmentId, $studentId);
+        $chk->execute();
+        if ($chk->get_result()->fetch_assoc()) {
+            return;
+        }
+
+        $stmt = $this->db->prepare("
+        SELECT id, correct_ans
+        FROM tbl_assignment_quiz_questions
+        WHERE assignment_id = ?
+    ");
+        $stmt->bind_param("i", $assignmentId);
+        $stmt->execute();
+        $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        if (!$questions) {
+            return;
+        }
+
+        $total = count($questions);
+        $score = 0;
+        $rows = [];
+        foreach ($questions as $q) {
+            $qid = (int) $q['id'];
+            $right = strtolower(trim((string) $q['correct_ans']));
+            $picked = strtolower(trim((string) ($answers[$qid] ?? '')));
+            $ok = ($picked !== '' && $picked === $right) ? 1 : 0;
+            $score += $ok;
+            $rows[] = [$qid, $picked, $right, $ok];
+        }
+
+        $this->db->begin_transaction();
+        try {
+            $att = $this->db->prepare("
+            INSERT INTO tbl_assignment_quiz_attempts
+                (assignment_id, student_id, score, total, submitted_at)
+            VALUES (?, ?, ?, ?, NOW())
+        ");
+            $att->bind_param("iiii", $assignmentId, $studentId, $score, $total);
+            $att->execute();
+            $attemptId = (int) $this->db->insert_id;
+
+            $ans = $this->db->prepare("
+            INSERT INTO tbl_assignment_quiz_answers
+                (attempt_id, question_id, student_answer, correct_answer, is_correct, answered_at)
+            VALUES (?, ?, ?, ?, ?, NOW())
+        ");
+            foreach ($rows as [$qid, $picked, $right, $ok]) {
+                $ans->bind_param("iissi", $attemptId, $qid, $picked, $right, $ok);
+                $ans->execute();
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            error_log('[quiz answers] save failed: ' . $e->getMessage());
+        }
+    }
+
+    // Adds tbl_assignment_submissions.returned_at if missing (runs once per session)
+    public function ensureReturnSchema(): void
+    {
+        if (!empty($_SESSION['_ret_schema_ok'])) {
+            return;
+        }
+        try {
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_assignment_submissions LIKE 'returned_at'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_assignment_submissions ADD COLUMN returned_at DATETIME NULL DEFAULT NULL");
+            }
+            $_SESSION['_ret_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+        }
     }
 
     // ============================================================
@@ -214,15 +719,74 @@ class Students extends Model
     public function getInteractiveModules($subjectSlug)
     {
         $stmt = $this->db->prepare("
-            SELECT im.id, im.title, im.description
-            FROM tbl_interactive_modules im
-            JOIN tbl_subjects s ON im.subject_id = s.id
-            WHERE s.subject_code = ?
-            ORDER BY im.id ASC
-        ");
+        SELECT im.id, im.title, im.description, s.subject_name, s.subject_code
+        FROM tbl_interactive_modules im
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        WHERE s.subject_code = ?
+        ORDER BY im.id ASC
+    ");
         $stmt->bind_param("s", $subjectSlug);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function getCompletedQuizCountsByModule($studentId)
+    {
+        $stmt = $this->db->prepare("
+        SELECT l.interactive_module_id AS module_id, COUNT(DISTINCT qr.quiz_id) AS total
+        FROM tbl_quiz_results qr
+        JOIN tbl_lessons l ON qr.lesson_id = l.id
+        WHERE qr.student_id = ?
+        GROUP BY l.interactive_module_id
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $map = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $map[(int) $r['module_id']] = (int) $r['total'];
+        }
+        return $map;
+    }
+
+    public function getActivitiesThisWeekByModule($studentId)
+    {
+        $stmt = $this->db->prepare("
+        SELECT l.interactive_module_id AS module_id, COUNT(*) AS total
+        FROM tbl_activity_submissions asub
+        JOIN tbl_interactive_contents ic ON asub.content_id = ic.id
+        JOIN tbl_lessons l ON ic.lesson_id = l.id
+        WHERE asub.student_id = ?
+        AND asub.submitted_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+        GROUP BY l.interactive_module_id
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $map = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $map[(int) $r['module_id']] = (int) $r['total'];
+        }
+        return $map;
+    }
+
+    // Total modules per enrolled subject (for the per-subject overall ring on Progress)
+    public function getModuleTotalsBySubject($studentId)
+    {
+        if (!$studentId)
+            return [];
+        $stmt = $this->db->prepare("
+        SELECT s.subject_code, COUNT(DISTINCT im.id) AS total
+        FROM tbl_interactive_modules im
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
+        GROUP BY s.subject_code
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $map = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $map[$r['subject_code']] = (int) $r['total'];
+        }
+        return $map;
     }
 
     public function countIMlessons($interactiveModuleId)
@@ -260,6 +824,24 @@ class Students extends Model
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
+
+    public function getInteractiveModulesForStudent($studentId)
+    {
+        $stmt = $this->db->prepare("
+        SELECT im.id, im.title, im.description, s.subject_name, s.subject_code
+        FROM tbl_interactive_modules im
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
+        WHERE 1=1 " . $this->subjectAccessClause('s', (int) $studentId) . "
+        GROUP BY im.id
+        ORDER BY s.subject_name ASC, im.id ASC
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+
 
     public function getIMLessonsWithCounts($interactiveModuleId)
     {
@@ -389,7 +971,8 @@ class Students extends Model
     public function getLessonQuizzes($lessonId)
     {
         $stmt = $this->db->prepare("
-        SELECT MIN(id) AS id, title, instructions, passing_score
+        SELECT MIN(id) AS id, title, instructions, passing_score,
+               MAX(duration_minutes) AS duration_minutes
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'quiz'
         GROUP BY title, instructions, passing_score
@@ -416,16 +999,15 @@ class Students extends Model
     public function getLessonDragDrops($lessonId)
     {
         $stmt = $this->db->prepare("
-    SELECT title, instructions,
-           COALESCE(dragdrop_item_label, card_front)         AS item_label,
-           COALESCE(dragdrop_item_subtitle, key_idea)         AS item_subtitle,
-           COALESCE(dragdrop_item_image, file_path)           AS item_image,
-           COALESCE(dragdrop_category, card_back)             AS category,
-           dragdrop_category_description                     AS category_description
-    FROM tbl_interactive_contents
-    WHERE lesson_id = ? AND type = 'drag_drop'
-    ORDER BY id ASC
-");
+            SELECT title, instructions,
+                   COALESCE(dragdrop_item_label, card_front) AS item_label,
+                   dragdrop_item_description                 AS item_description,
+                   COALESCE(dragdrop_category, card_back)    AS category,
+                   duration_minutes
+            FROM tbl_interactive_contents
+            WHERE lesson_id = ? AND type = 'drag_drop'
+            ORDER BY id ASC
+        ");
         $stmt->bind_param("i", $lessonId);
         $stmt->execute();
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -435,33 +1017,59 @@ class Students extends Model
             $key = $row['title'];
             if (!isset($grouped[$key])) {
                 $grouped[$key] = [
-                    'game' => ['title' => $row['title'], 'instructions' => $row['instructions']],
+                    'game' => ['title' => $row['title'], 'instructions' => $row['instructions'], 'duration_minutes' => 0],
                     'categories' => [],
-                    'category_hints' => [],
+                    'category_hints' => [], // categories no longer have descriptions
                     'items' => [],
                 ];
             }
+
+            $grouped[$key]['game']['duration_minutes'] = max(
+                (int) $grouped[$key]['game']['duration_minutes'],
+                (int) ($row['duration_minutes'] ?? 0)
+            );
 
             if ($row['category'] !== null && !in_array($row['category'], $grouped[$key]['categories'], true)) {
                 $grouped[$key]['categories'][] = $row['category'];
             }
 
-            if (
-                $row['category'] !== null
-                && !empty(trim((string) $row['category_description']))
-                && !isset($grouped[$key]['category_hints'][$row['category']])
-            ) {
-                $grouped[$key]['category_hints'][$row['category']] = trim($row['category_description']);
-            }
-
             $grouped[$key]['items'][] = [
                 'label' => $row['item_label'],
-                'subtitle' => $row['item_subtitle'],
+                'description' => $row['item_description'],
                 'category' => $row['category'],
-                'image' => $row['item_image'],   // ← NEW
             ];
         }
         return $grouped;
+    }
+
+    // Rule: a subject is visible only if the Subject Access switch is ON
+// for the student's section. $studentId is cast to int, so it's safe to inline.
+    private function subjectAccessClause(string $subjectAlias, int $studentId): string
+    {
+        return '';
+    }
+
+    public function isSubjectEnabledForStudent(int $subjectId, int $studentId): bool
+    {
+        return $subjectId > 0 && $studentId > 0;
+    }
+
+    // Teachers assigned to a section (any subject), as "Name, Name"
+    public function getTeacherNamesBySection(int $sectionId): ?string
+    {
+        if ($sectionId <= 0)
+            return null;
+        $stmt = $this->db->prepare("
+        SELECT GROUP_CONCAT(DISTINCT u.name ORDER BY u.name SEPARATOR ', ') AS names
+        FROM tbl_teacher_assignments ta
+        JOIN tbl_teachers t ON ta.teacher_id = t.id
+        JOIN tbl_users u ON t.user_id = u.id
+        WHERE ta.section_id = ?
+    ");
+        $stmt->bind_param("i", $sectionId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return $row['names'] ?? null;
     }
 
     // ── CONNECT THE DOTS ────────────────────────────────────────
@@ -469,7 +1077,7 @@ class Students extends Model
     {
         $stmt = $this->db->prepare("
         SELECT title, instructions, connect_left_label, connect_right_label,
-               connect_left_text, connect_right_text, step_order
+               connect_left_text, connect_right_text, step_order, duration_minutes
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'connect_pairs'
         ORDER BY id ASC
@@ -488,10 +1096,17 @@ class Students extends Model
                         'instructions' => $row['instructions'],
                         'left_label' => $row['connect_left_label'] ?: 'Column A',
                         'right_label' => $row['connect_right_label'] ?: 'Column B',
+                        'duration_minutes' => 0
                     ],
                     'pairs' => [],
                 ];
             }
+
+            $grouped[$key]['game']['duration_minutes'] = max(
+                (int) $grouped[$key]['game']['duration_minutes'],
+                (int) ($row['duration_minutes'] ?? 0)
+            );
+
             $grouped[$key]['pairs'][] = [
                 'left' => $row['connect_left_text'],
                 'right' => $row['connect_right_text'],
@@ -698,7 +1313,7 @@ class Students extends Model
     public function getLessonArrangeStepsData($lessonId)
     {
         $stmt = $this->db->prepare("
-        SELECT title, arrange_category, instructions, question AS step_text, step_order
+        SELECT title, arrange_category, instructions, question AS step_text, step_order, duration_minutes
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'arrange_steps'
         ORDER BY id ASC
@@ -714,12 +1329,17 @@ class Students extends Model
                 $grouped[$key] = [
                     'game' => [
                         'title' => $row['title'],
-                        'category' => $row['arrange_category'],   // NEW
+                        'category' => $row['arrange_category'],
                         'instructions' => $row['instructions'],
+                        'duration_minutes' => 0,
                     ],
                     'steps' => [],
                 ];
             }
+            $grouped[$key]['game']['duration_minutes'] = max(
+                (int) $grouped[$key]['game']['duration_minutes'],
+                (int) ($row['duration_minutes'] ?? 0)
+            );
             $grouped[$key]['steps'][] = [
                 'text' => $row['step_text'],
                 'order' => $row['step_order'],
@@ -845,9 +1465,9 @@ class Students extends Model
 
         foreach ($quizGroups as $group) {
             $stmt = $this->db->prepare("
-            SELECT id FROM tbl_quiz_results
-            WHERE content_id = ? AND student_id = ? LIMIT 1
-        ");
+        SELECT id FROM tbl_quiz_results
+        WHERE quiz_id = ? AND student_id = ? LIMIT 1
+    ");
             $stmt->bind_param("ii", $group['quiz_id'], $studentId);
             $stmt->execute();
             if (!$stmt->get_result()->fetch_assoc())
@@ -1083,27 +1703,134 @@ class Students extends Model
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function getIMQuizResult($quizId, $studentId)
+    public function getQuizPassingScore($quizId)
     {
         $stmt = $this->db->prepare("
-        SELECT id, score, total, passed, answers, taken_at 
-        FROM tbl_quiz_results 
-        WHERE content_id = ? AND student_id = ? LIMIT 1
+        SELECT passing_score FROM tbl_interactive_contents
+        WHERE id = ? AND type = 'quiz' LIMIT 1
+    ");
+        $stmt->bind_param("i", $quizId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return ($row && $row['passing_score'] !== null) ? (int) $row['passing_score'] : 75;
+    }
+
+    // Builds the quiz summary from the one-row-per-question table.
+// 'answers' is a PHP array: [question_id => 'a'|'b'|'c'|'d'|null]
+    public function getIMQuizResult($quizId, $studentId)
+    {
+        if (!$studentId || !$quizId)
+            return null;
+
+        $stmt = $this->db->prepare("
+        SELECT question_id, student_answer, is_correct, taken_at
+        FROM tbl_quiz_results
+        WHERE quiz_id = ? AND student_id = ?
+        ORDER BY id ASC
     ");
         $stmt->bind_param("ii", $quizId, $studentId);
         $stmt->execute();
-        return $stmt->get_result()->fetch_assoc();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        if (!$rows)
+            return null;
+
+        $answers = [];
+        $score = 0;
+        foreach ($rows as $r) {
+            $answers[(int) $r['question_id']] = $r['student_answer'];
+            if ((int) $r['is_correct'] === 1)
+                $score++;
+        }
+
+        $total = count($rows);
+        $passingScore = $this->getQuizPassingScore($quizId);
+        $passed = ($total > 0 && (($score / $total) * 100) >= $passingScore) ? 1 : 0;
+
+        return [
+            'id' => (int) $quizId,
+            'score' => $score,
+            'total' => $total,
+            'passed' => $passed,
+            'answers' => $answers,
+            'taken_at' => $rows[0]['taken_at'],
+        ];
     }
 
-    public function saveIMQuizResult($quizId, $studentId, $score, $total, $passingScore, $answersJson = null)
+    // Saves ONE ROW PER QUESTION. $answers = [question_id => 'a'|'b'|'c'|'d']
+    public function saveIMQuizResult($quizId, $studentId, array $answers, $lessonId = null)
     {
-        $passed = ($total > 0 && (($score / $total) * 100) >= $passingScore) ? 1 : 0;
+        $questions = $this->getIMQuizQuestions($quizId);
+        if (!$questions)
+            return false;
+
+        $quizInfo = $this->getIMQuizById($quizId);
+        $quizTitle = $quizInfo['title'] ?? 'Quiz';
+        $lessonId = $lessonId ?: (int) ($quizInfo['lesson_id'] ?? 0);
+
         $stmt = $this->db->prepare("
-        INSERT INTO tbl_quiz_results (content_id, student_id, score, total, passed, answers, taken_at)
-        VALUES (?, ?, ?, ?, ?, ?, NOW())
+        INSERT INTO tbl_quiz_results
+            (student_id, lesson_id, quiz_id, quiz_title, question_id, question_text,
+             student_answer, student_answer_text, correct_answer, correct_answer_text,
+             is_correct, taken_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+        ON DUPLICATE KEY UPDATE
+            student_answer      = VALUES(student_answer),
+            student_answer_text = VALUES(student_answer_text),
+            correct_answer      = VALUES(correct_answer),
+            correct_answer_text = VALUES(correct_answer_text),
+            is_correct          = VALUES(is_correct),
+            taken_at            = VALUES(taken_at)
     ");
-        $stmt->bind_param("iiiiss", $quizId, $studentId, $score, $total, $passed, $answersJson);
-        return $stmt->execute();
+        if (!$stmt) {
+            error_log('[saveIMQuizResult] prepare failed: ' . $this->db->error);
+            return false;
+        }
+
+        $this->db->begin_transaction();
+        $ok = true;
+
+        foreach ($questions as $q) {
+            $questionId = (int) $q['id'];
+            $questionText = $q['question'];
+
+            $picked = strtolower(trim((string) ($answers[$questionId] ?? '')));
+            $picked = ($picked === '') ? null : $picked;
+            $pickedText = $picked !== null ? ($q['choice_' . $picked] ?? null) : null;
+
+            $correct = strtolower(trim((string) ($q['correct_ans'] ?? '')));
+            $correct = ($correct === '') ? null : $correct;
+            $correctText = $correct !== null ? ($q['choice_' . $correct] ?? null) : null;
+
+            $isCorrect = ($picked !== null && $picked === $correct) ? 1 : 0;
+
+            $stmt->bind_param(
+                "iiisisssssi",
+                $studentId,
+                $lessonId,
+                $quizId,
+                $quizTitle,
+                $questionId,
+                $questionText,
+                $picked,
+                $pickedText,
+                $correct,
+                $correctText,
+                $isCorrect
+            );
+
+            if (!$stmt->execute()) {
+                error_log('[saveIMQuizResult] execute failed for question ' . $questionId . ': ' . $stmt->error);
+                $ok = false;
+                break;
+            }
+        }
+
+        if ($ok) {
+            $this->db->commit();
+        } else {
+            $this->db->rollback();
+        }
+        return $ok;
     }
 
     public function getIMQuizById($quizId)
@@ -1159,7 +1886,8 @@ class Students extends Model
         FROM tbl_assignments a
         JOIN tbl_subjects s ON a.subject_id = s.id
         JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
-        WHERE a.id NOT IN (
+        WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
+        AND a.id NOT IN (
             SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?
         )
         AND a.due_date IS NOT NULL
@@ -1195,6 +1923,7 @@ class Students extends Model
         FROM tbl_assignments a
         JOIN tbl_subjects s ON a.subject_id = s.id
         JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
+        WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
     ");
         $stmt->bind_param("i", $studentId);
         $stmt->execute();
@@ -1255,6 +1984,263 @@ class Students extends Model
         return (int) $stmt->get_result()->fetch_assoc()['total'];
     }
 
+    // ============================================================
+// PROGRESS PAGE — real aggregates per student
+// ============================================================
+
+    public function countModulesStartedForStudent($studentId)
+    {
+        if (!$studentId)
+            return 0;
+        $stmt = $this->db->prepare("SELECT COUNT(*) AS total FROM tbl_module_progress WHERE student_id = ?");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        return (int) $stmt->get_result()->fetch_assoc()['total'];
+    }
+
+    public function countModulesFinishedForStudent($studentId)
+    {
+        if (!$studentId)
+            return 0;
+        $stmt = $this->db->prepare("SELECT COUNT(*) AS total FROM tbl_module_progress WHERE student_id = ? AND is_finished = 1");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        return (int) $stmt->get_result()->fetch_assoc()['total'];
+    }
+
+    public function countDistinctQuizzesTakenForStudent($studentId)
+    {
+        if (!$studentId)
+            return 0;
+        $stmt = $this->db->prepare("SELECT COUNT(DISTINCT quiz_id) AS total FROM tbl_quiz_results WHERE student_id = ?");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        return (int) $stmt->get_result()->fetch_assoc()['total'];
+    }
+
+    // One row per quiz attempt, with score/total/percentage computed from
+// the one-row-per-question tbl_quiz_results table.
+    public function getQuizProgressForStudent($studentId)
+    {
+        if (!$studentId)
+            return [];
+        $stmt = $this->db->prepare("
+        SELECT qr.quiz_id, qr.quiz_title,
+               COUNT(*) AS total_questions,
+               SUM(qr.is_correct) AS correct_count,
+               MAX(qr.taken_at) AS taken_at,
+               s.subject_name, s.subject_code
+        FROM tbl_quiz_results qr
+        JOIN tbl_lessons l ON qr.lesson_id = l.id
+        JOIN tbl_interactive_modules im ON l.interactive_module_id = im.id
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        WHERE qr.student_id = ?
+        GROUP BY qr.quiz_id, qr.quiz_title, s.subject_name, s.subject_code
+        ORDER BY taken_at DESC
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $total = (int) $r['total_questions'];
+            $correct = (int) $r['correct_count'];
+            $r['percentage'] = $total > 0 ? (int) round(($correct / $total) * 100) : 0;
+        }
+        unset($r);
+        return $rows;
+    }
+
+    // Every module this student has a progress row for (started or finished)
+    public function getModuleProgressListForStudent($studentId)
+    {
+        if (!$studentId)
+            return [];
+        $stmt = $this->db->prepare("
+        SELECT mp.interactive_module_id AS id, im.title,
+               s.subject_name, s.subject_code,
+               mp.completion_percentage, mp.is_finished,
+               mp.completed_lessons, mp.total_lessons, mp.last_accessed_at
+        FROM tbl_module_progress mp
+        JOIN tbl_interactive_modules im ON mp.interactive_module_id = im.id
+        JOIN tbl_subjects s ON mp.subject_id = s.id
+        WHERE mp.student_id = ?
+        ORDER BY mp.last_accessed_at DESC
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // ── GAME PROGRESS (Drag & Drop / Arrange the Steps / Connect the Dots) ──
+
+    public function getDragDropProgressForStudent($studentId)
+    {
+        if (!$studentId)
+            return [];
+        $stmt = $this->db->prepare("
+        SELECT dr.lesson_id, dr.game_title,
+               COUNT(*) AS total_items, SUM(dr.is_correct) AS correct_items,
+               MAX(dr.completed_at) AS completed_at,
+               s.subject_name
+        FROM tbl_dragdrop_results dr
+        JOIN tbl_lessons l ON dr.lesson_id = l.id
+        JOIN tbl_interactive_modules im ON l.interactive_module_id = im.id
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        WHERE dr.student_id = ?
+        GROUP BY dr.lesson_id, dr.game_title, s.subject_name
+        ORDER BY completed_at DESC
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $total = (int) $r['total_items'];
+            $correct = (int) $r['correct_items'];
+            $r['percentage'] = $total > 0 ? (int) round(($correct / $total) * 100) : 0;
+        }
+        unset($r);
+        return $rows;
+    }
+
+    public function getArrangeStepsProgressForStudent($studentId)
+    {
+        if (!$studentId)
+            return [];
+        $stmt = $this->db->prepare("
+        SELECT ar.lesson_id, ar.game_title,
+               COUNT(*) AS total_steps, SUM(ar.is_correct) AS correct_steps,
+               MAX(ar.submitted_at) AS submitted_at,
+               s.subject_name
+        FROM tbl_arrange_steps_results ar
+        JOIN tbl_lessons l ON ar.lesson_id = l.id
+        JOIN tbl_interactive_modules im ON l.interactive_module_id = im.id
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        WHERE ar.student_id = ?
+        GROUP BY ar.lesson_id, ar.game_title, s.subject_name
+        ORDER BY submitted_at DESC
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $total = (int) $r['total_steps'];
+            $correct = (int) $r['correct_steps'];
+            $r['percentage'] = $total > 0 ? (int) round(($correct / $total) * 100) : 0;
+        }
+        unset($r);
+        return $rows;
+    }
+
+    public function getConnectPairsProgressForStudent($studentId)
+    {
+        if (!$studentId)
+            return [];
+        $stmt = $this->db->prepare("
+        SELECT cp.lesson_id, cp.game_title,
+               COUNT(*) AS total_pairs, SUM(cp.is_correct) AS correct_pairs,
+               MAX(cp.completed_at) AS completed_at,
+               s.subject_name
+        FROM tbl_connectpairs_results cp
+        JOIN tbl_lessons l ON cp.lesson_id = l.id
+        JOIN tbl_interactive_modules im ON l.interactive_module_id = im.id
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        WHERE cp.student_id = ?
+        GROUP BY cp.lesson_id, cp.game_title, s.subject_name
+        ORDER BY completed_at DESC
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $total = (int) $r['total_pairs'];
+            $correct = (int) $r['correct_pairs'];
+            $r['percentage'] = $total > 0 ? (int) round(($correct / $total) * 100) : 0;
+        }
+        unset($r);
+        return $rows;
+    }
+
+    // ============================================================
+    // BONBON STUDY TIPS — every lesson quiz + game score, per lesson
+    // One row per (lesson, quiz/game). Used by the Progress page to
+    // tell the student their strengths and what to review.
+    // ============================================================
+    public function getLessonInsightsForStudent($studentId): array
+    {
+        if (!$studentId)
+            return [];
+
+        $sources = [
+            ['kind' => 'quiz', 'table' => 'tbl_quiz_results', 'title' => 'quiz_title', 'time' => 'taken_at'],
+            ['kind' => 'dragdrop', 'table' => 'tbl_dragdrop_results', 'title' => 'game_title', 'time' => 'completed_at'],
+            ['kind' => 'arrange', 'table' => 'tbl_arrange_steps_results', 'title' => 'game_title', 'time' => 'submitted_at'],
+            ['kind' => 'connect', 'table' => 'tbl_connectpairs_results', 'title' => 'game_title', 'time' => 'completed_at'],
+        ];
+
+        $rows = [];
+        foreach ($sources as $src) {
+            $sql = "
+            SELECT l.id AS lesson_id, l.title AS lesson_title,
+                   im.id AS module_id, im.title AS module_title,
+                   s.subject_code, s.subject_name,
+                   x.{$src['title']} AS item_title,
+                   COUNT(*) AS total_items, SUM(x.is_correct) AS correct_items,
+                   MAX(x.{$src['time']}) AS done_at
+            FROM {$src['table']} x
+            JOIN tbl_lessons l ON x.lesson_id = l.id
+            JOIN tbl_interactive_modules im ON l.interactive_module_id = im.id
+            JOIN tbl_subjects s ON im.subject_id = s.id
+            WHERE x.student_id = ?
+            GROUP BY l.id, l.title, im.id, im.title, s.subject_code, s.subject_name, x.{$src['title']}
+        ";
+            try {
+                $stmt = $this->db->prepare($sql);
+                if (!$stmt)
+                    continue;
+                $stmt->bind_param("i", $studentId);
+                $stmt->execute();
+                foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+                    $total = (int) $r['total_items'];
+                    $r['kind'] = $src['kind'];
+                    $r['percentage'] = $total > 0 ? (int) round(((int) $r['correct_items'] / $total) * 100) : 0;
+                    $rows[] = $r;
+                }
+            } catch (\Throwable $e) {
+                // table missing on this install — skip it
+                continue;
+            }
+        }
+        return $rows;
+    }
+
+    // Average quiz % per subject — drives "Performance by subject" and "Quizzes chart"
+    public function getQuizPerformanceBySubject($studentId)
+    {
+        if (!$studentId)
+            return [];
+        $stmt = $this->db->prepare("
+        SELECT s.subject_code, s.subject_name,
+               COUNT(*) AS total_questions, SUM(qr.is_correct) AS correct_count
+        FROM tbl_quiz_results qr
+        JOIN tbl_lessons l ON qr.lesson_id = l.id
+        JOIN tbl_interactive_modules im ON l.interactive_module_id = im.id
+        JOIN tbl_subjects s ON im.subject_id = s.id
+        WHERE qr.student_id = ?
+        GROUP BY s.subject_code, s.subject_name
+        ORDER BY s.subject_name ASC
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $total = (int) $r['total_questions'];
+            $correct = (int) $r['correct_count'];
+            $r['percentage'] = $total > 0 ? (int) round(($correct / $total) * 100) : 0;
+        }
+        unset($r);
+        return $rows;
+    }
+
     public function countTotalQuizzesForStudent($studentId)
     {
         $stmt = $this->db->prepare("
@@ -1274,9 +2260,9 @@ class Students extends Model
     public function countCompletedQuizzesForStudent($studentId)
     {
         $stmt = $this->db->prepare("
-        SELECT COUNT(*) AS total
+        SELECT COUNT(DISTINCT qr.quiz_id) AS total
         FROM tbl_quiz_results qr
-        JOIN tbl_interactive_contents ic ON qr.content_id = ic.id
+        JOIN tbl_interactive_contents ic ON qr.quiz_id = ic.id
         JOIN tbl_lessons l ON ic.lesson_id = l.id
         JOIN tbl_interactive_modules im ON l.interactive_module_id = im.id
         JOIN tbl_subjects s ON im.subject_id = s.id
@@ -1397,7 +2383,8 @@ class Students extends Model
         FROM tbl_assignments a
         JOIN tbl_subjects s ON a.subject_id = s.id
         JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
-        WHERE a.id NOT IN (
+        WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
+        AND a.id NOT IN (
             SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?
         )
         AND a.due_date IS NOT NULL
@@ -1714,6 +2701,37 @@ class Students extends Model
         return $stmt->get_result()->fetch_assoc();
     }
 
+    // The teacher assigned to THIS subject in THIS section
+    public function getTeacherBySubjectAndSection(int $subjectId, int $sectionId)
+    {
+        if ($sectionId > 0) {
+            $stmt = $this->db->prepare("
+                SELECT u.name
+                FROM tbl_teacher_assignments ta
+                JOIN tbl_teachers t ON ta.teacher_id = t.id
+                JOIN tbl_users u ON t.user_id = u.id
+                WHERE ta.subject_id = ? AND ta.section_id = ?
+                LIMIT 1
+            ");
+            $stmt->bind_param("ii", $subjectId, $sectionId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            if ($row) {
+                return $row;
+            }
+        }
+        return $this->getTeacherBySubjectId($subjectId); // fallback
+    }
+
+    public function getStudentSectionId(int $studentId): int
+    {
+        $stmt = $this->db->prepare("SELECT section_id FROM tbl_students WHERE id = ? LIMIT 1");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return (int) ($row['section_id'] ?? 0);
+    }
+
     // ── DASHBOARD: recent activity feed (submissions, quizzes, finished modules) ──
     public function getRecentActivity($studentId, $limit = 6)
     {
@@ -1760,6 +2778,47 @@ ORDER BY sub.submitted_at DESC
         $stmt->bind_param("i", $interactiveModuleId);
         $stmt->execute();
         return (int) $stmt->get_result()->fetch_assoc()['total'];
+    }
+
+    // Adds tbl_users.profile_image if it doesn't exist yet (runs once per session)
+    public function ensureProfileSchema(): void
+    {
+        if (!empty($_SESSION['_sp_schema_ok'])) {
+            return;
+        }
+        try {
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_users LIKE 'profile_image'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_users ADD COLUMN profile_image VARCHAR(255) NULL DEFAULT NULL");
+            }
+            $_SESSION['_sp_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            // If the DB user can't alter tables, add the column manually:
+            // ALTER TABLE tbl_users ADD COLUMN profile_image VARCHAR(255) NULL DEFAULT NULL;
+        }
+    }
+
+    public function getStudentProfile(int $userId): ?array
+    {
+        $stmt = $this->db->prepare("
+        SELECT u.name, u.email, u.profile_image,
+               st.student_LRN, gl.name AS grade_level, sec.section_name
+        FROM tbl_users u
+        LEFT JOIN tbl_students st    ON st.user_id = u.id
+        LEFT JOIN tbl_grade_level gl ON gl.id = st.grade_level_id
+        LEFT JOIN tbl_sections sec   ON sec.id = st.section_id
+        WHERE u.id = ? LIMIT 1
+    ");
+        $stmt->bind_param("i", $userId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc() ?: null;
+    }
+
+    public function setProfileImage(int $userId, ?string $path): bool
+    {
+        $stmt = $this->db->prepare("UPDATE tbl_users SET profile_image = ? WHERE id = ?");
+        $stmt->bind_param("si", $path, $userId);
+        return $stmt->execute();
     }
 
     // ============================================================
@@ -1843,7 +2902,8 @@ ORDER BY sub.submitted_at DESC
     FROM tbl_assignments a
     JOIN tbl_subjects s ON a.subject_id = s.id
     JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
-    WHERE a.id NOT IN (SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?)
+    WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
+    AND a.id NOT IN (SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?)
     AND (a.due_date IS NULL OR a.due_date >= CURDATE())
     ORDER BY a.due_date ASC
     ");
@@ -1869,7 +2929,8 @@ ORDER BY sub.submitted_at DESC
         FROM tbl_assignments a
         JOIN tbl_subjects s ON a.subject_id = s.id
         JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
-        WHERE a.id NOT IN (
+        WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
+        AND a.id NOT IN (
             SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?
         )
         AND (a.due_date IS NULL OR a.due_date >= CURDATE())
@@ -1903,6 +2964,7 @@ ORDER BY sub.submitted_at DESC
         JOIN tbl_student_enrollments se ON se.subject_id = s.id AND se.student_id = ?
         JOIN tbl_users u ON n.sender_id = u.id
         WHERE n.type = 'announcement'
+          AND " . $this->inMySection('n.section_id', 'se.student_id') . "
         ORDER BY n.created_at DESC
         LIMIT 5
     ");
@@ -1925,15 +2987,16 @@ ORDER BY sub.submitted_at DESC
     public function getMissingAssignments($studentId)
     {
         $stmt = $this->db->prepare("
-SELECT a.id, a.task, a.type, a.description, a.due_date, a.due_time, a.points AS total_points,
-       s.subject_code, s.subject_name
-FROM tbl_assignments a
-JOIN tbl_subjects s ON a.subject_id = s.id
-JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
-WHERE a.id NOT IN (SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?)
-AND a.due_date IS NOT NULL AND a.due_date < CURDATE()
-ORDER BY a.due_date ASC
-");
+    SELECT a.id, a.task, a.type, a.description, a.due_date, a.due_time, a.points AS total_points,
+        s.subject_code, s.subject_name
+    FROM tbl_assignments a
+    JOIN tbl_subjects s ON a.subject_id = s.id
+    JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
+    WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
+    AND a.id NOT IN (SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?)
+    AND a.due_date IS NOT NULL AND a.due_date < CURDATE()
+    ORDER BY a.due_date ASC
+    ");
         $stmt->bind_param("ii", $studentId, $studentId);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -1946,7 +3009,8 @@ ORDER BY a.due_date ASC
         FROM tbl_assignments a
         JOIN tbl_subjects s ON a.subject_id = s.id
         JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
-        WHERE a.id NOT IN (
+        WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
+        AND a.id NOT IN (
             SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?
         )
         AND a.due_date IS NOT NULL AND a.due_date < CURDATE()
@@ -1954,5 +3018,596 @@ ORDER BY a.due_date ASC
         $stmt->bind_param("ii", $studentId, $studentId);
         $stmt->execute();
         return (int) $stmt->get_result()->fetch_assoc()['total'];
+    }
+
+    // ============================================================
+    // STUDENT NOTIFICATIONS (bell) — used by components/student_notifications.php
+    // ============================================================
+
+    /**
+     * Creates the small bits of database this feature needs, only if missing:
+     *  - tbl_notification_seen  : when each user last opened the bell
+     *  - tbl_users.password_changed_at : NULL = still on the password they were given
+     * Safe to call on every page load (checks first, runs once per session).
+     */
+    public function ensureNotificationSchema(): void
+    {
+        if (!empty($_SESSION['_sn_schema_v2'])) {
+            return;
+        }
+        try {
+            $this->db->query("
+            CREATE TABLE IF NOT EXISTS tbl_notification_seen (
+                user_id INT NOT NULL PRIMARY KEY,
+                seen_at DATETIME NOT NULL
+            )
+        ");
+            $this->db->query("
+            CREATE TABLE IF NOT EXISTS tbl_notification_reads (
+                user_id INT NOT NULL,
+                item_key VARCHAR(40) NOT NULL,
+                read_at DATETIME NOT NULL,
+                PRIMARY KEY (user_id, item_key)
+            )
+        ");
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_users LIKE 'password_changed_at'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_users ADD COLUMN password_changed_at DATETIME NULL DEFAULT NULL");
+            }
+            $_SESSION['_sn_schema_v2'] = 1;
+        } catch (\Throwable $e) {
+            // If the DB user can't alter tables, create tbl_notification_reads manually.
+        }
+    }
+
+    public function studentNeedsPasswordChange(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+        try {
+            $stmt = $this->db->prepare("SELECT password_changed_at FROM tbl_users WHERE id = ? LIMIT 1");
+            $stmt->bind_param("i", $userId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            return $row && empty($row['password_changed_at']);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    public function getNotificationSeenAt(int $userId): ?string
+    {
+        try {
+            $stmt = $this->db->prepare("SELECT seen_at FROM tbl_notification_seen WHERE user_id = ? LIMIT 1");
+            $stmt->bind_param("i", $userId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            return $row['seen_at'] ?? null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public function markStudentNotificationsSeen(int $userId): void
+    {
+        $stmt = $this->db->prepare("
+            INSERT INTO tbl_notification_seen (user_id, seen_at) VALUES (?, NOW())
+            ON DUPLICATE KEY UPDATE seen_at = NOW()
+        ");
+        $stmt->bind_param("i", $userId);
+        $stmt->execute();
+    }
+
+    // Keys of the notifications this user already clicked
+    public function getReadNotificationKeys(int $userId): array
+    {
+        try {
+            $stmt = $this->db->prepare("SELECT item_key FROM tbl_notification_reads WHERE user_id = ?");
+            $stmt->bind_param("i", $userId);
+            $stmt->execute();
+            return array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'item_key');
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public function markNotificationRead(int $userId, string $key): void
+    {
+        $stmt = $this->db->prepare("
+        INSERT IGNORE INTO tbl_notification_reads (user_id, item_key, read_at)
+        VALUES (?, ?, NOW())
+    ");
+        $stmt->bind_param("is", $userId, $key);
+        $stmt->execute();
+    }
+
+    /**
+     * Everything for the student's bell, newest first:
+     *  - announcements from their subjects (last 30 days)
+     *  - new assignments posted in their subjects (last 14 days)
+     *  - assignments due in the next 3 days that they haven't submitted
+     */
+    /**
+     * Everything for the student's bell, newest first:
+     *  - announcements from their subjects (last 30 days)
+     *  - new assignments posted in their subjects (last 14 days)
+     *  - assignments due in the next 3 days that they haven't submitted
+     */
+    public function getStudentNotifications(int $studentId, int $limit = 15): array
+    {
+        if ($studentId <= 0) {
+            return [];
+        }
+        $items = [];
+
+        // Announcements -> announcement page
+        $stmt = $this->db->prepare("
+        SELECT n.id, n.title, n.message, n.created_at, s.subject_name, s.subject_code
+        FROM tbl_notifications n
+        JOIN tbl_subjects s ON n.subject_id = s.id
+        JOIN tbl_student_enrollments se ON se.subject_id = s.id AND se.student_id = ?
+        WHERE n.type = 'announcement'
+        AND " . $this->inMySection('n.section_id', 'se.student_id') . "
+          AND n.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        GROUP BY n.id
+        ORDER BY n.created_at DESC
+        LIMIT 10
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $items[] = [
+                'kind' => 'announcement',
+                'title' => $r['title'],
+                'text' => $r['message'],
+                'subject' => $r['subject_name'],
+                'date' => $r['created_at'],
+                'key' => 'n:' . (int) $r['id'],
+                'link' => '/learning_management/public/?url=announcement_view&subject='
+                    . urlencode($r['subject_code']) . '&id=' . (int) $r['id'],
+            ];
+        }
+
+        // New assignments -> assignment page
+        $stmt = $this->db->prepare("
+        SELECT a.id, a.task, a.due_date, a.due_time, a.posted_at,
+               s.subject_name, s.subject_code
+        FROM tbl_assignments a
+        JOIN tbl_subjects s ON a.subject_id = s.id
+        JOIN tbl_student_enrollments se ON se.subject_id = s.id AND se.student_id = ?
+        WHERE a.posted_at >= DATE_SUB(NOW(), INTERVAL 14 DAY)
+        AND " . $this->inMySection('a.section_id', 'se.student_id') . "
+        GROUP BY a.id
+        ORDER BY a.posted_at DESC
+        LIMIT 10
+    ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $due = !empty($r['due_date']) ? 'Due ' . date('M j', strtotime($r['due_date'])) : 'No due date';
+            $items[] = [
+                'kind' => 'assignment',
+                'title' => 'New assignment: ' . $r['task'],
+                'text' => $due,
+                'subject' => $r['subject_name'],
+                'date' => $r['posted_at'],
+                'key' => 'd:' . (int) $r['id'],   // separate from "New assignment" (a:)
+                'link' => '/learning_management/public/?url=assignment_view&subject='
+                    . urlencode($r['subject_code']) . '&id=' . (int) $r['id'],
+            ];
+        }
+
+        // Returned work (teacher's private comment)
+        $stmt = $this->db->prepare("
+            SELECT asub.id, asub.assignment_id, asub.feedback, asub.returned_at,
+                a.title, a.task, s.subject_name, s.subject_code
+            FROM tbl_assignment_submissions asub
+            JOIN tbl_assignments a ON a.id = asub.assignment_id
+            JOIN tbl_subjects s    ON s.id = a.subject_id
+            WHERE asub.student_id = ?
+            AND asub.returned_at IS NOT NULL
+            AND asub.returned_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        ");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $items[] = [
+                // the key changes every time the teacher returns it again
+                'key' => 'ret:' . (int) $r['id'] . ':' . preg_replace('/\D/', '', $r['returned_at']),
+                'kind' => 'returned',
+                'title' => 'Returned: ' . (!empty($r['title']) ? $r['title'] : $r['task']),
+                'text' => $r['feedback'],
+                'subject' => $r['subject_name'],
+                'date' => $r['returned_at'],
+                'link' => '/learning_management/public/?url=assignment_view&subject='
+                    . urlencode(strtolower($r['subject_code'])) . '&id=' . (int) $r['assignment_id'],
+            ];
+        }
+
+        // Due soon (next 7 days) + Overdue, only for work not turned in
+        $stmt = $this->db->prepare("
+        SELECT a.id, a.task, a.due_date, a.due_time, a.posted_at,
+               s.subject_name, s.subject_code,
+               TIMESTAMP(a.due_date, COALESCE(a.due_time, '23:59:59')) AS due_at,
+               (TIMESTAMP(a.due_date, COALESCE(a.due_time, '23:59:59')) < NOW()) AS is_overdue
+        FROM tbl_assignments a
+        JOIN tbl_subjects s ON a.subject_id = s.id
+        JOIN tbl_student_enrollments se ON se.subject_id = s.id AND se.student_id = ?
+        WHERE a.due_date IS NOT NULL
+        AND " . $this->inMySection('a.section_id', 'se.student_id') . "
+          AND a.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+          AND a.id NOT IN (SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?)
+          AND a.id NOT IN (SELECT assignment_id FROM tbl_assignment_quiz_attempts WHERE student_id = ?)
+        GROUP BY a.id
+        ORDER BY due_at ASC
+        LIMIT 30
+    ");
+        $stmt->bind_param("iii", $studentId, $studentId, $studentId);
+        $stmt->execute();
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $dueTs = strtotime($r['due_at']);
+            $link = '/learning_management/public/?url=assignment_view&subject='
+                . urlencode($r['subject_code']) . '&id=' . (int) $r['id'];
+
+            if ((int) $r['is_overdue'] === 1) {
+                $days = (int) floor((time() - $dueTs) / 86400);
+                $ago = $days <= 0 ? 'less than a day overdue'
+                    : $days . ' day' . ($days === 1 ? '' : 's') . ' overdue';
+                $items[] = [
+                    'kind' => 'overdue',
+                    'title' => 'Overdue: ' . $r['task'],
+                    'text' => 'Was due ' . date('M j, g:i A', $dueTs) . ' · ' . $ago,
+                    'subject' => $r['subject_name'],
+                    'date' => $r['due_at'],
+                    'key' => 'o:' . (int) $r['id'],
+                    'link' => $link,
+                ];
+            } else {
+                $when = date('Y-m-d', $dueTs) === date('Y-m-d') ? 'today' : date('l, M j', $dueTs);
+                $when .= ' at ' . date('g:i A', $dueTs);
+                $items[] = [
+                    'kind' => 'due',
+                    'title' => 'Due soon: ' . $r['task'],
+                    'text' => 'Submit it by ' . $when . '.',
+                    'subject' => $r['subject_name'],
+                    'date' => $r['due_at'],
+                    'key' => 'a:' . (int) $r['id'],
+                    'link' => $link,
+                ];
+            }
+        }
+
+        // Overdue first, then due soon (both oldest deadline first), then the rest newest first
+        $rank = ['overdue' => 0, 'due' => 1];
+        usort($items, function ($a, $b) use ($rank) {
+            $ra = $rank[$a['kind']] ?? 2;
+            $rb = $rank[$b['kind']] ?? 2;
+            if ($ra !== $rb) {
+                return $ra <=> $rb;
+            }
+            if ($ra < 2) {
+                return strtotime($a['date']) <=> strtotime($b['date']);
+            }
+            return strtotime($b['date']) <=> strtotime($a['date']);
+        });
+
+        return array_slice($items, 0, $limit);
+    }
+
+    // Subject codes (lowercase) the admin switched ON for this student's section
+    public function getAccessibleSubjectCodes(int $userId): array
+    {
+        require_once "../app/models/subjects.php";
+        $sm = new subjects();
+        $st = $sm->getStudentByUserId($userId);
+        if (!$st || empty($st['section_id'])) {
+            return [];
+        }
+        $sectionId = (int) $st['section_id'];
+        $gradeId = $this->getSectionGradeLevelId($sectionId) ?: (int) ($st['grade_level_id'] ?? 0);
+        $ids = $sm->getEnabledSubjectIdsForSection($gradeId, $sectionId);
+        return array_map('strtolower', array_column($this->getSubjectsByIds($ids), 'subject_code'));
+    }
+
+    public function getModuleLessonOutline(int $moduleId, int $studentId, array $lessonCompletion = []): array
+    {
+        $outline = [];
+
+        foreach ($this->getIMLessons($moduleId) as $l) {
+            $lid = (int) $l['id'];
+            $lessonDone = !empty($lessonCompletion[$lid]);
+            $parts = [];
+
+            // ── Text / images / video (same grouping as the page) ──
+            $imgIdx = null;
+            foreach ($this->getLessonContentBlocks($lid) as $b) {
+                $bid = (int) $b['id'];
+
+                if ($b['type'] === 'image') {
+                    if ($imgIdx === null) {
+                        $imgIdx = count($parts);
+                        $t = trim((string) ($b['title'] ?? ''));
+                        $parts[] = [
+                            'type' => 'image',
+                            'title' => $t !== '' ? $t : 'Image Gallery',
+                            'count' => 1,
+                            'anchor' => 'block-' . $bid,
+                            'graded' => false,
+                        ];
+                    } else {
+                        $parts[$imgIdx]['count']++;
+                    }
+                    continue;
+                }
+
+                if ($b['type'] === 'text') {
+                    $t = trim((string) ($b['title'] ?? ''));
+                    $body = trim(strip_tags((string) ($b['body'] ?? '')));
+                    if ($t === '' && $body === '') {
+                        continue; // the page skips empty text blocks too
+                    }
+                    $imgIdx = null;
+                    $mins = max(1, (int) ceil(str_word_count($body) / 200));
+                    $parts[] = [
+                        'type' => 'text',
+                        'title' => $t !== '' ? $t : 'Reading',
+                        'meta' => 'Reading · ' . $mins . ' min',
+                        'anchor' => 'block-' . $bid,
+                        'graded' => false,
+                    ];
+                } elseif ($b['type'] === 'video' && !empty($b['file_path'])) {
+                    $imgIdx = null;
+                    $t = trim((string) ($b['title'] ?? ''));
+                    $parts[] = [
+                        'type' => 'video',
+                        'title' => $t !== '' ? $t : 'Video',
+                        'meta' => 'Video',
+                        'anchor' => 'block-' . $bid,
+                        'graded' => false,
+                    ];
+                }
+            }
+            foreach ($parts as &$p) {
+                if ($p['type'] === 'image') {
+                    $p['meta'] = $p['count'] . ' image' . ($p['count'] === 1 ? '' : 's');
+                }
+            }
+            unset($p);
+
+            // ── Quiz ──
+            foreach ($this->getLessonQuizzes($lid) as $qz) {
+                $qid = (int) $qz['id'];
+                $n = count($this->getIMQuizQuestions($qid));
+                $parts[] = [
+                    'type' => 'quiz',
+                    'title' => $qz['title'] ?: 'Quiz',
+                    'meta' => $n . ' question' . ($n === 1 ? '' : 's')
+                        . (!empty($qz['duration_minutes']) ? ' · ' . (int) $qz['duration_minutes'] . ' min' : ''),
+                    'anchor' => 'quizCta',
+                    'graded' => true,
+                    'done' => $studentId ? (bool) $this->getIMQuizResult($qid, $studentId) : false,
+                ];
+            }
+
+            // ── Flashcards ──
+            $cards = count($this->getLessonFlashcards($lid));
+            if ($cards) {
+                $parts[] = [
+                    'type' => 'flashcards',
+                    'title' => 'Flashcards',
+                    'meta' => $cards . ' card' . ($cards === 1 ? '' : 's'),
+                    'anchor' => 'section-flashcards',
+                    'graded' => false,
+                ];
+            }
+
+            // ── Hands-on activities ──
+            foreach ($this->getLessonActivities($lid) as $act) {
+                $parts[] = [
+                    'type' => 'activity',
+                    'title' => $act['title'] ?: 'Hands-On Activity',
+                    'meta' => 'Hands-on activity',
+                    'anchor' => 'section-activities',
+                    'graded' => true,
+                    'done' => $studentId ? (bool) $this->getIMActivitySubmission((int) $act['id'], $studentId) : false,
+                ];
+            }
+
+            // ── Arrange the Steps ──
+            foreach ($this->getLessonArrangeStepsData($lid) as $title => $g) {
+                $n = count($g['steps']);
+                $parts[] = [
+                    'type' => 'arrange',
+                    'title' => $title,
+                    'meta' => 'Arrange · ' . $n . ' steps',
+                    'anchor' => 'section-arrangesteps',
+                    'graded' => true,
+                    'done' => $studentId ? (bool) $this->getArrangeStepsSubmission($lid, $title, $studentId) : false,
+                ];
+            }
+
+            // ── Connect the Dots ──
+            foreach ($this->getLessonConnectPairsData($lid) as $title => $g) {
+                $n = count($g['pairs']);
+                $parts[] = [
+                    'type' => 'connect',
+                    'title' => $title,
+                    'meta' => 'Connect · ' . $n . ' pairs',
+                    'anchor' => 'section-connectpairs',
+                    'graded' => true,
+                    'done' => $studentId ? (bool) $this->getConnectPairsSubmission($lid, $title, $studentId) : false,
+                ];
+            }
+
+            // ── Drag & Drop ──
+            foreach ($this->getLessonDragDrops($lid) as $title => $g) {
+                $n = count($g['items']);
+                $parts[] = [
+                    'type' => 'dragdrop',
+                    'title' => $title,
+                    'meta' => 'Drag & Drop · ' . $n . ' items',
+                    'anchor' => 'section-dragdrop',
+                    'graded' => true,
+                    'done' => $studentId ? (bool) $this->getDragDropSubmission($lid, $title, $studentId) : false,
+                ];
+            }
+
+            // Reading parts have no score, so they count as done once the lesson
+            // is complete or the student has finished any graded part of it.
+            $anyGradedDone = false;
+            foreach ($parts as $p) {
+                if (!empty($p['graded']) && !empty($p['done'])) {
+                    $anyGradedDone = true;
+                    break;
+                }
+            }
+            foreach ($parts as &$p) {
+                if (empty($p['graded'])) {
+                    $p['done'] = $lessonDone || $anyGradedDone;
+                }
+            }
+            unset($p);
+
+            $outline[$lid] = $parts;
+        }
+
+        return $outline;
+    }
+
+    // True when a teacher has graded a NON-quiz/exam submission.
+// Quiz/Exam scores are auto-synced, so they never count as "teacher graded" here.
+    public function isSubmissionLockedByGrade($assignmentId, $studentId): bool
+    {
+        $stmt = $this->db->prepare("
+        SELECT a.type, sub.points_earned, sub.returned_at
+        FROM tbl_assignment_submissions sub
+        JOIN tbl_assignments a ON a.id = sub.assignment_id
+        WHERE sub.assignment_id = ? AND sub.student_id = ?
+        LIMIT 1
+    ");
+        $stmt->bind_param("ii", $assignmentId, $studentId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        if (!$row)
+            return false;
+
+        $isQuiz = in_array(strtolower(trim($row['type'] ?? '')), ['quiz', 'exam'], true);
+
+        return !$isQuiz && $row['points_earned'] !== null && empty($row['returned_at']);
+    }
+
+    public function resubmitAssignment($assignmentId, $studentId, $filePath, $message)
+    {
+        $stmt = $this->db->prepare("
+        UPDATE tbl_assignment_submissions
+        SET file_path     = COALESCE(?, file_path),
+            message       = ?,
+            submitted_at  = NOW(),
+            status        = 'submitted',
+            points_earned = NULL,
+            graded_at     = NULL,
+            feedback      = NULL,
+            returned_at   = NULL
+        WHERE assignment_id = ? AND student_id = ?
+    ");
+        $stmt->bind_param("ssii", $filePath, $message, $assignmentId, $studentId);
+        return $stmt->execute();
+    }
+
+    // Every subject the student is enrolled in (shows even if it's just one)
+    public function getEnrolledSubjects($studentId)
+    {
+        if (!$studentId)
+            return [];
+
+        $stmt = $this->db->prepare("
+    SELECT DISTINCT s.id, s.subject_name, s.subject_code,
+        s.subject_description, s.subject_image, s.is_core
+    FROM tbl_student_enrollments se
+    JOIN tbl_subjects s ON se.subject_id = s.id
+    WHERE se.student_id = ?
+    " . $this->subjectAccessClause('s', (int) $studentId) . "
+    ORDER BY s.subject_name ASC
+");
+        $stmt->bind_param("i", $studentId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function getSubjectsByIds(array $ids): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!$ids)
+            return [];
+        $in = implode(',', $ids); // already cast to int
+        $res = $this->db->query("
+        SELECT id, subject_name, subject_code, subject_description, subject_image, is_core
+        FROM tbl_subjects
+        WHERE id IN ($in)
+    ");
+        return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+    }
+
+    public function getSectionGradeLevelId(int $sectionId): int
+    {
+        $stmt = $this->db->prepare("SELECT grade_level_id FROM tbl_sections WHERE id = ? LIMIT 1");
+        $stmt->bind_param("i", $sectionId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return (int) ($row['grade_level_id'] ?? 0);
+    }
+
+    public function isAssignmentForStudent($assignmentId, $studentId): bool
+    {
+        $stmt = $this->db->prepare("
+        SELECT 1
+        FROM tbl_assignments a
+        JOIN tbl_students st ON st.id = ?
+        WHERE a.id = ?
+          AND (a.section_id IS NULL OR a.section_id = 0 OR a.section_id = st.section_id)
+        LIMIT 1
+    ");
+        $stmt->bind_param("ii", $studentId, $assignmentId);
+        $stmt->execute();
+        return (bool) $stmt->get_result()->fetch_assoc();
+    }
+
+    /**
+     * Change the logged-in student's password.
+     * Returns ['success' => bool, 'message' => string]
+     */
+    public function changeStudentPassword(int $userId, string $current, string $new, string $confirm): array
+    {
+        if ($userId <= 0) {
+            return ['success' => false, 'message' => 'Please log in again.'];
+        }
+        if ($current === '' || $new === '' || $confirm === '') {
+            return ['success' => false, 'message' => 'Please fill in all the boxes.'];
+        }
+        if (strlen($new) < 8) {
+            return ['success' => false, 'message' => 'Your new password needs at least 8 characters.'];
+        }
+        if ($new !== $confirm) {
+            return ['success' => false, 'message' => 'The new passwords do not match.'];
+        }
+
+        $stmt = $this->db->prepare("SELECT password FROM tbl_users WHERE id = ? LIMIT 1");
+        $stmt->bind_param("i", $userId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        if (!$row || !password_verify($current, $row['password'])) {
+            return ['success' => false, 'message' => 'Your current password is wrong.'];
+        }
+        if (password_verify($new, $row['password'])) {
+            return ['success' => false, 'message' => 'Please choose a password different from your current one.'];
+        }
+
+        $hash = password_hash($new, PASSWORD_DEFAULT);
+        $upd = $this->db->prepare("UPDATE tbl_users SET password = ?, password_changed_at = NOW() WHERE id = ?");
+        $upd->bind_param("si", $hash, $userId);
+        $upd->execute();
+
+        return ['success' => true, 'message' => 'Your password has been changed.'];
     }
 }

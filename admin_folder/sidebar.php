@@ -50,7 +50,7 @@ $current_url = isset($_GET['url']) ? $_GET['url'] : 'admin';
             </li>
 
             <div class="sidebar-category">
-                <h5>Content Monitoring</h5>
+                <h5>Access Monitoring</h5>
             </div>
 
             <li class="<?= $current_url === 'subject_access' ? 'active' : '' ?>">
@@ -84,7 +84,7 @@ $current_url = isset($_GET['url']) ? $_GET['url'] : 'admin';
                 </a>
             </li> -->
 
-            <div class="sidebar-category">
+            <!-- <div class="sidebar-category">
                 <h5>Account</h5>
             </div>
 
@@ -93,7 +93,7 @@ $current_url = isset($_GET['url']) ? $_GET['url'] : 'admin';
                     <i class="fa fa-user"></i>
                     <span>Profile</span>
                 </a>
-            </li>
+            </li> -->
 
             <form action="?url=logout" method="post">
                 <li>

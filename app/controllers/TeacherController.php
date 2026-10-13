@@ -21,6 +21,8 @@ class TeacherController
 
     public function index()
     {
+        date_default_timezone_set('Asia/Manila');
+
         if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
             header("Location: ?url=login");
             exit;
@@ -32,6 +34,8 @@ class TeacherController
 
         $teacherModel = new Teacher();
 
+        $missingList = $teacherModel->getMissingClassworks($teacher_id, 100);
+
         // Store teacher_id in session for reuse
         $_SESSION['teacher_id'] = $teacher_id;
 
@@ -39,8 +43,13 @@ class TeacherController
         $stats = $this->user->getTeacherStats($teacher_id);
         $totalStudents = $teacherModel->getEnrolledStudentsByTeacher($teacher_id);
         $submittedCount = $teacherModel->getTotalSubmittedAssignments($teacher_id);
-        $upcomingAssignments = $teacherModel->getUpcomingAssignments($teacher_id);
+        $totalSections = $teacherModel->getTotalSectionsByTeacher($teacher_id);
+        $pendingCount = $teacherModel->countPendingSubmissions($teacher_id);
+        $pendingList = $teacherModel->getPendingReviewSubmissions($teacher_id, 100);
+        $upcomingList = $teacherModel->getUpcomingAssignments($teacher_id, 7, 50);
+        $upcomingCount = count(array_unique(array_column($upcomingList, 'id')));
         $teacherAnnouncements = $teacherModel->getAnnouncementsByTeacher($teacher_id);
+        $batchInfo = $teacherModel->getTeacherBatchInfo($teacher_id);
 
         extract([
             'teacherInfo' => $teacherInfo,
@@ -48,11 +57,70 @@ class TeacherController
             'stats' => $stats,
             'totalStudents' => $totalStudents,
             'submittedCount' => $submittedCount,
-            'upcomingAssignments' => $upcomingAssignments,
             'teacherAnnouncements' => $teacherAnnouncements,
+            'totalSections' => $totalSections,
+            'pendingCount' => $pendingCount,
+            'pendingList' => $pendingList,
+            'upcomingList' => $upcomingList,
+            'upcomingCount' => $upcomingCount,
+            'batchInfo' => $batchInfo,
+            'missingList' => $missingList
         ]);
 
         require "../app/view/teacher.php";
+    }
+
+    public function return_submission()
+    {
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+
+        $submissionId = (int) ($_POST['submission_id'] ?? 0);
+        $assignmentId = (int) ($_POST['assignment_id'] ?? 0);
+        $subjectId = (int) ($_POST['subject_id'] ?? 0);
+        $gradeId = (int) ($_POST['grade_id'] ?? 0);
+        $sectionId = (int) ($_POST['section_id'] ?? 0);
+        $studentIndex = (int) ($_POST['student_index'] ?? 0);
+        $feedback = trim($_POST['feedback'] ?? '');
+        $fromRecords = (($_POST['from'] ?? '') === 'records');
+
+        $teacherId = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacherId) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacherId = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacherId;
+        }
+
+        $back = "/learning_management/public/?url=works&assignment_id={$assignmentId}"
+            . "&subject_id={$subjectId}&grade_id={$gradeId}&section_id={$sectionId}"
+            . ($fromRecords ? '&from=records' : '')
+            . "&student_index={$studentIndex}";
+
+        // Only the private comment is required. Any grade typed in the box is ignored here.
+        if ($feedback === '') {
+            $_SESSION['return_error'] = 'Please write a private comment before returning.';
+            header("Location: {$back}");
+            exit;
+        }
+
+        if ($submissionId) {
+            $teacherModel->returnWithFeedback($submissionId, (int) $teacherId, $feedback);
+            $teacherModel->refreshClassRecords($subjectId, $sectionId, (int) $teacherId);
+        }
+
+        $studentId = (int) ($_POST['student_id'] ?? 0);
+
+        $back = "/learning_management/public/?url=works&assignment_id={$assignmentId}"
+            . "&subject_id={$subjectId}&grade_id={$gradeId}&section_id={$sectionId}"
+            . ($fromRecords ? '&from=records' : '')
+            . "&student_id={$studentId}";
+
+        header("Location: {$back}");
+        exit;
     }
 
     // ============================================================
@@ -78,6 +146,12 @@ class TeacherController
             $_SESSION['teacher_id'] = $teacher_id;
         }
 
+        // Admin > Subject Access: a class that is switched OFF can't be opened
+        if (!$teacherModel->isClassVisibleToTeacher((int) $teacher_id, $subject_id, $section_id)) {
+            header("Location: /learning_management/public/?url=classes_teacher");
+            exit;
+        }
+
         $classInfo = $teacherModel->getClassInfo($subject_id, $grade_level_id, $section_id);
 
         $cfModules = $teacherModel->getModules($subject_id, $teacher_id, $section_id);
@@ -86,7 +160,7 @@ class TeacherController
         }
         unset($mod);
 
-        $imModules = $teacherModel->getInteractiveModulesWithCount($subject_id, $teacher_id);
+        $imModules = $teacherModel->getInteractiveModulesWithCount($subject_id, $teacher_id, $section_id);
         foreach ($imModules as &$im) {
             $im['lessons'] = $teacherModel->getLessonsByModule($im['id']);
         }
@@ -170,6 +244,13 @@ class TeacherController
         $redirectBack = "/learning_management/public/?url=teacher_class"
             . "&id={$subjectId}&grade_id={$gradeLevelId}&section_id={$sectionId}";
 
+        // Bulk enrollment is one-time per class: stop if students are already enrolled
+        if ($teacherModel->getStudentCountBySection($subjectId, $sectionId) > 0) {
+            $_SESSION['bulk_enroll_error'] = "This class already has enrolled students. Bulk enrollment can only be done once.";
+            header("Location: {$redirectBack}#people");
+            exit;
+        }
+
         if (empty($_FILES['roster_csv']['tmp_name']) || $_FILES['roster_csv']['error'] !== UPLOAD_ERR_OK) {
             $_SESSION['bulk_enroll_error'] = "Please upload a valid CSV file.";
             header("Location: {$redirectBack}");
@@ -223,6 +304,9 @@ class TeacherController
             $lrns
         );
 
+        // add the newly enrolled students to the Records grid
+        $teacherModel->refreshClassRecords($subjectId, $sectionId, (int) $teacherId);
+
         $_SESSION['bulk_enroll_result'] = $result;
         header("Location: {$redirectBack}#people");
         exit;
@@ -240,6 +324,26 @@ class TeacherController
 
         $gradeLevelId = (int) ($_GET['grade_level_id'] ?? 0);
         $sectionId = (int) ($_GET['section_id'] ?? 0);
+
+        $teacherModel = new Teacher();
+
+        $teacherId = (int) ($_SESSION['teacher_id'] ?? 0);
+        if (!$teacherId) {
+            $r = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacherId = (int) ($r['teacher_id'] ?? 0);
+        }
+
+        $allowed = false;
+        foreach ($teacherModel->getTeacherClasses($teacherId) as $c) {
+            if ((int) $c['grade_level_id'] === $gradeLevelId && (int) $c['section_id'] === $sectionId) {
+                $allowed = true;
+                break;
+            }
+        }
+        if (!$allowed) {
+            http_response_code(403);
+            exit('You are not assigned to this section.');
+        }
 
         $teacherModel = new Teacher();
         $students = $teacherModel->getMasterlistStudentsBySection($gradeLevelId, $sectionId);
@@ -264,6 +368,30 @@ class TeacherController
 
         fclose($out);
         exit;
+    }
+
+    private function classCtx(): array
+    {
+        $s = (int) ($_POST['subject_id'] ?? 0);
+        $g = (int) ($_POST['grade_level_id'] ?? 0);
+        $c = (int) ($_POST['section_id'] ?? 0);
+
+        // POST arrived empty → read the class from the page the teacher came from
+        if (!$s || !$c) {
+            parse_str((string) (parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_QUERY) ?? ''), $q);
+            $s = $s ?: (int) ($q['id'] ?? 0);
+            $g = $g ?: (int) ($q['grade_id'] ?? 0);
+            $c = $c ?: (int) ($q['section_id'] ?? 0);
+        }
+        return [$s, $g, $c];
+    }
+
+    // PHP empties $_POST/$_FILES when the upload is bigger than post_max_size
+    private function uploadLimitHit(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && empty($_POST) && empty($_FILES)
+            && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
     }
 
     public function lessons()
@@ -313,6 +441,7 @@ class TeacherController
         $subject_id = (int) ($_POST['subject_id'] ?? 0);
         $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
         $section_id = (int) ($_POST['section_id'] ?? 0);
+        [$subject_id, $grade_level_id, $section_id] = $this->classCtx();
 
         $teacher_id = $_SESSION['teacher_id'] ?? 0;
         if (!$teacher_id) {
@@ -340,16 +469,28 @@ class TeacherController
 
     public function save_assignment()
     {
+        $allow_subs = $_POST['assignment_allow_submission'] ?? [];
         if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
             header("Location: ?url=login");
             exit;
         }
         $teacherModel = new Teacher();
-        $subject_id = (int) ($_POST['subject_id'] ?? 0);
-        $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
-        $section_id = (int) ($_POST['section_id'] ?? 0);
+
+        // $subject_id = (int) ($_POST['subject_id'] ?? 0);
+        // $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
+        // $section_id = (int) ($_POST['section_id'] ?? 0);
+
+        [$subject_id, $grade_level_id, $section_id] = $this->classCtx();
 
         $teacher_id = $_SESSION['teacher_id'] ?? 0;
+
+        if ($this->uploadLimitHit()) {
+            $_SESSION['create_error'] = 'Upload too large. The server limit is '
+                . ini_get('post_max_size') . ' in total and ' . ini_get('upload_max_filesize') . ' per file.';
+            header("Location: /learning_management/public/?url=teacher_class&id={$subject_id}&grade_id={$grade_level_id}&section_id={$section_id}");
+            exit;
+        }
+
         if (!$teacher_id) {
             $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
             $teacher_id = (int) ($result['teacher_id'] ?? 0);
@@ -362,7 +503,7 @@ class TeacherController
         $instructions = $_POST['assignment_instructions'] ?? [];
         $types = $_POST['assignment_type'] ?? [];
         $due_dates = $_POST['assignment_due_date'] ?? [];
-        $due_times = $_POST['assignment_due_time'] ?? [];   // ← ADD THIS
+        $due_times = $_POST['assignment_due_time'] ?? [];
         $points_arr = $_POST['assignment_points'] ?? [];
         $files = $_FILES['assignment_file'] ?? [];
 
@@ -370,6 +511,7 @@ class TeacherController
             if (empty(trim($title)))
                 continue;
 
+            // ── File upload (optional for Quiz/Exam) ──
             $fileName = $filePath = $fileType = null;
             if (!empty($files['tmp_name'][$i]) && $files['error'][$i] === UPLOAD_ERR_OK) {
                 $originalName = basename($files['name'][$i]);
@@ -386,24 +528,74 @@ class TeacherController
             }
 
             $due_time = !empty($due_times[$i]) ? $due_times[$i] . ':00' : '23:59:00';
+            $type = trim($types[$i] ?? 'Seatwork');
 
-            $teacherModel->insertAssignment(
+            // Quiz + Exam both carry multiple-choice questions
+            $hasQuestions = in_array(strtolower($type), ['quiz', 'exam'], true);
+            $questions = [];
+            if ($hasQuestions) {
+                foreach (($_POST['assignment_quiz'][$i] ?? []) as $q) {
+                    $qText = trim($q['text'] ?? '');
+                    if ($qText === '')
+                        continue;
+                    $correct = strtolower($q['correct'] ?? 'a');
+                    $questions[] = [
+                        'text' => $qText,
+                        'choice_a' => trim($q['choice_a'] ?? ''),
+                        'choice_b' => trim($q['choice_b'] ?? ''),
+                        'choice_c' => trim($q['choice_c'] ?? ''),
+                        'choice_d' => trim($q['choice_d'] ?? ''),
+                        'correct' => in_array($correct, ['a', 'b', 'c', 'd'], true) ? $correct : 'a',
+                    ];
+                }
+            }
+
+            // 1 point per question for Quiz/Exam
+            $points = ($hasQuestions && $questions)
+                ? count($questions)
+                : (int) ($points_arr[$i] ?? 100);
+
+            $assignmentId = $teacherModel->insertAssignment(
                 $subject_id,
-                $section_id,          // ← ADD THIS (already in $_POST)
+                $section_id,
                 $teacher_id,
-                trim($types[$i] ?? 'seatwork'),
+                $type,
                 trim($title),
                 trim($descriptions[$i] ?? ''),
                 trim($tasks[$i] ?? ''),
                 trim($instructions[$i] ?? ''),
                 trim($due_dates[$i] ?? '') ?: null,
                 $due_time,
-                (int) ($points_arr[$i] ?? 100),
+                $points,
                 $fileName,
                 $filePath,
                 $fileType
             );
+
+            // Quiz/Exam: teacher's switch decides. Other types: always allowed.
+            if ($assignmentId) {
+                $allowSub = $hasQuestions ? (int) ($allow_subs[$i] ?? 1) : 1;
+                $teacherModel->setAssignmentAllowSubmission((int) $assignmentId, (int) $teacher_id, $allowSub);
+            }
+
+            if ($assignmentId && $questions) {
+                foreach ($questions as $qIdx => $q) {
+                    $teacherModel->insertAssignmentQuizQuestion(
+                        $assignmentId,
+                        $q['text'],
+                        $q['choice_a'],
+                        $q['choice_b'],
+                        $q['choice_c'],
+                        $q['choice_d'],
+                        $q['correct'],
+                        $qIdx
+                    );
+                }
+            }
         }
+
+        // keep the Records grid in sync with the new classwork
+        $teacherModel->refreshClassRecords($subject_id, $section_id, (int) $teacher_id);
 
         $_SESSION['save_success'] = true;
         header("Location: /learning_management/public/?url=teacher_class&id={$subject_id}&grade_id={$grade_level_id}&section_id={$section_id}&saved=classwork");
@@ -543,6 +735,31 @@ class TeacherController
             }
         }
 
+        // ── Quiz questions (edit) ──
+        $isQuiz = in_array(strtolower($type), ['quiz', 'exam'], true);
+        $quizQuestions = [];
+
+        if ($isQuiz) {
+            foreach (($_POST['quiz'] ?? []) as $q) {
+                $text = trim($q['text'] ?? '');
+                if ($text === '')
+                    continue;
+                $correct = strtolower($q['correct'] ?? 'a');
+                $quizQuestions[] = [
+                    'id' => (int) ($q['id'] ?? 0),
+                    'text' => $text,
+                    'choice_a' => trim($q['choice_a'] ?? ''),
+                    'choice_b' => trim($q['choice_b'] ?? ''),
+                    'choice_c' => trim($q['choice_c'] ?? ''),
+                    'choice_d' => trim($q['choice_d'] ?? ''),
+                    'correct' => in_array($correct, ['a', 'b', 'c', 'd'], true) ? $correct : 'a',
+                ];
+            }
+            if ($quizQuestions) {
+                $points = count($quizQuestions); // 1 point per question, same as Create
+            }
+        }
+
         if ($id && $title) {
             $teacherModel->updateAssignmentDetails(
                 $id,
@@ -560,10 +777,135 @@ class TeacherController
                 $fileType,
                 $removeFile
             );
+
+            $allowSub = $isQuiz ? (int) ($_POST['allow_submission'] ?? 1) : 1;
+            $teacherModel->setAssignmentAllowSubmission($id, (int) $teacher_id, $allowSub);
+
+            if ($isQuiz && $quizQuestions) {
+                $teacherModel->syncAssignmentQuizQuestions($id, $teacher_id, $quizQuestions);
+            } elseif (!$isQuiz) {
+                // Type changed away from Quiz: remove its questions
+                $teacherModel->syncAssignmentQuizQuestions($id, $teacher_id, []);
+            }
+
+            // title / type / points may have changed — refresh the Records grid
+            $teacherModel->refreshClassRecords($subject_id, $section_id, (int) $teacher_id);
         }
 
         header("Location: /learning_management/public/?url=teacher_class&id={$subject_id}&grade_id={$grade_level_id}&section_id={$section_id}&saved=classwork");
         exit;
+    }
+
+    // ── PROFILE PHOTO (AJAX) — action = upload | remove ──
+    public function update_profile_image()
+    {
+        header('Content-Type: application/json');
+
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if (!$userId || ($_SESSION['role'] ?? '') !== 'teacher') {
+            echo json_encode(['ok' => false, 'msg' => 'Please log in again.']);
+            exit;
+        }
+
+        $model = new Teacher();
+        $model->ensureProfileSchema();
+
+        $publicBase = '/learning_management/uploads/profiles/';
+        $dir = dirname(__DIR__, 2) . '/uploads/profiles/';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        // delete the old file (only if it lives in our profiles folder)
+        $deleteOld = function () use ($model, $userId, $publicBase, $dir) {
+            $p = $model->getTeacherProfile($userId);
+            $old = $p['profile_image'] ?? '';
+            if ($old && strpos($old, $publicBase) === 0) {
+                $file = $dir . basename($old);
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+        };
+
+        $action = $_POST['action'] ?? 'upload';
+
+        if ($action === 'remove') {
+            $deleteOld();
+            $model->setProfileImage($userId, null);
+            echo json_encode(['ok' => true, 'url' => null]);
+            exit;
+        }
+
+        // ── upload ──
+        $f = $_FILES['profile_image'] ?? null;
+        if (!$f || $f['error'] !== UPLOAD_ERR_OK) {
+            echo json_encode(['ok' => false, 'msg' => 'Please choose an image.']);
+            exit;
+        }
+        if ($f['size'] > 3 * 1024 * 1024) {
+            echo json_encode(['ok' => false, 'msg' => 'Image must be 3 MB or smaller.']);
+            exit;
+        }
+        $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) || !@getimagesize($f['tmp_name'])) {
+            echo json_encode(['ok' => false, 'msg' => 'Only JPG, PNG, GIF or WEBP images are allowed.']);
+            exit;
+        }
+
+        $name = 'u' . $userId . '_' . uniqid() . '.' . $ext;
+        if (!move_uploaded_file($f['tmp_name'], $dir . $name)) {
+            echo json_encode(['ok' => false, 'msg' => 'Upload failed. Please try again.']);
+            exit;
+        }
+
+        $deleteOld();
+        $url = $publicBase . $name;
+        $model->setProfileImage($userId, $url);
+
+        echo json_encode(['ok' => true, 'url' => $url]);
+        exit;
+    }
+
+    public function class_records()
+    {
+        date_default_timezone_set('Asia/Manila');
+
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $subject_id = (int) ($_GET['id'] ?? 0);
+        $grade_level_id = (int) ($_GET['grade_id'] ?? 0);
+        $section_id = (int) ($_GET['section_id'] ?? 0);
+
+        $teacherModel = new Teacher();
+
+        $teacher_id = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+
+        // optional manual rebuild: ?url=class_records&...&refresh=1
+        $teacherModel->refreshClassRecords($subject_id, $section_id, (int) $teacher_id);
+
+        $classInfo = $teacherModel->getClassInfo($subject_id, $grade_level_id, $section_id);
+        $records = $teacherModel->getClassRecords($subject_id, (int) $teacher_id, $section_id);
+
+        extract([
+            'subject_id' => $subject_id,
+            'grade_level_id' => $grade_level_id,
+            'section_id' => $section_id,
+            'classInfo' => $classInfo,
+            'students' => $records['students'],
+            'assignments' => $records['assignments'],
+            'scores' => $records['scores'],
+        ]);
+
+        require "../teacher_folder/class_records.php";
     }
 
     public function upload()
@@ -849,6 +1191,9 @@ class TeacherController
 
         $result = $teacherModel->bulkEnrollFromMasterlist($teacherId, $subjectId, $gradeLevelId, $sectionId);
 
+        // add the newly enrolled students to the Records grid
+        $teacherModel->refreshClassRecords($subjectId, $sectionId, (int) $teacherId);
+
         $_SESSION['bulk_enroll_result'] = $result;
         header("Location: /learning_management/public/?url=teacher_class&id={$subjectId}&grade_id={$gradeLevelId}&section_id={$sectionId}#people");
         exit;
@@ -911,10 +1256,16 @@ class TeacherController
             $_SESSION['teacher_id'] = $teacher_id;
         }
 
+        // Admin > Subject Access: a class that is switched OFF can't be opened
+        if (!$teacherModel->isClassVisibleToTeacher((int) $teacher_id, $subjectId, $sectionId)) {
+            header("Location: /learning_management/public/?url=modules_teacher");
+            exit;
+        }
+
         $subjectInfo = $subjectId ? $teacherModel->getSubjectWithGrade($subjectId) : null;
 
         // Only THIS teacher's own interactive modules for this subject
-        $modules = $subjectId ? $teacherModel->getInteractiveModulesWithCount($subjectId, $teacher_id) : [];
+        $modules = $subjectId ? $teacherModel->getInteractiveModulesWithCount($subjectId, $teacher_id, $sectionId) : [];
 
         // Resolve the section that was clicked on module_teacher.php, for the banner
         $sectionInfo = ($sectionId > 0)
@@ -954,6 +1305,19 @@ class TeacherController
         extract(['subject' => $subject, 'teacher_id' => $teacher_id]);
         require "../teacher_folder/create_module.php";
     }
+    /* ============================================================
+       TeacherController.php — EDIT MODULE changes
+       ------------------------------------------------------------
+       1. REPLACE your whole existing save_module() method with the
+          save_module() below (the block-saving switch moved into
+          saveLessonBlocks() so create and edit share it).
+       2. ADD the three new methods: saveLessonBlocks(),
+          get_module_for_edit(), update_module().
+       3. Register two routes wherever save_module is registered:
+            'get_module_for_edit' => TeacherController::get_module_for_edit
+            'update_module'       => TeacherController::update_module
+    ============================================================ */
+
 
     public function save_module()
     {
@@ -964,6 +1328,8 @@ class TeacherController
 
         $teacherModel = new Teacher();
         $subject_id = (int) ($_POST['subject_id'] ?? 0);
+        $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
+        $section_id = (int) ($_POST['section_id'] ?? 0);
 
         $teacher_id = $_SESSION['teacher_id'] ?? 0;
         if (!$teacher_id) {
@@ -978,9 +1344,7 @@ class TeacherController
         }
 
         $skipped = ['im_modules' => [], 'lessons' => []];
-        $baseUpload = dirname(__DIR__, 2) . '/uploads/';
-        $imageDir = $baseUpload . 'lessons/images/';
-
+        $imageDir = dirname(__DIR__, 2) . '/uploads/lessons/images/';
         if (!is_dir($imageDir)) {
             mkdir($imageDir, 0755, true);
         }
@@ -995,7 +1359,7 @@ class TeacherController
             if (empty(trim($modTitle)))
                 continue;
 
-            $existingIMCount = $teacherModel->countInteractiveModules($subject_id);
+            $existingIMCount = $teacherModel->countInteractiveModules($subject_id, $section_id);
             $imModuleNumber = $existingIMCount + $modIdx + 1;
             $numberedIMTitle = 'Module ' . $imModuleNumber . ': ' . trim($modTitle);
 
@@ -1004,7 +1368,8 @@ class TeacherController
                 $numberedIMTitle,
                 trim($moduleDescriptions[$modIdx] ?? ''),
                 $imModuleNumber,
-                $teacher_id
+                $teacher_id,
+                $section_id
             );
             $interactiveModuleId = $imResult['id'] ?? null;
             if (!$interactiveModuleId)
@@ -1023,9 +1388,6 @@ class TeacherController
                 $lessonNumber = $existingLesCount + $lesIdx + 1;
                 $numberedLesTitle = 'Lesson ' . $lessonNumber . ': ' . trim($lesTitle);
 
-                // content is left blank here — the lesson's body is now
-                // made up of ordered "text" blocks stored in
-                // tbl_interactive_contents, not a single content column.
                 $lesResult = $teacherModel->insertLesson(
                     $interactiveModuleId,
                     $numberedLesTitle,
@@ -1038,260 +1400,16 @@ class TeacherController
                 if ($lesResult['existed'])
                     $skipped['lessons'][] = $numberedLesTitle . ' (in ' . $numberedIMTitle . ')';
 
-                $lessonBlocks = $blocksData[$modIdx][$lesIdx] ?? [];
-
-                foreach ($lessonBlocks as $blockIdx => $block) {
-                    $type = $block['type'] ?? '';
-                    $sortOrder = (int) $blockIdx;
-
-                    switch ($type) {
-
-                        // ── TEXT ──
-                        case 'text':
-                            $text = trim($block['text'] ?? '');
-                            $heading = trim($block['heading'] ?? '');
-                            $keyIdea = trim($block['key_idea'] ?? '');
-                            if ($text === '' && $heading === '')
-                                break;
-                            $teacherModel->insertInteractiveContent($lessonId, 'text', [
-                                'title' => $heading !== '' ? $heading : null,
-                                'body' => $text !== '' ? $text : null,
-                                'key_idea' => $keyIdea !== '' ? $keyIdea : null,
-                                'sort_order' => $sortOrder,
-                            ]);
-                            break;
-
-                        // ── IMAGE ──
-                        case 'image':
-                            $groupTitle = trim($block['image_title'] ?? '');
-                            $imgNames = $blockImages['name'][$modIdx][$lesIdx][$blockIdx] ?? [];
-                            foreach ($imgNames as $imgIdx => $imgName) {
-                                $file = [
-                                    'name' => $blockImages['name'][$modIdx][$lesIdx][$blockIdx][$imgIdx] ?? null,
-                                    'tmp_name' => $blockImages['tmp_name'][$modIdx][$lesIdx][$blockIdx][$imgIdx] ?? null,
-                                    'error' => $blockImages['error'][$modIdx][$lesIdx][$blockIdx][$imgIdx] ?? UPLOAD_ERR_NO_FILE,
-                                    'size' => $blockImages['size'][$modIdx][$lesIdx][$blockIdx][$imgIdx] ?? 0,
-                                ];
-                                if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['name']))
-                                    continue;
-                                if (($file['size'] ?? 0) > 5 * 1024 * 1024)
-                                    continue;
-                                $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-                                if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp']))
-                                    continue;
-                                $uniqueName = uniqid('img_') . '.' . $ext;
-                                if (move_uploaded_file($file['tmp_name'], $imageDir . $uniqueName)) {
-                                    $teacherModel->insertInteractiveContent($lessonId, 'image', [
-                                        'title' => $groupTitle !== '' ? $groupTitle : null,
-                                        'file_path' => '/learning_management/uploads/lessons/images/' . $uniqueName,
-                                        'file_name' => $file['name'],
-                                        'file_type' => $ext,
-                                        'sort_order' => $sortOrder,
-                                    ]);
-                                }
-                            }
-                            break;
-
-                        // ── VIDEO ──
-                        case 'video':
-                            $vTitle = trim($block['video_title'] ?? '');
-                            $vUrl = trim($block['video_url'] ?? '');
-                            if ($vTitle === '' || $vUrl === '')
-                                break;
-                            $teacherModel->insertInteractiveContent($lessonId, 'video', [
-                                'title' => $vTitle,
-                                'file_path' => $vUrl,
-                                'file_type' => 'url',
-                                'sort_order' => $sortOrder,
-                            ]);
-                            break;
-
-                        // ── QUIZ (one block = one quiz, N questions) ──
-                        case 'quiz':
-                            $qzTitle = trim($block['quiz_title'] ?? '');
-                            if ($qzTitle === '')
-                                break;
-                            $questions = $block['questions'] ?? [];
-                            foreach ($questions as $q) {
-                                $qText = trim($q['text'] ?? '');
-                                if ($qText === '')
-                                    continue;
-                                $teacherModel->insertInteractiveContent($lessonId, 'quiz', [
-                                    'title' => $qzTitle,
-                                    'instructions' => trim($block['quiz_instructions'] ?? ''),
-                                    'passing_score' => (int) ($block['quiz_passing_score'] ?? 75),
-                                    'question' => $qText,
-                                    'question_type' => 'multiple_choice',
-                                    'choice_a' => trim($q['choice_a'] ?? '') ?: null,
-                                    'choice_b' => trim($q['choice_b'] ?? '') ?: null,
-                                    'choice_c' => trim($q['choice_c'] ?? '') ?: null,
-                                    'choice_d' => trim($q['choice_d'] ?? '') ?: null,
-                                    'correct_ans' => strtolower($q['correct'] ?? 'a'),
-                                    'sort_order' => $sortOrder,
-                                ]);
-                            }
-                            break;
-
-                        // ── ACTIVITY (one block = one activity, N questions) ──
-                        case 'activity':
-                            $actTitle = trim($block['activity_title'] ?? '');
-                            if ($actTitle === '')
-                                break;
-                            $questions = $block['questions'] ?? [];
-                            foreach ($questions as $q) {
-                                $qText = trim($q['text'] ?? '');
-                                if ($qText === '')
-                                    continue;
-                                $qType = $q['type'] ?? 'essay';
-                                $teacherModel->insertInteractiveContent($lessonId, 'activity', [
-                                    'title' => $actTitle,
-                                    'instructions' => trim($block['activity_instructions'] ?? ''),
-                                    'total_points' => (int) ($block['activity_points'] ?? 0),
-                                    'question' => $qText,
-                                    'question_type' => $qType,
-                                    'model_answer' => $qType === 'essay' ? (trim($q['essay_answer'] ?? '') ?: null) : null,
-                                    'choice_a' => $qType === 'multiple_choice' ? (trim($q['choice_a'] ?? '') ?: null) : null,
-                                    'choice_b' => $qType === 'multiple_choice' ? (trim($q['choice_b'] ?? '') ?: null) : null,
-                                    'choice_c' => $qType === 'multiple_choice' ? (trim($q['choice_c'] ?? '') ?: null) : null,
-                                    'choice_d' => $qType === 'multiple_choice' ? (trim($q['choice_d'] ?? '') ?: null) : null,
-                                    'correct_ans' => $qType === 'multiple_choice' ? (strtolower($q['correct'] ?? 'a') ?: null) : null,
-                                    'sort_order' => $sortOrder,
-                                ]);
-                            }
-                            break;
-
-                        // ── FLASHCARD (one block = N cards) ──
-                        case 'flashcard':
-                            $cards = $block['cards'] ?? [];
-                            foreach ($cards as $c) {
-                                $front = trim($c['front'] ?? '');
-                                $back = trim($c['back'] ?? '');
-                                if ($front === '' || $back === '')
-                                    continue;
-                                $teacherModel->insertInteractiveContent($lessonId, 'flashcard', [
-                                    'card_type' => $c['card_type'] ?? 'term_definition',
-                                    'card_front' => $front,
-                                    'card_back' => $back,
-                                    'sort_order' => $sortOrder,
-                                ]);
-                            }
-                            break;
-
-                        // ── DRAG & DROP (one block = one matching game) ──
-                        case 'drag_drop':
-                            $gameTitle = trim($block['dragdrop_title'] ?? '');
-                            if ($gameTitle === '')
-                                break;
-                            $gameInstructions = trim($block['dragdrop_instructions'] ?? '');
-
-                            // cat_id -> [label, description] lookup
-                            $catMap = [];
-                            foreach (($block['categories'] ?? []) as $cat) {
-                                $label = trim($cat['label'] ?? '');
-                                $catId = $cat['cat_id'] ?? '';
-                                if ($label === '' || $catId === '')
-                                    continue;
-                                $catMap[$catId] = [
-                                    'label' => $label,
-                                    'description' => trim($cat['description'] ?? ''),
-                                ];
-                            }
-
-                            foreach (($block['items'] ?? []) as $itemIdx => $item) {
-                                $itemLabel = trim($item['label'] ?? '');
-                                if ($itemLabel === '')
-                                    continue;
-                                $catId = $item['cat_id'] ?? '';
-                                $categoryInfo = $catMap[$catId] ?? null;
-                                if ($categoryInfo === null)
-                                    continue; // item pointing at a deleted/unnamed category — skip
-
-                                $categoryLabel = $categoryInfo['label'];
-                                $categoryDescription = $categoryInfo['description'];
-                                $itemSubtitle = trim($item['subtitle'] ?? '');
-
-                                // ── handle optional item image ──
-                                $itemImagePath = null;
-                                $imgErr = $dragDropItemImages['error'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? UPLOAD_ERR_NO_FILE;
-                                if ($imgErr === UPLOAD_ERR_OK) {
-                                    $imgFileName = $dragDropItemImages['name'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? '';
-                                    $imgTmpName = $dragDropItemImages['tmp_name'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? '';
-                                    $imgSize = $dragDropItemImages['size'][$modIdx][$lesIdx][$blockIdx][$itemIdx] ?? 0;
-                                    $imgExt = strtolower(pathinfo($imgFileName, PATHINFO_EXTENSION));
-
-                                    if ($imgSize <= 5 * 1024 * 1024 && in_array($imgExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {
-                                        $uniqueImgName = uniqid('ddi_') . '.' . $imgExt;
-                                        if (move_uploaded_file($imgTmpName, $imageDir . $uniqueImgName)) {
-                                            $itemImagePath = '/learning_management/uploads/lessons/images/' . $uniqueImgName;
-                                        }
-                                    }
-                                }
-
-                                $teacherModel->insertInteractiveContent($lessonId, 'drag_drop', [
-                                    'title' => $gameTitle,
-                                    'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
-                                    'dragdrop_item_label' => $itemLabel,
-                                    'dragdrop_item_subtitle' => $itemSubtitle !== '' ? $itemSubtitle : null,
-                                    'dragdrop_item_image' => $itemImagePath,
-                                    'dragdrop_category' => $categoryLabel,
-                                    'dragdrop_category_description' => $categoryDescription !== '' ? $categoryDescription : null, // NEW
-                                    'sort_order' => $sortOrder,
-                                ]);
-                            }
-                            break;
-                        // ── ARRANGE THE STEPS (one block = one sequencing game) ──
-                        case 'arrange_steps':
-                            $gameTitle = trim($block['arrange_title'] ?? '');
-                            if ($gameTitle === '')
-                                break;
-                            $gameCategory = trim($block['arrange_category'] ?? '');
-                            $gameInstructions = trim($block['arrange_instructions'] ?? '');
-
-                            foreach (($block['steps'] ?? []) as $stepIdx => $step) {
-                                $stepText = trim($step['text'] ?? '');
-                                if ($stepText === '')
-                                    continue;
-
-                                $teacherModel->insertInteractiveContent($lessonId, 'arrange_steps', [
-                                    'title' => $gameTitle,
-                                    'arrange_category' => $gameCategory !== '' ? $gameCategory : null,
-                                    'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
-                                    'question' => $stepText,
-                                    'step_order' => (int) $stepIdx,
-                                    'sort_order' => $sortOrder,
-                                ]);
-                            }
-                            break;
-
-                        // ── CONNECT THE DOTS (one block = one pair-matching game) ──
-                        case 'connect_pairs':
-                            $gameTitle = trim($block['connect_title'] ?? '');
-                            if ($gameTitle === '')
-                                break;
-                            $leftLabel = trim($block['connect_left_label'] ?? '');
-                            $rightLabel = trim($block['connect_right_label'] ?? '');
-                            $gameInstructions = trim($block['connect_instructions'] ?? '');
-
-                            foreach (($block['pairs'] ?? []) as $pairIdx => $pair) {
-                                $leftText = trim($pair['left_text'] ?? '');
-                                $rightText = trim($pair['right_text'] ?? '');
-                                if ($leftText === '' || $rightText === '')
-                                    continue;
-
-                                $teacherModel->insertInteractiveContent($lessonId, 'connect_pairs', [
-                                    'title' => $gameTitle,
-                                    'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
-                                    'connect_left_label' => $leftLabel !== '' ? $leftLabel : null,
-                                    'connect_right_label' => $rightLabel !== '' ? $rightLabel : null,
-                                    'connect_left_text' => $leftText,
-                                    'connect_right_text' => $rightText,
-                                    'step_order' => (int) $pairIdx,
-                                    'sort_order' => $sortOrder,
-                                ]);
-                            }
-                            break;
-                    }
-                }
+                $this->saveLessonBlocks(
+                    $teacherModel,
+                    (int) $lessonId,
+                    $blocksData[$modIdx][$lesIdx] ?? [],
+                    $blockImages,
+                    $dragDropItemImages,
+                    (int) $modIdx,
+                    (int) $lesIdx,
+                    $imageDir
+                );
             }
         }
 
@@ -1300,8 +1418,731 @@ class TeacherController
             $_SESSION['save_skipped'] = $skipped;
         $_SESSION['save_success'] = true;
 
-        header("Location: /learning_management/public/?url=view_modules_teacher&subject_id={$subject_id}&saved=1");
+        header("Location: /learning_management/public/?url=view_modules_teacher&subject_id={$subject_id}"
+            . ($grade_level_id ? "&grade_id={$grade_level_id}" : '')
+            . ($section_id ? "&section_id={$section_id}" : '')
+            . "&saved=1");
         exit;
+    }
+
+    // ============================================================
+    // Saves one lesson's ordered blocks into tbl_interactive_contents.
+    // Shared by save_module() (create) and update_module() (edit).
+    // In edit mode, image blocks / drag-drop items may carry an
+    // existing image path instead of a new upload — it's kept.
+    // ============================================================
+    private function saveLessonBlocks(
+        Teacher $teacherModel,
+        int $lessonId,
+        array $lessonBlocks,
+        $blockImages,
+        $dragDropItemImages,
+        int $modIdx,
+        int $lesIdx,
+        string $imageDir
+    ): void {
+        $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+        $publicImageBase = '/learning_management/uploads/lessons/images/';
+
+        // pull one file out of PHP's split $_FILES arrays by nested keys
+        $pick = function ($files, array $keys) {
+            if (!$files)
+                return null;
+            $out = [];
+            foreach (['name', 'tmp_name', 'error', 'size'] as $attr) {
+                $v = $files[$attr] ?? null;
+                foreach ($keys as $k) {
+                    if (!is_array($v) || !array_key_exists($k, $v)) {
+                        $v = null;
+                        break;
+                    }
+                    $v = $v[$k];
+                }
+                $out[$attr] = $v;
+            }
+            return $out;
+        };
+
+        // validate + move an uploaded image; returns null if none/invalid
+        $store = function (?array $file, string $prefix) use ($allowedExt, $imageDir, $publicImageBase): ?array {
+            if (!$file || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['name']))
+                return null;
+            if ((int) ($file['size'] ?? 0) > 5 * 1024 * 1024)
+                return null;
+            $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowedExt, true))
+                return null;
+            $unique = uniqid($prefix) . '.' . $ext;
+            if (!move_uploaded_file($file['tmp_name'], $imageDir . $unique))
+                return null;
+            return ['path' => $publicImageBase . $unique, 'name' => $file['name'], 'ext' => $ext];
+        };
+
+        // only accept "keep this image" paths that point into our own upload folder
+        $keepExisting = function ($path) use ($publicImageBase): ?string {
+            $path = trim((string) $path);
+            if ($path === '' || strpos($path, $publicImageBase) !== 0 || strpos($path, '..') !== false)
+                return null;
+            return $path;
+        };
+
+        $duration = function ($block): ?int {
+            $d = (int) ($block['duration_minutes'] ?? 0);
+            return $d > 0 ? min($d, 600) : null;
+        };
+
+        foreach ($lessonBlocks as $blockIdx => $block) {
+            $type = $block['type'] ?? '';
+            $sortOrder = (int) $blockIdx;
+
+            switch ($type) {
+
+                // ── TEXT ──
+                case 'text':
+                    $text = trim($block['text'] ?? '');
+                    $heading = trim($block['heading'] ?? '');
+                    $keyIdea = trim($block['key_idea'] ?? '');
+                    if ($text === '' && $heading === '')
+                        break;
+                    $teacherModel->insertInteractiveContent($lessonId, 'text', [
+                        'title' => $heading !== '' ? $heading : null,
+                        'body' => $text !== '' ? $text : null,
+                        'key_idea' => $keyIdea !== '' ? $keyIdea : null,
+                        'sort_order' => $sortOrder,
+                    ]);
+                    break;
+
+                // ── IMAGE (new uploads and/or kept existing images) ──
+                case 'image':
+                    $groupTitle = trim($block['image_title'] ?? '');
+                    $existing = is_array($block['existing_images'] ?? null) ? $block['existing_images'] : [];
+                    $uploads = $blockImages['name'][$modIdx][$lesIdx][$blockIdx] ?? [];
+                    $indices = array_unique(array_merge(
+                        array_keys(is_array($uploads) ? $uploads : []),
+                        array_keys($existing)
+                    ));
+                    sort($indices);
+
+                    foreach ($indices as $imgIdx) {
+                        $img = $store($pick($blockImages, [$modIdx, $lesIdx, $blockIdx, $imgIdx]), 'img_');
+                        if (!$img) {
+                            $kept = $keepExisting($existing[$imgIdx]['path'] ?? '');
+                            if ($kept) {
+                                $img = [
+                                    'path' => $kept,
+                                    'name' => trim($existing[$imgIdx]['name'] ?? '') ?: basename($kept),
+                                    'ext' => strtolower(pathinfo($kept, PATHINFO_EXTENSION)),
+                                ];
+                            }
+                        }
+                        if (!$img)
+                            continue;
+
+                        $teacherModel->insertInteractiveContent($lessonId, 'image', [
+                            'title' => $groupTitle !== '' ? $groupTitle : null,
+                            'file_path' => $img['path'],
+                            'file_name' => $img['name'],
+                            'file_type' => $img['ext'],
+                            'sort_order' => $sortOrder,
+                        ]);
+                    }
+                    break;
+
+                // ── VIDEO ──
+                case 'video':
+                    $vTitle = trim($block['video_title'] ?? '');
+                    $vUrl = trim($block['video_url'] ?? '');
+                    if ($vTitle === '' || $vUrl === '')
+                        break;
+                    $teacherModel->insertInteractiveContent($lessonId, 'video', [
+                        'title' => $vTitle,
+                        'file_path' => $vUrl,
+                        'file_type' => 'url',
+                        'sort_order' => $sortOrder,
+                    ]);
+                    break;
+
+                // ── QUIZ ──
+                case 'quiz':
+                    $qzTitle = trim($block['quiz_title'] ?? '');
+                    if ($qzTitle === '')
+                        break;
+                    foreach (($block['questions'] ?? []) as $q) {
+                        $qText = trim($q['text'] ?? '');
+                        if ($qText === '')
+                            continue;
+                        $teacherModel->insertInteractiveContent($lessonId, 'quiz', [
+                            'title' => $qzTitle,
+                            'instructions' => trim($block['quiz_instructions'] ?? ''),
+                            'passing_score' => (int) ($block['quiz_passing_score'] ?? 75),
+                            'question' => $qText,
+                            'question_type' => 'multiple_choice',
+                            'choice_a' => trim($q['choice_a'] ?? '') ?: null,
+                            'choice_b' => trim($q['choice_b'] ?? '') ?: null,
+                            'choice_c' => trim($q['choice_c'] ?? '') ?: null,
+                            'choice_d' => trim($q['choice_d'] ?? '') ?: null,
+                            'correct_ans' => strtolower($q['correct'] ?? 'a'),
+                            'sort_order' => $sortOrder,
+                            'duration_minutes' => $duration($block),
+                        ]);
+                    }
+                    break;
+
+                // ── ACTIVITY ──
+                case 'activity':
+                    $actTitle = trim($block['activity_title'] ?? '');
+                    if ($actTitle === '')
+                        break;
+                    foreach (($block['questions'] ?? []) as $q) {
+                        $qText = trim($q['text'] ?? '');
+                        if ($qText === '')
+                            continue;
+                        $qType = $q['type'] ?? 'essay';
+                        $isMC = $qType === 'multiple_choice';
+                        $teacherModel->insertInteractiveContent($lessonId, 'activity', [
+                            'title' => $actTitle,
+                            'instructions' => trim($block['activity_instructions'] ?? ''),
+                            'total_points' => (int) ($block['activity_points'] ?? 0),
+                            'question' => $qText,
+                            'question_type' => $qType,
+                            'model_answer' => !$isMC ? (trim($q['essay_answer'] ?? '') ?: null) : null,
+                            'choice_a' => $isMC ? (trim($q['choice_a'] ?? '') ?: null) : null,
+                            'choice_b' => $isMC ? (trim($q['choice_b'] ?? '') ?: null) : null,
+                            'choice_c' => $isMC ? (trim($q['choice_c'] ?? '') ?: null) : null,
+                            'choice_d' => $isMC ? (trim($q['choice_d'] ?? '') ?: null) : null,
+                            'correct_ans' => $isMC ? (strtolower($q['correct'] ?? 'a') ?: null) : null,
+                            'sort_order' => $sortOrder,
+                        ]);
+                    }
+                    break;
+
+                // ── FLASHCARD ──
+                case 'flashcard':
+                    foreach (($block['cards'] ?? []) as $c) {
+                        $front = trim($c['front'] ?? '');
+                        $back = trim($c['back'] ?? '');
+                        if ($front === '' || $back === '')
+                            continue;
+                        $teacherModel->insertInteractiveContent($lessonId, 'flashcard', [
+                            'card_type' => $c['card_type'] ?? 'term_definition',
+                            'card_front' => $front,
+                            'card_back' => $back,
+                            'sort_order' => $sortOrder,
+                        ]);
+                    }
+                    break;
+
+                // ── DRAG & DROP ──
+                case 'drag_drop':
+                    $gameTitle = trim($block['dragdrop_title'] ?? '');
+                    if ($gameTitle === '')
+                        break;
+                    $gameInstructions = trim($block['dragdrop_instructions'] ?? '');
+
+                    // cat_id → category name
+                    $catMap = [];
+                    foreach (($block['categories'] ?? []) as $cat) {
+                        $label = trim($cat['label'] ?? '');
+                        $catId = $cat['cat_id'] ?? '';
+                        if ($label === '' || $catId === '')
+                            continue;
+                        $catMap[$catId] = $label;
+                    }
+
+                    foreach (($block['items'] ?? []) as $item) {
+                        $itemLabel = trim($item['label'] ?? '');
+                        if ($itemLabel === '')
+                            continue;
+                        $category = $catMap[$item['cat_id'] ?? ''] ?? null;
+                        if ($category === null)
+                            continue;
+
+                        $itemDesc = trim($item['description'] ?? '');
+
+                        $teacherModel->insertInteractiveContent($lessonId, 'drag_drop', [
+                            'title' => $gameTitle,
+                            'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
+                            'dragdrop_item_label' => $itemLabel,
+                            'dragdrop_item_description' => $itemDesc !== '' ? $itemDesc : null,
+                            'dragdrop_category' => $category,
+                            'sort_order' => $sortOrder,
+                            'duration_minutes' => $duration($block),
+                        ]);
+                    }
+                    break;
+
+                // ── ARRANGE THE STEPS ──
+                case 'arrange_steps':
+                    $gameTitle = trim($block['arrange_title'] ?? '');
+                    if ($gameTitle === '')
+                        break;
+                    $gameCategory = trim($block['arrange_category'] ?? '');
+                    $gameInstructions = trim($block['arrange_instructions'] ?? '');
+
+                    foreach (($block['steps'] ?? []) as $stepIdx => $step) {
+                        $stepText = trim($step['text'] ?? '');
+                        if ($stepText === '')
+                            continue;
+                        $teacherModel->insertInteractiveContent($lessonId, 'arrange_steps', [
+                            'title' => $gameTitle,
+                            'arrange_category' => $gameCategory !== '' ? $gameCategory : null,
+                            'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
+                            'question' => $stepText,
+                            'step_order' => (int) $stepIdx,
+                            'sort_order' => $sortOrder,
+                            'duration_minutes' => $duration($block),
+                        ]);
+                    }
+                    break;
+
+                // ── CONNECT THE DOTS ──
+                case 'connect_pairs':
+                    $gameTitle = trim($block['connect_title'] ?? '');
+                    if ($gameTitle === '')
+                        break;
+                    $leftLabel = trim($block['connect_left_label'] ?? '');
+                    $rightLabel = trim($block['connect_right_label'] ?? '');
+                    $gameInstructions = trim($block['connect_instructions'] ?? '');
+
+                    foreach (($block['pairs'] ?? []) as $pairIdx => $pair) {
+                        $leftText = trim($pair['left_text'] ?? '');
+                        $rightText = trim($pair['right_text'] ?? '');
+                        if ($leftText === '' || $rightText === '')
+                            continue;
+                        $teacherModel->insertInteractiveContent($lessonId, 'connect_pairs', [
+                            'title' => $gameTitle,
+                            'instructions' => $gameInstructions !== '' ? $gameInstructions : null,
+                            'connect_left_label' => $leftLabel !== '' ? $leftLabel : null,
+                            'connect_right_label' => $rightLabel !== '' ? $rightLabel : null,
+                            'connect_left_text' => $leftText,
+                            'connect_right_text' => $rightText,
+                            'step_order' => (int) $pairIdx,
+                            'sort_order' => $sortOrder,
+                            'duration_minutes' => $duration($block),
+                        ]);
+                    }
+                    break;
+            }
+        }
+    }
+
+    public function teacher_reports()
+    {
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+
+        $teacher_id = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+
+        // ── Filters ──
+        $period = (($_GET['period'] ?? 'daily') === 'monthly') ? 'monthly' : 'daily';
+        $isDate = fn($v) => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $v);
+        $date = $isDate($_GET['date'] ?? '') ? $_GET['date'] : '';
+        $dateFrom = $isDate($_GET['date_from'] ?? '') ? $_GET['date_from'] : '';
+        $dateTo = $isDate($_GET['date_to'] ?? '') ? $_GET['date_to'] : '';
+
+        // class filter looks like "12-3" (subject_id-section_id), or empty = all my classes
+        $classKey = trim($_GET['class'] ?? '');
+        $subjectFilter = 0;
+        $sectionFilter = 0;
+        if (preg_match('/^(\d+)-(\d+)$/', $classKey, $m)) {
+            $subjectFilter = (int) $m[1];
+            $sectionFilter = (int) $m[2];
+        } else {
+            $classKey = '';
+        }
+
+        // ── Every class (subject + section) this teacher handles ──
+        $classOptions = $teacherModel->getTeacherSubjectsForReports((int) $teacher_id);
+
+        // Seed one bucket per class so each class always gets its OWN table,
+        // even when it has no students yet.
+        $classes = [];
+        foreach ($classOptions as $c) {
+            if ($subjectFilter && ((int) $c['subject_id'] !== $subjectFilter || (int) $c['section_id'] !== $sectionFilter)) {
+                continue;
+            }
+            $key = (int) $c['subject_id'] . '-' . (int) $c['section_id'];
+            $classes[$key] = [
+                'key' => $key,
+                'subject_name' => $c['subject_name'],
+                'section_name' => $c['section_name'],
+                'grade_name' => $c['grade_name'],
+                'students' => [],
+            ];
+        }
+
+        // ── Student progress rows, then split them per class ──
+        $rows = $teacherModel->getStudentProgressSummary((int) $teacher_id, $subjectFilter, $sectionFilter);
+
+        foreach ($rows as $r) {
+            // optional date filter on the student's latest activity
+            $activity = !empty($r['last_activity']) ? substr($r['last_activity'], 0, 10) : null;
+            if ($period === 'daily' && $date !== '' && $activity !== $date) {
+                continue;
+            }
+            if ($period === 'monthly') {
+                if ($dateFrom !== '' && ($activity === null || $activity < $dateFrom))
+                    continue;
+                if ($dateTo !== '' && ($activity === null || $activity > $dateTo))
+                    continue;
+            }
+
+            $key = (int) $r['subject_id'] . '-' . (int) $r['section_id'];
+            if (isset($classes[$key])) {
+                $classes[$key]['students'][] = $r;
+            }
+        }
+
+        $totalStudents = 0;
+        foreach ($classes as $c) {
+            $totalStudents += count($c['students']);
+        }
+
+        extract([
+            'period' => $period,
+            'date' => $date,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'classKey' => $classKey,
+            'classOptions' => $classOptions,
+            'classes' => $classes,
+            'totalStudents' => $totalStudents,
+        ]);
+
+        require "../teacher_folder/reports.php";
+    }
+
+    public function teacher_report_detail()
+    {
+        header('Content-Type: application/json');
+
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+            echo json_encode(['success' => false, 'message' => 'Please log in again.']);
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+
+        $teacher_id = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+
+        $studentId = (int) ($_GET['student_id'] ?? 0);
+        $subjectId = (int) ($_GET['subject_id'] ?? 0);
+        $sectionId = (int) ($_GET['section_id'] ?? 0);
+
+        if (!$studentId || !$subjectId || !$sectionId) {
+            echo json_encode(['success' => false, 'message' => 'Missing student or class.']);
+            exit;
+        }
+
+        // the teacher may only open details for a class they actually teach
+        $owns = false;
+        foreach ($teacherModel->getTeacherSubjectsForReports((int) $teacher_id) as $c) {
+            if ((int) $c['subject_id'] === $subjectId && (int) $c['section_id'] === $sectionId) {
+                $owns = true;
+                break;
+            }
+        }
+        if (!$owns) {
+            echo json_encode(['success' => false, 'message' => 'This class is not assigned to you.']);
+            exit;
+        }
+
+        try {
+            $rows = $teacherModel->getStudentProgressDetail($studentId, $subjectId, (int) $teacher_id, $sectionId);
+        } catch (\Throwable $e) {
+            error_log('[iLearn] teacher_report_detail failed: ' . $e->getMessage());
+            echo json_encode(['success' => false, 'message' => 'Could not load the details. Please try again.']);
+            exit;
+        }
+
+        echo json_encode(['success' => true, 'rows' => $rows]);
+        exit;
+    }
+
+    // ============================================================
+    // EDIT MODULE — who is editing?
+    // teacher    → their teacher_id (can only edit their own modules)
+    // superadmin → null (can edit any module)
+    // ============================================================
+    private function editOwnerId(Teacher $teacherModel): ?int
+    {
+        if (($_SESSION['role'] ?? '') === 'superadmin') {
+            return null;
+        }
+
+        $teacher_id = $_SESSION['teacher_id'] ?? 0;
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+        return (int) $teacher_id;
+    }
+
+    // ============================================================
+    // EDIT MODULE — JSON used to prefill the edit modal
+    // Route: ?url=get_module_for_edit&module_id=X
+    // ============================================================
+    public function get_module_for_edit()
+    {
+        header('Content-Type: application/json');
+
+        if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'], ['teacher', 'superadmin'], true)) {
+            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+        $ownerId = $this->editOwnerId($teacherModel);
+
+        $moduleId = (int) ($_GET['module_id'] ?? 0);
+        $module = $moduleId ? $teacherModel->getModuleForEdit($moduleId, $ownerId) : null;
+
+        if (!$module) {
+            echo json_encode(['success' => false, 'message' => 'Module not found, or it is not yours to edit.']);
+            exit;
+        }
+
+        echo json_encode(['success' => true, 'module' => $module]);
+        exit;
+    }
+
+    // ============================================================
+    // EDIT MODULE — save changes from the edit modal
+    // Route: ?url=update_module (POST)
+    // ============================================================
+    public function update_module()
+    {
+        if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'], ['teacher', 'superadmin'], true)) {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+        $ownerId = $this->editOwnerId($teacherModel);
+        $isSuperAdmin = $ownerId === null;
+
+        $moduleId = (int) ($_POST['module_id'] ?? 0);
+        $subject_id = (int) ($_POST['subject_id'] ?? 0);
+        $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
+        $section_id = (int) ($_POST['section_id'] ?? 0);
+
+        // where to go back to: super admin → create_activities, teacher → view_modules_teacher
+        $page = $isSuperAdmin ? 'create_activities' : 'view_modules_teacher';
+        $redirect = "/learning_management/public/?url={$page}&subject_id={$subject_id}"
+            . ($grade_level_id ? "&grade_id={$grade_level_id}" : '')
+            . ($section_id ? "&section_id={$section_id}" : '');
+
+        // the form's return_url wins, but only if it points back into this app
+        $returnUrl = trim($_POST['return_url'] ?? '');
+        if ($returnUrl !== '' && strpos($returnUrl, '/learning_management/public/') === 0) {
+            $redirect = preg_replace('/&(updated|saved)=1/', '', $returnUrl);
+        }
+
+        $module = $moduleId ? $teacherModel->getInteractiveModuleOwned($moduleId, $ownerId) : null;
+        if (!$module) {
+            $_SESSION['edit_error'] = 'Module not found, or it is not yours to edit.';
+            header("Location: {$redirect}");
+            exit;
+        }
+
+        $title = trim($_POST['module_title'][0] ?? '');
+        if ($title === '') {
+            $_SESSION['edit_error'] = 'Module title is required.';
+            header("Location: {$redirect}");
+            exit;
+        }
+
+        // keep the module's original number ("Module 3: ...")
+        $number = preg_match('/^Module\s+(\d+):/i', $module['title'], $m) ? (int) $m[1] : 0;
+        $numberedTitle = $number ? "Module {$number}: {$title}" : $title;
+        $description = trim($_POST['module_description'][0] ?? '');
+
+        $imageDir = dirname(__DIR__, 2) . '/uploads/lessons/images/';
+        if (!is_dir($imageDir)) {
+            mkdir($imageDir, 0755, true);
+        }
+
+        $lessonIds = $_POST['lesson_id'][0] ?? [];
+        $lessonTitles = $_POST['lesson_title'][0] ?? [];
+        $lessonTopics = $_POST['lesson_topic'][0] ?? [];
+        $dirtyFlags = $_POST['lesson_dirty'][0] ?? [];
+        $blocksData = $_POST['blocks'][0] ?? [];
+        $blockImages = $_FILES['block_image'] ?? null;
+        $dragDropItemImages = $_FILES['dragdrop_item_image'] ?? null;
+
+        $existingIds = array_map('intval', array_column($teacherModel->getLessonsByModule($moduleId), 'id'));
+
+        $teacherModel->beginTransaction();
+        try {
+            $teacherModel->updateInteractiveModuleInfo($moduleId, $ownerId, $numberedTitle, $description);
+
+            // lessons still in the form (with a title) are kept; the rest are deleted
+            $keptIds = [];
+            foreach ($lessonTitles as $lesIdx => $lesTitle) {
+                $lid = (int) ($lessonIds[$lesIdx] ?? 0);
+                if (trim($lesTitle) !== '' && in_array($lid, $existingIds, true)) {
+                    $keptIds[] = $lid;
+                }
+            }
+            foreach (array_diff($existingIds, $keptIds) as $removedId) {
+                $teacherModel->deleteLesson((int) $removedId, $moduleId);
+            }
+
+            $position = 0;
+            foreach ($lessonTitles as $lesIdx => $lesTitle) {
+                $lesTitle = trim($lesTitle);
+                if ($lesTitle === '')
+                    continue;
+
+                $position++;
+                $numberedLesson = 'Lesson ' . $position . ': ' . $lesTitle;
+                $topic = trim($lessonTopics[$lesIdx] ?? '');
+                $lid = (int) ($lessonIds[$lesIdx] ?? 0);
+
+                if ($lid && in_array($lid, $existingIds, true)) {
+                    $teacherModel->updateLessonInfo($lid, $moduleId, $numberedLesson, $topic);
+
+                    // content untouched in the modal → leave its rows alone
+                    if (($dirtyFlags[$lesIdx] ?? '1') !== '1')
+                        continue;
+
+                    $teacherModel->deleteLessonContents($lid);
+                } else {
+                    $lid = $teacherModel->addLessonToModule($moduleId, $numberedLesson, $topic);
+                }
+
+                $this->saveLessonBlocks(
+                    $teacherModel,
+                    (int) $lid,
+                    $blocksData[$lesIdx] ?? [],
+                    $blockImages,
+                    $dragDropItemImages,
+                    0,
+                    (int) $lesIdx,
+                    $imageDir
+                );
+            }
+
+            $teacherModel->commitTransaction();
+        } catch (\Throwable $e) {
+            $teacherModel->rollbackTransaction();
+            error_log('[iLearn] update_module failed: ' . $e->getMessage());
+            $_SESSION['edit_error'] = 'Something went wrong while saving. Nothing was changed.';
+            header("Location: {$redirect}");
+            exit;
+        }
+
+        header("Location: {$redirect}&updated=1");
+        exit;
+    }
+
+    // ============================================================
+    // LESSON PREVIEW — shared by subject_lessons_teacher() and
+    // subject_lessons_admin(). Loads one lesson in the same shape
+    // the student lesson page uses, so the preview looks the same.
+    // $role = 'teacher' | 'admin' (only changes the links).
+    // ============================================================
+    private function loadLessonPreview(string $role): array
+    {
+        $teacherModel = new Teacher();
+        $subjectId = (int) ($_GET['subject_id'] ?? 0);
+        $moduleId = (int) ($_GET['id'] ?? 0);
+        $lessonId = (int) ($_GET['lesson'] ?? 0);
+        $gradeLevelId = (int) ($_GET['grade_id'] ?? 0);
+        $sectionId = (int) ($_GET['section_id'] ?? 0);
+
+        $module = $teacherModel->getModuleById($moduleId) ?: [];
+        $lessons = $teacherModel->getLessonsByModule($moduleId);
+
+        // lesson must belong to this module — otherwise use the first one
+        $lessonIds = array_map('intval', array_column($lessons, 'id'));
+        if (!in_array($lessonId, $lessonIds, true)) {
+            $lessonId = $lessonIds[0] ?? 0;
+        }
+
+        $lesson = $lessonId ? $teacherModel->getLessonById($lessonId) : null;
+
+        $currentIndex = 1;
+        $prevLessonId = null;
+        $nextLessonId = null;
+        foreach ($lessons as $i => $l) {
+            if ((int) $l['id'] === $lessonId) {
+                $currentIndex = $i + 1;
+                $prevLessonId = $lessons[$i - 1]['id'] ?? null;
+                $nextLessonId = $lessons[$i + 1]['id'] ?? null;
+                break;
+            }
+        }
+
+        $subjectInfo = $subjectId ? $teacherModel->getSubjectWithGrade($subjectId) : null;
+        if ($subjectInfo) {
+            $module['subject_name'] = $subjectInfo['subject_name'];
+        }
+
+        $keep = "&subject_id={$subjectId}"
+            . ($gradeLevelId ? "&grade_id={$gradeLevelId}" : '')
+            . ($sectionId ? "&section_id={$sectionId}" : '');
+
+        if ($role === 'admin') {
+            $pvBackUrl = "/learning_management/public/?url=create_activities{$keep}";
+            $pvLessonBase = "/learning_management/public/?url=subject_lessons_admin{$keep}&id={$moduleId}";
+            $pvRoleLabel = 'Super Admin';
+        } else {
+            $pvBackUrl = "/learning_management/public/?url=view_modules_teacher{$keep}";
+            $pvLessonBase = "/learning_management/public/?url=subject_lessons_teacher{$keep}&id={$moduleId}";
+            $pvRoleLabel = 'Teacher';
+        }
+
+        $preview = $lessonId ? $teacherModel->getLessonPreviewData($lessonId) : [
+            'contentBlocks' => [],
+            'flashcards' => [],
+            'activityData' => [],
+            'quizData' => [],
+            'dragDropData' => [],
+            'arrangeStepsData' => [],
+            'connectPairsData' => [],
+        ];
+
+        return array_merge($preview, [
+            'subjectId' => $subjectId,
+            'moduleId' => $moduleId,
+            'lessonId' => $lessonId,
+            'module' => $module,
+            'lessons' => $lessons,
+            'lesson' => $lesson,
+            'totalLessons' => count($lessons),
+            'currentIndex' => $currentIndex,
+            'prevLessonId' => $prevLessonId,
+            'nextLessonId' => $nextLessonId,
+            'pvBackUrl' => $pvBackUrl,
+            'pvLessonBase' => $pvLessonBase,
+            'pvRoleLabel' => $pvRoleLabel,
+            // values the student page expects — neutral for a preview
+            'subject' => $subjectInfo['subject_code'] ?? '',
+            'studentId' => 0,
+            'studentName' => $_SESSION['name'] ?? $pvRoleLabel,
+            'studentLrn' => $pvRoleLabel . ' preview',
+            'lessonCompletion' => [],
+            'completedCount' => 0,
+            'isModuleStarted' => true,
+            'modulePosition' => 1,
+            'moduleTotal' => 1,
+        ]);
     }
 
     public function subject_lessons_teacher()
@@ -1311,50 +2152,7 @@ class TeacherController
             exit;
         }
 
-        $teacherModel = new Teacher();
-        $subjectId = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
-        $moduleId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-        $lessonId = isset($_GET['lesson']) ? (int) $_GET['lesson'] : 0;
-
-        $module = $teacherModel->getModuleById($moduleId);
-        $lessons = $teacherModel->getLessonsByModule($moduleId);
-
-        if (!$lessonId && !empty($lessons)) {
-            $lessonId = (int) $lessons[0]['id'];
-        }
-
-        $lesson = $lessonId ? $teacherModel->getLessonById($lessonId) : null;
-        $images = $lessonId ? $teacherModel->getLessonImages($lessonId) : [];
-        $videos = $lessonId ? $teacherModel->getLessonVideos($lessonId) : [];
-        $flashcards = $lessonId ? $teacherModel->getLessonFlashcards($lessonId) : [];
-        $activityData = $lessonId ? $teacherModel->getLessonActivityData($lessonId, 0) : [];
-        $quizData = $lessonId ? $teacherModel->getLessonQuizData($lessonId, 0) : [];
-        $dragDropData = $lessonId ? $teacherModel->getLessonDragDropData($lessonId) : [];
-        $arrangeStepsData = $lessonId ? $teacherModel->getLessonArrangeStepsData($lessonId) : []; // NEW
-        $totalLessons = count($lessons);
-
-        $subjectInfo = $teacherModel->getSubjectWithGrade($subjectId);
-        if ($module && $subjectInfo) {
-            $module['subject_name'] = $subjectInfo['subject_name'];
-        }
-
-        extract([
-            'subjectId' => $subjectId,
-            'moduleId' => $moduleId,
-            'lessonId' => $lessonId,
-            'module' => $module,
-            'lessons' => $lessons,
-            'lesson' => $lesson,
-            'images' => $images,
-            'videos' => $videos,
-            'flashcards' => $flashcards,
-            'activityData' => $activityData,
-            'quizData' => $quizData,
-            'dragDropData' => $dragDropData,           // NEW — was fetched but never passed to the view
-            'arrangeStepsData' => $arrangeStepsData,   // NEW
-            'totalLessons' => $totalLessons,
-        ]);
-
+        extract($this->loadLessonPreview('teacher'));
         require "../teacher_folder/subject_lessons.php";
     }
 
@@ -1403,9 +2201,14 @@ class TeacherController
         }
 
         $teacherModel = new Teacher();
-        $subject_id = (int) ($_POST['subject_id'] ?? 0);
-        $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
-        $section_id = (int) ($_POST['section_id'] ?? 0);
+
+        // $subject_id = (int) ($_POST['subject_id'] ?? 0);
+        // $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
+        // $section_id = (int) ($_POST['section_id'] ?? 0);
+
+        [$subject_id, $grade_level_id, $section_id] = $this->classCtx();
+        $save_type = trim($_POST['save_type'] ?? '');
+
         $save_type = trim($_POST['save_type'] ?? '');
 
         $teacher_id = $_SESSION['teacher_id'] ?? 0;
@@ -1418,6 +2221,13 @@ class TeacherController
         $redirectBack = "/learning_management/public/?url=teacher_class"
             . "&id={$subject_id}&grade_id={$grade_level_id}&section_id={$section_id}";
 
+        if ($this->uploadLimitHit()) {
+            $_SESSION['create_error'] = 'Upload too large. The server limit is '
+                . ini_get('post_max_size') . ' in total and ' . ini_get('upload_max_filesize') . ' per file.';
+            header("Location: {$redirectBack}");
+            exit;
+        }
+
         // ── CLASSES FEED (plain modules with optional PDF/file attachments) ──
         if ($save_type === 'classes_feed') {
 
@@ -1429,6 +2239,9 @@ class TeacherController
             if (!is_dir($uploadDir))
                 mkdir($uploadDir, 0755, true);
 
+            $inserted = 0;
+            $problems = [];
+
             foreach ($cfTitles as $idx => $title) {
                 $title = trim($title);
                 if (!$title)
@@ -1436,34 +2249,42 @@ class TeacherController
 
                 $moduleId = $teacherModel->insertCFModule(
                     $subject_id,
-                    $section_id,    // ← ADD THIS
+                    $section_id,
                     $teacher_id,
                     $title,
                     trim($cfDescriptions[$idx] ?? '')
                 );
 
-                if (!$moduleId)
+                if (!$moduleId) {
+                    $problems[] = "A material named \"{$title}\" already exists in this class.";
                     continue;
+                }
+                $inserted++;
 
-                // Handle multiple file attachments per module
                 $fileNames = $cfFiles['name'][$idx] ?? [];
                 $fileTmps = $cfFiles['tmp_name'][$idx] ?? [];
                 $fileErrors = $cfFiles['error'][$idx] ?? [];
                 $fileSizes = $cfFiles['size'][$idx] ?? [];
 
                 foreach ($fileNames as $fIdx => $originalName) {
-                    if (($fileErrors[$fIdx] ?? 1) !== UPLOAD_ERR_OK)
-                        continue;
                     if (empty($originalName))
                         continue;
-                    if (($fileSizes[$fIdx] ?? 0) > 50 * 1024 * 1024)
-                        continue; // 50 MB max
+                    $err = $fileErrors[$fIdx] ?? UPLOAD_ERR_NO_FILE;
+                    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+                        $problems[] = "\"{$originalName}\" is larger than " . ini_get('upload_max_filesize') . '.';
+                        continue;
+                    }
+                    if ($err !== UPLOAD_ERR_OK)
+                        continue;
+                    if (($fileSizes[$fIdx] ?? 0) > 50 * 1024 * 1024) {
+                        $problems[] = "\"{$originalName}\" is larger than 50 MB.";
+                        continue;
+                    }
 
                     $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
                     $uniqueName = uniqid() . '_' . $originalName;
-                    $destPath = $uploadDir . $uniqueName;
 
-                    if (move_uploaded_file($fileTmps[$fIdx], $destPath)) {
+                    if (move_uploaded_file($fileTmps[$fIdx], $uploadDir . $uniqueName)) {
                         $teacherModel->insertModuleMaterial(
                             $moduleId,
                             $originalName,
@@ -1471,12 +2292,16 @@ class TeacherController
                             $ext,
                             $fileSizes[$fIdx] ?? 0
                         );
+                    } else {
+                        $problems[] = "Could not save \"{$originalName}\" (check the uploads/modules folder permissions).";
                     }
                 }
             }
 
-            $_SESSION['save_success'] = true;
-            header("Location: {$redirectBack}&saved=stream");
+            if ($problems) {
+                $_SESSION['create_error'] = implode(' ', $problems);
+            }
+            header("Location: {$redirectBack}" . ($inserted ? '&saved=stream' : ''));
             exit;
         }
 
@@ -1501,7 +2326,7 @@ class TeacherController
                 if (!$modTitle)
                     continue;
 
-                $existingCount = $teacherModel->countInteractiveModules($subject_id);
+                $existingCount = $teacherModel->countInteractiveModules($subject_id, $section_id);
                 $moduleNumber = $existingCount + $modIdx + 1;
                 $numberedTitle = 'Module ' . $moduleNumber . ': ' . $modTitle;
 
@@ -1510,7 +2335,8 @@ class TeacherController
                     $numberedTitle,
                     trim($moduleContents[$modIdx] ?? ''),
                     $moduleNumber,
-                    $teacher_id
+                    $teacher_id,
+                    $section_id
                 );
                 $interactiveModuleId = $imResult['id'] ?? null;
                 if (!$interactiveModuleId)
@@ -1738,50 +2564,7 @@ class TeacherController
             exit;
         }
 
-        $teacherModel = new Teacher();
-        $subjectId = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
-        $moduleId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-        $lessonId = isset($_GET['lesson']) ? (int) $_GET['lesson'] : 0;
-
-        $module = $teacherModel->getModuleById($moduleId);
-        $lessons = $teacherModel->getLessonsByModule($moduleId);
-
-        if (!$lessonId && !empty($lessons)) {
-            $lessonId = (int) $lessons[0]['id'];
-        }
-
-        $lesson = $lessonId ? $teacherModel->getLessonById($lessonId) : null;
-        $images = $lessonId ? $teacherModel->getLessonImages($lessonId) : [];
-        $videos = $lessonId ? $teacherModel->getLessonVideos($lessonId) : [];
-        $flashcards = $lessonId ? $teacherModel->getLessonFlashcards($lessonId) : [];
-        $activityData = $lessonId ? $teacherModel->getLessonActivityData($lessonId, 0) : [];
-        $quizData = $lessonId ? $teacherModel->getLessonQuizData($lessonId, 0) : [];
-        $dragDropData = $lessonId ? $teacherModel->getLessonDragDropData($lessonId) : [];
-        $arrangeStepsData = $lessonId ? $teacherModel->getLessonArrangeStepsData($lessonId) : []; // NEW
-        $totalLessons = count($lessons);
-
-        $subjectInfo = $teacherModel->getSubjectWithGrade($subjectId);
-        if ($module && $subjectInfo) {
-            $module['subject_name'] = $subjectInfo['subject_name'];
-        }
-
-        extract([
-            'subjectId' => $subjectId,
-            'moduleId' => $moduleId,
-            'lessonId' => $lessonId,
-            'module' => $module,
-            'lessons' => $lessons,
-            'lesson' => $lesson,
-            'images' => $images,
-            'videos' => $videos,
-            'flashcards' => $flashcards,
-            'activityData' => $activityData,
-            'quizData' => $quizData,
-            'dragDropData' => $dragDropData,           // NEW
-            'arrangeStepsData' => $arrangeStepsData,   // NEW
-            'totalLessons' => $totalLessons,
-        ]);
-
+        extract($this->loadLessonPreview('admin'));
         require "../super_admin_folder/subject_lessons.php";
     }
 }

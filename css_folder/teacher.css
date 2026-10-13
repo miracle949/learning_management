@@ -35,20 +35,6 @@
     --green-text: #4a6a58;
 }
 
-.container-fluid nav {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    /* padding: 1.5rem 1.5rem 1.5rem 1.5rem; */
-    padding: 1rem 2rem 1rem 1rem;
-    background-color: #ffffff;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-    border-left: 1px solid rgba(0, 0, 0, 0.1);
-    z-index: 999;
-}
-
 .container-fluid nav .nav-logo {
     display: flex;
     align-items: center;
@@ -246,7 +232,7 @@
 .container-fluid .rightbar .welcome-nav {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
 }
 
 .container-fluid .rightbar .welcome-nav .burger-button {
@@ -255,9 +241,18 @@
 
 .container-fluid .rightbar .welcome-nav .welcome-nav-text h2 {
     margin: 0 0 5px;
-    font-size: 20px;
+    font-size: 24px;
     color: var(--text-bright);
     font-weight: 600;
+    font-family: 'Poppins', sans-serif;
+}
+
+.container-fluid main .progress-chart-svg-wrap {
+    flex-direction: column;
+}
+
+.container-fluid main .progress-chart-labels {
+    width: 100%;
 }
 
 .container-fluid .rightbar .welcome-nav .welcome-nav-text p {
@@ -270,29 +265,7 @@
     display: flex;
     align-items: center;
     gap: 1rem;
-}
 
-.container-fluid .rightbar .welcome-nav .welcome-nav-acc button {
-    border: none;
-    outline: none;
-    font-size: 17px;
-}
-
-.container-fluid .rightbar .welcome-nav .welcome-nav-acc button:nth-child(1),
-.container-fluid .rightbar .welcome-nav .welcome-nav-acc button:nth-child(2) {
-    /* background: rgba(0, 119, 204, 0.08);
-    border: 1px solid var(--panel-border); */
-    background: transparent;
-    color: var(--text-dim);
-}
-
-.container-fluid .rightbar .welcome-nav .welcome-nav-acc button:nth-child(3) {
-    background-color: var(--neon-cyan);
-    color: #ffffff;
-    font-weight: 600;
-    width: 45px;
-    height: 45px;
-    border-radius: 50%;
 }
 
 .welcome-banner {
@@ -348,11 +321,10 @@
     /* margin-top: 68px; */
 }
 
-.container-fluid main .parent-card {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 1rem;
+.parent-card {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
     margin-top: 1.5rem;
 }
 
@@ -461,11 +433,6 @@
 /* .container-fluid main h2 {
     font-size: 20px;
 } */
-
-.container-fluid main h5 {
-    font-size: 17.5px;
-    font-weight: 600;
-}
 
 /* .container-fluid main .parent-classes {
     display: flex;
@@ -1017,6 +984,11 @@
     transition: width 0.5s ease;
 }
 
+.status-badge.missing {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
 /* ============================================================
    DASHBOARD GRID — 2x2 card layout
    ============================================================ */
@@ -1024,14 +996,15 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 1rem;
-    margin-top: 1.5rem;
+    /* margin-top: 1.5rem; */
+    margin: 1.5rem 0 0;
 }
 
 .container-fluid main .dashboard-card {
     background-color: #ffffff;
     border: 1px solid #e2e8f0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-    border-radius: 14px;
+    border-radius: 20px;
     overflow: hidden;
     animation: slideIn 0.4s ease both;
 }
@@ -1060,7 +1033,7 @@
 .container-fluid main .dashboard-card .dc-header a.view-all {
     font-size: 12.5px;
     font-weight: 600;
-    color: var(--green);
+    color: var(--neon-cyan);
     text-decoration: none;
 }
 
@@ -1316,6 +1289,296 @@
 
 .container-fluid main .progress-stat-item span.stat-value.low {
     color: #ef4444;
+}
+
+.container-fluid main a.dc-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.container-fluid main a.dc-link:hover {
+    background: #f8fafc;
+}
+
+/* ============================================================
+   TEACHER DASHBOARD MODALS (Pending / Upcoming Dues)
+   ============================================================ */
+.tm-modal .modal-dialog {
+    max-width: 560px;
+}
+
+.tm-modal .modal-content {
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.tm-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 24px;
+    border-bottom: 1px solid #eef1f0;
+}
+
+.tm-header-icon {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.tm-header-icon.blue {
+    background: #e7f1ff;
+    color: #0077cc;
+}
+
+.tm-header-icon.orange {
+    background: #fff2e6;
+    color: #f97316;
+}
+
+.tm-header-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.tm-header-text h5 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.tm-header-text p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #808080;
+}
+
+.tm-count {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 20px;
+    background: #0077cc;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-count.orange {
+    background: #f97316;
+}
+
+.tm-body {
+    padding: 14px 16px 18px;
+    background: #f8fafc;
+    max-height: 60vh;
+}
+
+.tm-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.tm-body::-webkit-scrollbar-thumb {
+    background: #d6dde5;
+    border-radius: 10px;
+}
+
+/* ---- Item card ---- */
+.tm-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s ease;
+}
+
+.tm-item:last-child {
+    margin-bottom: 0;
+}
+
+.tm-item:hover {
+    transform: translateY(-2px);
+    border-color: #0077cc;
+    box-shadow: 0 6px 18px rgba(0, 119, 204, 0.12);
+    color: inherit;
+}
+
+.tm-avatar {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 50%;
+    background: #0077cc;
+    color: #fff;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-date {
+    width: 48px;
+    min-width: 48px;
+    padding: 6px 0;
+    border-radius: 12px;
+    background: #fff2e6;
+    text-align: center;
+    line-height: 1.1;
+}
+
+.tm-date span {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #f97316;
+}
+
+.tm-date b {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a1a1a;
+}
+
+.tm-item-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.tm-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tm-item-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #1a1a1a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tm-item-sub {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #808080;
+}
+
+.tm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.tm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: #f1f5f9;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #475569;
+}
+
+.tm-chip .fa {
+    font-size: 10px;
+    color: #94a3b8;
+}
+
+.tm-arrow {
+    font-size: 12px;
+    color: #cbd5e1;
+    transition: all 0.2s ease;
+}
+
+.tm-item:hover .tm-arrow {
+    color: #0077cc;
+    transform: translateX(3px);
+}
+
+/* ---- Badges ---- */
+.tm-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.tm-badge.type {
+    background: #e7f1ff;
+    color: #0077cc;
+}
+
+.tm-badge.urgent {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.tm-badge.soon {
+    background: #fff2e6;
+    color: #f97316;
+}
+
+.tm-badge.ok {
+    background: #e8f5ee;
+    color: #4CAF7D;
+}
+
+/* ---- Empty state ---- */
+.tm-empty {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.tm-empty-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: #e8f5ee;
+    color: #4CAF7D;
+    font-size: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-empty h6 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.tm-empty p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #808080;
 }
 
 

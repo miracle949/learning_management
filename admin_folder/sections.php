@@ -53,6 +53,8 @@ $offset = $offset ?? 0;
                         <h2>Sections</h2>
                         <p>Manage class sections across grade levels</p>
                     </div>
+                    <?php $ayPage = 'Adminsections';
+                    include("../admin_folder/year_filter.php"); ?>
                 </div>
 
                 <div class="main-button-header">
@@ -89,6 +91,7 @@ $offset = $offset ?? 0;
                 </div>
 
                 <form method="GET" action="" id="section-filter-form">
+                    <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
                     <input type="hidden" name="url" value="Adminsections">
                     <div class="filter-grid">
                         <div class="input-group">
@@ -96,7 +99,8 @@ $offset = $offset ?? 0;
                             <input type="search" name="search" id="sectionSearch" class="form-control"
                                 placeholder="Search section name..." value="<?= htmlspecialchars($search) ?>">
                         </div>
-                        <select name="grade" id="sectionGrade" style="max-width: 200px;" class="form-select" onchange="this.form.submit()">
+                        <select name="grade" id="sectionGrade" style="max-width: 200px;" class="form-select"
+                            onchange="this.form.submit()">
                             <option value="">Grade Level</option>
                             <?php foreach ($gradeLevels as $gl): ?>
                                 <option value="<?= htmlspecialchars($gl['name']) ?>"
@@ -122,7 +126,10 @@ $offset = $offset ?? 0;
                         <tbody id="sectionsTableBody">
                             <?php if (empty($sections)): ?>
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-4">No sections found.</td>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No sections
+                                        found<?= !empty($selectedYear['label']) ? ' for S.Y. ' . htmlspecialchars($selectedYear['label']) : '' ?>.
+                                    </td>
                                 </tr>
                             <?php else: ?>
                                 <?php foreach ($sections as $sec):
@@ -171,6 +178,7 @@ $offset = $offset ?? 0;
                     <?php
                     $sectionFilterParams = http_build_query([
                         'url' => 'Adminsections',
+                        'ay' => (int) ($selectedYear['id'] ?? 0),
                         'search' => $search,
                         'grade' => $grade,
                     ]);

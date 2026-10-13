@@ -10,16 +10,10 @@
     <link rel="stylesheet" href="../bootstrap_folder/css/bootstrap.min.css">
     <link rel="stylesheet" href="../font-awesome-icon/css/all.min.css">
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
         /* ── HERO BANNER ── */
         .hero-banner {
             width: 100%;
-            height: 220px;
+            /* height: 220px; */
             background-size: cover;
             background-position: center;
             position: relative;
@@ -29,9 +23,11 @@
             display: flex;
             justify-content: start;
             align-items: center;
-            padding: 24px 28px;
+            /* padding: 24px 28px; */
+            padding: 2.4rem 1.8rem;
             border-radius: 20px;
             background-color: var(--neon-cyan);
+            /* margin: 15px 0 0; */
         }
 
         .hero-banner::before {
@@ -72,10 +68,11 @@
         }
 
         .hero-title {
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 800;
             color: #fff;
             margin-bottom: 4px;
+            font-family: "Orbitron", sans-serif;
         }
 
         .hero-subtitle {
@@ -85,9 +82,11 @@
         }
 
         .hero-tagline {
-            font-size: 13px;
-            color: rgba(255, 255, 255, .7);
-            max-width: 520px;
+            margin: 10px 0 0;
+            font-size: 14.5px;
+            width: 430px;
+            line-height: 25px;
+            font-weight: 500
         }
 
         /* ── HERO INFO ── */
@@ -933,6 +932,32 @@
             color: #ef4444;
         }
 
+        /* ── Inline field errors ── */
+        .cc-field-error {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #dc2626;
+        }
+
+        .cc-field-error.show {
+            display: flex;
+        }
+
+        .cc-input.is-invalid {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .cc-add-tab-btn.is-invalid {
+            border-color: #ef4444;
+            color: #dc2626;
+            background: #fef2f2;
+        }
+
         .cc-modal-footer {
             display: flex;
             justify-content: flex-end;
@@ -1106,6 +1131,8 @@
             display: flex;
             flex-direction: column;
             gap: 1.25rem;
+            position: sticky;
+            top: 0;
         }
 
         .info-card {
@@ -1263,21 +1290,13 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin: 0 0 21px;
+            margin-bottom: 1rem;
         }
 
-        .navbar-bread .notification button {
-            /* border: none; */
-            outline: none;
-            /* background: rgba(0, 119, 204, 0.08);
-    border: 1px solid var(--panel-border); */
-            color: var(--text-dim);
-            /* width: 45px;
-    height: 45px;
-    border-radius: 50%; */
-            background: transparent;
-            border: none;
-            font-size: 17px;
+        .navbar-bread .welcome-nav-acc {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
         }
 
         .bread-crambs {
@@ -1297,6 +1316,67 @@
             color: var(--text-bright);
             font-weight: 800;
             font-family: "Orbitron", sans-serif;
+        }
+
+        .mv-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13.5px;
+            font-weight: 500;
+            /* color: var(--text-dim); */
+            color: #ffffff;
+            font-weight: 600;
+            text-decoration: none;
+            margin-bottom: 1.5rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            background-color: var(--neon-cyan);
+        }
+
+        .mv-back-link .fa {
+            font-size: 11px;
+        }
+
+        .create-wrap {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-records {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #fff;
+            color: var(--neon-cyan);
+            border: 1.5px solid var(--neon-cyan);
+            border-radius: 50px;
+            padding: 9px 22px;
+            font-size: 14.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background .15s, color .15s, transform .15s;
+        }
+
+        .btn-records:hover {
+            background: var(--neon-cyan);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .container-fluid .rightbar {
+            width: calc(100% - 248px);
+            height: 100vh;
+            overflow-y: auto;
+            /* margin-top: 68px; */
+            /* overflow-y: auto; */
+            margin-left: 248px;
+            background-image: radial-gradient(circle at 15% 0%, rgba(0, 119, 204, 0.06), transparent 45%), radial-gradient(circle at 100% 30%, rgba(85, 51, 204, 0.06), transparent 40%), repeating-linear-gradient(0deg, rgba(0, 100, 200, 0.035) 0px, rgba(0, 100, 200, 0.035) 1px, transparent 1px, transparent 42px), repeating-linear-gradient(90deg, rgba(0, 100, 200, 0.035) 0px, rgba(0, 100, 200, 0.035) 1px, transparent 1px, transparent 42px);
+            /* border-left: 1px solid rgba(0, 0, 0, 0.1); */
+            /* background-color: #F7F9F8; */
+            padding: 1.8rem;
         }
     </style>
 </head>
@@ -1346,6 +1426,27 @@
             $bannerBg = getBannerBg($classInfo['subject_name'] ?? '');
 
             $bulkEnrollResult = $_SESSION['bulk_enroll_result'] ?? null;
+
+            $createError = $_SESSION['create_error'] ?? null;
+            unset($_SESSION['create_error']);
+
+            $iniBytes = function (string $v): int {
+                $v = trim($v);
+                $n = (int) $v;
+                switch (strtolower(substr($v, -1))) {
+                    case 'g':
+                        $n *= 1024;
+                    case 'm':
+                        $n *= 1024;
+                    case 'k':
+                        $n *= 1024;
+                }
+                return $n;
+            };
+            $maxFileBytes = $iniBytes(ini_get('upload_max_filesize'));
+            $maxPostBytes = $iniBytes(ini_get('post_max_size'));
+
+
             $bulkEnrollError = $_SESSION['bulk_enroll_error'] ?? null;
             unset($_SESSION['bulk_enroll_result'], $_SESSION['bulk_enroll_error']);
 
@@ -1361,7 +1462,10 @@
 
             // For each assignment, load student submissions
             foreach ($assignments as &$asgn) {
-                $asgn['submissions'] = ($teacherModel) ? $teacherModel->getSubmissions($asgn['id']) : [];
+                $asgn['submissions'] = ($teacherModel) ? $teacherModel->getSubmissions($asgn['id'], (int) $section_id) : [];
+                $asgn['quiz_questions'] = ($teacherModel && in_array(strtolower($asgn['type'] ?? ''), ['quiz', 'exam'], true))
+                    ? $teacherModel->getAssignmentQuizQuestions($asgn['id'])
+                    : [];
             }
             unset($asgn);
             ?>
@@ -1421,6 +1525,19 @@
                 </div>
             </div>
 
+            <?php if ($createError): ?>
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const toast = document.getElementById('saveToast');
+                        document.getElementById('saveToastMsg').textContent = <?= json_encode($createError) ?>;
+                        toast.firstElementChild.textContent = '!';
+                        toast.firstElementChild.style.color = '#f87171';
+                        toast.style.display = 'flex';
+                        setTimeout(() => { toast.style.display = 'none'; }, 7000);
+                    });
+                </script>
+            <?php endif; ?>
+
             <!-- TOAST -->
             <div id="inviteToast" style="display:none;position:fixed;bottom:24px;right:24px;
      background:#111827;color:#fff;padding:12px 20px;border-radius:50px;
@@ -1449,7 +1566,7 @@
                     <!-- MODULE PANEL -->
                     <div class="cc-panel active" id="cc-panel-module">
                         <form id="cc-module-form" method="POST" action="/learning_management/public/?url=save_lessons"
-                            enctype="multipart/form-data">
+                            enctype="multipart/form-data" novalidate>
                             <input type="hidden" name="subject_id" value="<?= $subject_id ?>">
                             <input type="hidden" name="grade_level_id" value="<?= $grade_level_id ?>">
                             <input type="hidden" name="section_id" value="<?= $section_id ?? 0 ?>">
@@ -1507,7 +1624,8 @@
 
                     <div class="cc-panel active" id="cc-panel-assignment" style="padding-top:0;">
                         <form id="cc-assignment-form" method="POST"
-                            action="/learning_management/public/?url=save_assignment" enctype="multipart/form-data">
+                            action="/learning_management/public/?url=save_assignment" enctype="multipart/form-data"
+                            novalidate>
                             <input type="hidden" name="subject_id" value="<?= $subject_id ?>">
                             <input type="hidden" name="grade_level_id" value="<?= $grade_level_id ?>">
                             <input type="hidden" name="section_id" value="<?= $section_id ?? 0 ?>">
@@ -1561,6 +1679,23 @@
                                 <button type="submit" class="cc-btn-submit">Save Changes</button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STUDENT CLASSWORK MODAL -->
+            <div id="studentWorkOverlay" class="cc-overlay" onclick="if(event.target===this) closeStudentWork()">
+                <div class="cc-modal" style="max-width:640px;" onclick="event.stopPropagation()">
+                    <div class="cc-modal-header">
+                        <div>
+                            <h5 id="scName">Student</h5>
+                            <p id="scSection" style="font-size:12px;color:#6b7280;margin:2px 0 0;"></p>
+                        </div>
+                        <button type="button" onclick="closeStudentWork()">✕</button>
+                    </div>
+                    <div class="cc-panel active" style="padding-top:1rem;">
+                        <div class="sc-sum" id="scSummary"></div>
+                        <div class="sc-body" id="scList"></div>
                     </div>
                 </div>
             </div>
@@ -1664,10 +1799,11 @@
                                         class="cc-input cc-textarea"></textarea>
                                 </div>
                                 <div class="row">
-                                    <div class="col-6">
+                                    <div class="col-6 asg-type-col">
                                         <div class="cc-field">
                                             <label class="cc-label">Type</label>
-                                            <select name="type" id="edit-asg-type" class="cc-input form-select">
+                                            <select name="type" id="edit-asg-type" class="cc-input form-select"
+                                                onchange="toggleEditAssignmentQuiz()">
                                                 <option value="Seatwork">Seatwork</option>
                                                 <option value="Homework">Homework</option>
                                                 <option value="Project">Project</option>
@@ -1677,7 +1813,7 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 asg-points-col">
                                         <div class="cc-field">
                                             <label class="cc-label">Points</label>
                                             <input type="number" name="points" id="edit-asg-points" class="cc-input"
@@ -1685,6 +1821,38 @@
                                         </div>
                                     </div>
                                 </div>
+
+                                <input type="hidden" name="allow_submission" class="asg-allow-sub-val" value="1">
+                                <fieldset id="edit-asg-quiz-box" class="asg-quiz-box" disabled data-page="1"
+                                    style="display:none;border:0;padding:0;margin:0 0 1rem;">
+                                    <label class="cc-label asg-q-heading">Quiz Questions</label>
+
+                                    <div class="asg-switch-row">
+                                        <div class="asg-switch-text">
+                                            <strong>Allow student file submission</strong>
+                                            <small class="asg-switch-hint">Students can also upload a document, image or
+                                                video.</small>
+                                        </div>
+                                        <label class="asg-switch">
+                                            <input type="checkbox" class="asg-allow-sub-toggle" checked
+                                                onchange="syncAllowSubmission(this)">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+
+                                    <div style="font-size:13px;color:#6b7280;margin:.75rem 0;">
+                                        <i class="fa fa-circle-check" style="color:#00A8CC;"></i>
+                                        Passing score: <strong>75%</strong> <span class="asg-quiz-detail"></span>
+                                    </div>
+
+                                    <div class="asg-q-pages"></div>
+                                    <div class="asg-questions-wrap"></div>
+                                    <button type="button" class="cc-add-tab-btn"
+                                        style="width:100%;justify-content:center;"
+                                        onclick="addAssignmentQuizQuestion(this)">
+                                        <i class="fa fa-plus"></i> Add question
+                                    </button>
+                                </fieldset>
 
                                 <div class="cc-field">
                                     <label class="cc-label">Attached File</label>
@@ -1735,83 +1903,39 @@
                     <b>Manage</b>
                 </div>
 
-                <div class="notification" style="position:relative;">
-                    <button id="notifBellBtn" onclick="toggleNotifDropdown()" style="position:relative;">
-                        <i class="fa fa-bell"></i>
-                        <?php if (($unreadCount ?? 0) > 0): ?>
-                            <span style="position:absolute;top:-2px;right:-2px;background:#dc2626;color:#fff;
-                         font-size:10px;font-weight:700;border-radius:50%;width:16px;height:16px;
-                         display:flex;align-items:center;justify-content:center;">
-                                <?= min(9, $unreadCount) ?>     <?= $unreadCount > 9 ? '+' : '' ?>
-                            </span>
-                        <?php endif; ?>
-                    </button>
-
-                    <div id="notifDropdown" style="display:none;position:absolute;top:110%;right:0;width:320px;
-         background:#fff;border:1px solid #e4e7eb;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);
-         z-index:100;max-height:360px;overflow-y:auto;">
-                        <div
-                            style="padding:12px 16px;border-bottom:1px solid #f0f2f5;font-size:13px;font-weight:800;color:#111827;">
-                            Notifications
-                        </div>
-                        <?php if (empty($notifications)): ?>
-                            <div style="padding:24px 16px;text-align:center;color:#9ca3af;font-size:12.5px;">
-                                No notifications yet.
-                            </div>
-                        <?php else: ?>
-                            <?php foreach ($notifications as $n): ?>
-                                <!--
-                                    Was a single <a> wrapping the whole row. Changed to a clickable <div>
-                                    so we can add a separate "Download CSV" link inside it — nesting an
-                                    <a> inside another <a> isn't valid HTML and click handling is unreliable.
-                                -->
-                                <div class="notif-item"
-                                    data-href="/learning_management/public/?url=teacher_class&id=<?= $subject_id ?>&grade_id=<?= $n['grade_level_id'] ?>&section_id=<?= $n['section_id'] ?>#people"
-                                    onclick="window.location.href=this.dataset.href" style="display:block;padding:12px 16px;border-bottom:1px solid #f6f7f8;cursor:pointer;
-                          <?= !$n['is_read'] ? 'background:#eff6ff;' : '' ?>">
-                                    <div
-                                        style="font-size:12.5px;font-weight:700;color:#111827;display:flex;align-items:center;gap:6px;">
-                                        <i class="fa fa-file-csv" style="color:#1447e6;font-size:11px;"></i>
-                                        <?= htmlspecialchars($n['title']) ?>
-                                    </div>
-                                    <div style="font-size:11.5px;color:#6b7280;margin-top:3px;line-height:1.5;">
-                                        <?= htmlspecialchars($n['message']) ?>
-                                    </div>
-                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
-                                        <div style="font-size:10.5px;color:#9ca3af;">
-                                            <?= date('M d, Y g:i A', strtotime($n['created_at'])) ?>
-                                        </div>
-                                        <a href="/learning_management/public/?url=download_masterlist_csv&grade_level_id=<?= $n['grade_level_id'] ?>&section_id=<?= $n['section_id'] ?>"
-                                            onclick="event.stopPropagation()" style="font-size:11px;font-weight:700;color:#16a34a;text-decoration:none;
-                                 display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;
-                                 background:#f0fdf4;border:1px solid #bbf7d0;">
-                                            <i class="fa fa-download"></i> CSV
-                                        </a>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </div>
+                <div class="welcome-nav-acc">
+                    <?php include("../components/navbar2.php"); ?>
                 </div>
             </div>
 
             <!-- HERO BANNER -->
             <!-- <div class="hero-banner" style="background-image:<?= $bannerBg ?>;"> -->
+            <a href="/learning_management/public/?url=classes_teacher" class="mv-back-link">
+                <i class="fa fa-chevron-left"></i>
+                Back to Classes
+            </a>
             <div class="hero-banner">
                 <div class="hero-overlay-content">
-                    <?php if (!empty($classInfo['subject_code'])): ?>
+                    <!-- <?php if (!empty($classInfo['subject_code'])): ?>
                         <span class="class-badge"><?= htmlspecialchars($classInfo['subject_code']) ?></span>
-                    <?php endif; ?>
+                    <?php endif; ?> -->
                     <h2 class="hero-title"><?= htmlspecialchars($classInfo['subject_name'] ?? '') ?></h2>
-                    <p class="hero-subtitle">
+                    <!-- <p class="hero-subtitle">
                         <?= htmlspecialchars($classInfo['subject_code'] ?? '') ?>
                         <?php if (!empty($classInfo['grade'])): ?> &middot;
                             <?= htmlspecialchars($classInfo['grade']) ?><?php endif; ?>
                         <?php if (!empty($classInfo['section'])): ?> &middot;
                             <?= htmlspecialchars($classInfo['section']) ?><?php endif; ?>
-                    </p>
+                    </p> -->
                     <p class="hero-tagline">Manage your class content, engage with students, and track their learning
-                        progress.</p>
+                        progress. Guide students through essential Computer System Servicing lessons, activities, and
+                        assessments.</p>
+
+                    <p style="margin:14px 0 0;font-size:14px;font-weight:700;color:#fff;">
+                        <i class="fa fa-users"></i>
+                        <?= htmlspecialchars($classInfo['grade'] ?? '') ?> &middot;
+                        <?= htmlspecialchars($classInfo['section'] ?? '') ?>
+                    </p>
                 </div>
             </div>
 
@@ -1866,16 +1990,33 @@
                     </div>
 
                     <!-- CLASSWORK TOOLBAR -->
-                    <div class="stream-toolbar toolbar-pane" id="toolbar-classwork" style="justify-content:flex-end;">
+                    <div class="stream-toolbar toolbar-pane" id="toolbar-classwork">
+                        <div class="filter-pills">
+                            <div class="filter-dropdown">
+                                <button type="button" class="filter-pill"
+                                    onclick="toggleFilterDropdown('cwTypeFilterMenu')">
+                                    <span id="cwTypeFilterLabel">All Types</span> <i class="fa fa-chevron-down"></i>
+                                </button>
+                                <div class="filter-dropdown-menu" id="cwTypeFilterMenu">
+                                    <a href="javascript:void(0)" data-value="all" class="active">All Types</a>
+                                    <a href="javascript:void(0)" data-value="seatwork">Seatwork</a>
+                                    <a href="javascript:void(0)" data-value="homework">Homework</a>
+                                    <a href="javascript:void(0)" data-value="project">Project</a>
+                                    <a href="javascript:void(0)" data-value="quiz">Quiz</a>
+                                    <a href="javascript:void(0)" data-value="exam">Exam</a>
+                                    <a href="javascript:void(0)" data-value="performance">Performance Task</a>
+                                </div>
+                            </div>
+                        </div>
                         <div class="create-wrap" style="position:relative;">
                             <div class="create-menu" id="createMenu2"></div>
-                            <!-- <a class="btn-create"
-                                href="/learning_management/public/?url=lessons&id=<?= $subject_id ?>&grade_id=<?= $grade_level_id ?>&section_id=<?= $section_id ?? 0 ?>&tab=classwork">
-                                <i class="fa fa-plus"></i> Create
-                            </a> -->
                             <button type="button" class="btn-create" onclick="openCreateAssignmentModal()">
                                 <i class="fa fa-plus"></i> Create
                             </button>
+                            <a class="btn-records"
+                                href="/learning_management/public/?url=class_records&id=<?= $subject_id ?>&grade_id=<?= $grade_level_id ?>&section_id=<?= $section_id ?? 0 ?>">
+                                <i class="fa fa-table-list"></i> Check All Records
+                            </a>
                         </div>
                     </div>
 
@@ -1951,7 +2092,7 @@
                                                 <div class="stack-lines"><span></span><span></span><span></span></div>
                                             </div>
                                             <div class="stream-body">
-                                                <div class="stream-label" style="color:#16a34a;">New Material</div>
+                                                <div class="stream-label" style="color:#16a34a;">Material</div>
                                                 <div class="stream-line"><?= htmlspecialchars($d['title']) ?></div>
                                                 <?php if (!empty($d['description'])): ?>
                                                     <div class="stream-anm-text"><?= htmlspecialchars($d['description']) ?></div>
@@ -2035,17 +2176,25 @@
                                 <?php foreach ($assignments as $asgn):
                                     $subCount = count($asgn['submissions'] ?? []);
                                     ?>
-                                    <div class="assign-card">
+                                    <div class="assign-card"
+                                        data-type="<?= htmlspecialchars(strtolower(trim($asgn['type'] ?? ''))) ?>">
                                         <!-- Assignment header -->
                                         <div class="assign-inner"
-                                            onclick="window.location.href='/learning_management/public/?url=student_works&assignment_id=<?= $asgn['id'] ?>&subject_id=<?= $subject_id ?>'"
+                                            onclick="window.location.href='/learning_management/public/?url=student_works&assignment_id=<?= $asgn['id'] ?>&subject_id=<?= $subject_id ?>&grade_id=<?= (int) $grade_level_id ?>&section_id=<?= (int) ($section_id ?? 0) ?>'"
                                             style="cursor:pointer;">
                                             <div class="assign-icon">
                                                 <div class="stack-lines"><span></span><span></span><span></span></div>
                                             </div>
                                             <div class="assign-body">
+                                                <?php
+                                                // Show the actual classwork type; "Performance" is stored short, so display it in full
+                                                $typeLabel = $asgn['type'] ?? 'Classwork';
+                                                if ($typeLabel === 'Performance') {
+                                                    $typeLabel = 'Performance Task';
+                                                }
+                                                ?>
                                                 <div class="assign-label">
-                                                    New Assignment
+                                                    <?= htmlspecialchars($typeLabel) ?>
                                                     <span
                                                         style="font-size:11px;font-weight:500;color:#6b7280;margin-left:8px;text-transform:none;">
                                                         <?= htmlspecialchars($classInfo['subject_name'] ?? '') ?>
@@ -2073,7 +2222,17 @@
                                                         data-points="<?= (int) ($asgn['points'] ?? 100) ?>"
                                                         data-due-date="<?= !empty($asgn['due_date']) ? date('Y-m-d', strtotime($asgn['due_date'])) : '' ?>"
                                                         data-due-time="<?= !empty($asgn['due_time']) ? date('H:i', strtotime($asgn['due_time'])) : '23:59' ?>"
-                                                        data-file-name="<?= htmlspecialchars($asgn['file_name'] ?? '', ENT_QUOTES) ?>">
+                                                        data-file-name="<?= htmlspecialchars($asgn['file_name'] ?? '', ENT_QUOTES) ?>"
+                                                        data-allow-submission="<?= (int) ($asgn['allow_submission'] ?? 1) ?>"
+                                                        data-quiz="<?= htmlspecialchars(json_encode(array_map(fn($q) => [
+                                                            'id' => (int) $q['id'],
+                                                            'text' => $q['question'] ?? '',
+                                                            'choice_a' => $q['choice_a'] ?? '',
+                                                            'choice_b' => $q['choice_b'] ?? '',
+                                                            'choice_c' => $q['choice_c'] ?? '',
+                                                            'choice_d' => $q['choice_d'] ?? '',
+                                                            'correct' => strtolower($q['correct_ans'] ?? 'a'),
+                                                        ], $asgn['quiz_questions'] ?? [])), ENT_QUOTES) ?>">
                                                         <i class="fa fa-pen"></i> Edit
                                                     </a>
                                                 </div>
@@ -2131,6 +2290,12 @@
                                                 <?php endif; ?>
 
                                                 <span class="assign-pts"><?= (int) ($asgn['points'] ?? 100) ?> pts</span>
+
+                                                <?php if (($asgn['quiz_question_count'] ?? 0) > 0): ?>
+                                                    <span class="sub-count-badge" style="color:#f54900;">
+                                                        <?= (int) $asgn['quiz_question_count'] ?> questions
+                                                    </span>
+                                                <?php endif; ?>
                                             </div>
                                         </div>
 
@@ -2236,9 +2401,12 @@
                                     </h4>
                                 </div>
                                 <?php
-                                $allEnrolled = ($masterlistStatus['has_masterlist'] ?? false) && ($masterlistStatus['pending'] ?? 1) === 0;
+                                // Lock once this class already has students (bulk enrollment is a one-time step)
+                                $alreadyBulkEnrolled = count($enrolledStudents ?? []) > 0;
+                                $allEnrolled = $alreadyBulkEnrolled
+                                    || (($masterlistStatus['has_masterlist'] ?? false) && ($masterlistStatus['pending'] ?? 1) === 0);
                                 ?>
-                                <button onclick="<?= $allEnrolled ? '' : 'openBulkEnrollModal()' ?>" <?= $allEnrolled ? 'disabled title="All masterlist students are already enrolled"' : '' ?> style="background-color: <?= $allEnrolled ? '#9ca3af' : 'var(--neon-cyan)' ?>;color:#fff;border:none;border-radius:50px;
+                                <button onclick="<?= $allEnrolled ? '' : 'openBulkEnrollModal()' ?>" <?= $allEnrolled ? 'Already Enrolled' : 'Bulk Enrollment' ?> style="background-color: <?= $allEnrolled ? '#9ca3af' : 'var(--neon-cyan)' ?>;color:#fff;border:none;border-radius:50px;
                                     padding:10px 20px;font-size:13px;font-weight:700;
                                     cursor:<?= $allEnrolled ? 'not-allowed' : 'pointer' ?>;
                                     display:flex;align-items:center;gap:8px;
@@ -2268,7 +2436,10 @@
                                         $stuInitial = strtoupper(substr($stu['name'], 0, 1));
                                         $sectionLabel = $stu['section_name'];
                                         ?>
-                                        <div class="student" data-name="<?= strtolower(htmlspecialchars($stu['name'])) ?>">
+                                        <div class="student" data-name="<?= strtolower(htmlspecialchars($stu['name'])) ?>"
+                                            data-student-id="<?= (int) ($stu['student_id'] ?? $stu['id'] ?? 0) ?>"
+                                            data-display-name="<?= htmlspecialchars($stu['name'], ENT_QUOTES) ?>"
+                                            data-section-label="<?= htmlspecialchars($sectionLabel ?? '', ENT_QUOTES) ?>">
                                             <div class="student-header">
                                                 <div class="icon">
                                                     <span><?= $stuInitial ?></span>
@@ -2667,6 +2838,7 @@
         });
 
         // ── EDIT ASSIGNMENT — with file handling ──
+        // Runs ONLY when the Edit button is clicked, never on page load
         window.openEditAssignment = function (el) {
             document.getElementById('edit-asg-id').value = el.dataset.id;
             document.getElementById('edit-asg-title').value = el.dataset.title;
@@ -2678,7 +2850,28 @@
             document.getElementById('edit-asg-due-date').value = el.dataset.dueDate;
             document.getElementById('edit-asg-due-time').value = el.dataset.dueTime;
 
-            // Reset file UI state
+            // ── Reset + load quiz/exam questions ──
+            const pointsInput = document.getElementById('edit-asg-points');
+            delete pointsInput.dataset.prev;
+
+            const quizBox = document.getElementById('edit-asg-quiz-box');
+            const addQBtn = quizBox.querySelector('.asg-questions-wrap + button');
+            quizBox.dataset.active = '0';
+            quizBox.dataset.page = '1';
+            quizBox.querySelector('.asg-questions-wrap').innerHTML = '';
+
+            let quiz = [];
+            try { quiz = JSON.parse(el.dataset.quiz || '[]'); } catch (err) { quiz = []; }
+            quiz.forEach(q => addAssignmentQuizQuestion(addQBtn, q));
+
+            toggleEditAssignmentQuiz();
+
+            // Load the saved switch state
+            const allowCb = document.querySelector('#edit-asg-quiz-box .asg-allow-sub-toggle');
+            allowCb.checked = (el.dataset.allowSubmission ?? '1') !== '0';
+            syncAllowSubmission(allowCb);
+
+            // ── Reset file UI state ──
             document.getElementById('edit-asg-remove-file').value = '';
             document.getElementById('edit-asg-file-input').value = '';
             document.getElementById('edit-asg-new-file').style.display = 'none';
@@ -2699,6 +2892,7 @@
             document.getElementById('editAssignmentOverlay').classList.add('open');
             document.body.style.overflow = 'hidden';
         };
+
         window.closeEditAssignmentModal = function () {
             document.getElementById('editAssignmentOverlay').classList.remove('open');
             document.body.style.overflow = '';
@@ -2736,31 +2930,10 @@
         });
     </script>
 
-    
+
 
     <script>
-        window.toggleNotifDropdown = function () {
-            const dropdown = document.getElementById('notifDropdown');
-            const isOpen = dropdown.style.display === 'block';
-            dropdown.style.display = isOpen ? 'none' : 'block';
 
-            // Mark as read the first time it's opened
-            if (!isOpen) {
-                fetch('/learning_management/public/?url=mark_notifications_read', { method: 'POST' })
-                    .then(() => {
-                        const badge = document.querySelector('#notifBellBtn span');
-                        if (badge) badge.remove();
-                    });
-            }
-        };
-
-        // Close on outside click
-        window.addEventListener('click', function (e) {
-            const notif = document.querySelector('.notification');
-            if (notif && !notif.contains(e.target)) {
-                document.getElementById('notifDropdown').style.display = 'none';
-            }
-        });
     </script>
 
     <script>
@@ -2815,15 +2988,15 @@
                 }
 
                 // Remember this tab for this specific class, survives plain reloads
-                sessionStorage.setItem(tabStorageKey, tabName);
+                // sessionStorage.setItem(tabStorageKey, tabName);
             }
 
             // Restore on load — priority: URL hash (#people) > sessionStorage > default (stream)
+            // Only the URL hash decides the starting tab; otherwise always start on Stream
             const hashTab = window.location.hash.replace('#', '');
-            const storedTab = sessionStorage.getItem(tabStorageKey);
             const initialTab = ['stream', 'classwork', 'people'].includes(hashTab)
                 ? hashTab
-                : (storedTab || 'stream');
+                : 'stream';
 
             activateTab(initialTab);
 
@@ -2982,6 +3155,45 @@
                 applyStreamFilters();
             });
         });
+
+        // ── CLASSWORK: filter by type ──
+        let currentCwType = 'all';
+
+        function applyClassworkFilter() {
+            const container = document.getElementById('tab-classwork');
+            const cards = Array.from(container.querySelectorAll('.assign-card'));
+            if (!cards.length) return; // "No assignments yet" state, nothing to filter
+
+            cards.forEach(card => {
+                const match = currentCwType === 'all' || card.dataset.type === currentCwType;
+                card.style.display = match ? '' : 'none';
+            });
+
+            let emptyMsg = container.querySelector('.cw-filter-empty');
+            const anyVisible = cards.some(c => c.style.display !== 'none');
+            if (!anyVisible) {
+                if (!emptyMsg) {
+                    emptyMsg = document.createElement('div');
+                    emptyMsg.className = 'empty-state cw-filter-empty';
+                    container.appendChild(emptyMsg);
+                }
+                const label = document.getElementById('cwTypeFilterLabel').textContent;
+                emptyMsg.innerHTML = '<i class="fa fa-filter"></i><p>No ' + label + ' classwork yet.</p>';
+                emptyMsg.style.display = '';
+            } else if (emptyMsg) {
+                emptyMsg.style.display = 'none';
+            }
+        }
+
+        document.querySelectorAll('#cwTypeFilterMenu a').forEach(a => {
+            a.addEventListener('click', () => {
+                currentCwType = a.dataset.value;
+                document.getElementById('cwTypeFilterLabel').textContent = a.textContent;
+                document.querySelectorAll('#cwTypeFilterMenu a').forEach(x => x.classList.toggle('active', x === a));
+                document.getElementById('cwTypeFilterMenu').classList.remove('open');
+                applyClassworkFilter();
+            });
+        });
     </script>
 
     <script>
@@ -3031,11 +3243,13 @@
             panel.innerHTML = `
         <div class="cc-field">
             <label class="cc-label">Module Title *</label>
-            <input type="text" name="cf_module_title[]" class="cc-input" placeholder="e.g. Module ${idx + 1}: Week 1-2" required>
+            <input type="text" name="cf_module_title[]" class="cc-input" placeholder="e.g. Module ${idx + 1}: Week 1-2">
+            <div class="cc-field-error" data-err="title"></div>
         </div>
         <div class="cc-field">
             <label class="cc-label">Description *</label>
-            <textarea name="cf_module_description[]" class="cc-input cc-textarea" placeholder="Brief description of this module" required></textarea>
+            <textarea name="cf_module_description[]" class="cc-input cc-textarea" placeholder="Brief description of this module"></textarea>
+            <div class="cc-field-error" data-err="desc"></div>
         </div>
         <div class="cc-field">
             <label class="cc-label">Attach PDF / Materials *</label>
@@ -3043,23 +3257,50 @@
             <button type="button" class="cc-add-file-btn cc-add-tab-btn" style="width:100%;justify-content:center;margin-top:8px;">
                 <i class="fa fa-plus"></i> Add File
             </button>
-            <input type="file" name="cf_module_pdf[${idx}][]" class="cc-file-input" accept=".pdf,.ppt,.pptx,.doc,.docx" multiple style="display:none;" required>
+            <div class="cc-field-error" data-err="file"></div>
+            <input type="file" name="cf_module_pdf[${idx}][]" class="cc-file-input" accept=".pdf,.ppt,.pptx,.doc,.docx" multiple style="display:none;">
         </div>`;
             panels.appendChild(panel);
 
             const addFileBtn = panel.querySelector('.cc-add-file-btn');
             const fileInput = panel.querySelector('.cc-file-input');
             const pdfList = panel.querySelector('.cc-pdf-list');
-            addFileBtn.addEventListener('click', () => fileInput.click());
-            fileInput.addEventListener('change', () => {
-                Array.from(fileInput.files).forEach(file => {
+            let picked = []; // files the teacher has chosen so far
+
+            // keep the real <input type="file"> in sync with the list shown
+            const syncInput = () => {
+                const dt = new DataTransfer();
+                picked.forEach(f => dt.items.add(f));
+                fileInput.files = dt.files;
+            };
+
+            const renderList = () => {
+                pdfList.innerHTML = '';
+                picked.forEach((file, i) => {
                     const item = document.createElement('div');
                     item.className = 'cc-pdf-item';
-                    item.innerHTML = `<i class="fa fa-file-pdf"></i><span>${file.name}</span><button type="button" class="cc-pdf-remove">&times;</button>`;
-                    item.querySelector('.cc-pdf-remove').addEventListener('click', () => item.remove());
+                    item.innerHTML = `<i class="fa fa-file-pdf"></i><span></span><button type="button" class="cc-pdf-remove">&times;</button>`;
+                    item.querySelector('span').textContent = file.name;
+                    item.querySelector('.cc-pdf-remove').addEventListener('click', () => {
+                        picked.splice(i, 1);
+                        syncInput();
+                        renderList();
+                    });
                     pdfList.appendChild(item);
                 });
+            };
+
+            addFileBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', () => {
+                picked = picked.concat(Array.from(fileInput.files)); // add, don't replace
+                syncInput();
+                renderList();
+                clearFieldError(panel, 'file');
             });
+
+            // clear text errors as soon as the teacher types
+            panel.querySelector('[name="cf_module_title[]"]').addEventListener('input', () => clearFieldError(panel, 'title'));
+            panel.querySelector('[name="cf_module_description[]"]').addEventListener('input', () => clearFieldError(panel, 'desc'));
 
             activateModuleTab(idx);
         }
@@ -3131,6 +3372,277 @@
     </script>
 
     <script>
+        // ══════════════════════════════════════════
+        // QUESTION BUILDER — shared by Quiz + Exam
+        // 15 questions per page, extra pages become tabs
+        // ══════════════════════════════════════════
+        const QUESTIONS_PER_PAGE = 15;
+
+        function isQuestionType(type) {
+            return type === 'Quiz' || type === 'Exam';
+        }
+
+        // Switch → writes 1/0 into the hidden input that gets submitted
+        function syncAllowSubmission(cb) {
+            const scope = cb.closest('.cc-tabpanel') || cb.closest('form');
+            scope.querySelector('.asg-allow-sub-val').value = cb.checked ? '1' : '0';
+            cb.closest('.asg-switch-row').querySelector('.asg-switch-hint').textContent = cb.checked
+                ? 'Students can also upload a document, image or video.'
+                : 'Students will only answer the questions — no file upload.';
+        }
+
+        function setQuestionBoxLabels(box, type) {
+            box.querySelector('.asg-q-heading').textContent =
+                type === 'Exam' ? 'Exam Questions' : 'Quiz Questions';
+        }
+
+        function goToQuestionPage(box, page) {
+            box.dataset.page = page;
+            refreshAssignmentQuizBox(box);
+        }
+
+        function refreshAssignmentQuizBox(box) {
+            const rows = Array.from(box.querySelectorAll('.asg-question-row'));
+            const total = rows.length;
+            const pages = Math.max(1, Math.ceil(total / QUESTIONS_PER_PAGE));
+
+            let page = parseInt(box.dataset.page || '1', 10);
+            page = Math.min(Math.max(page, 1), pages);
+            box.dataset.page = page;
+
+            // Number every question, show only the ones on the current page
+            rows.forEach((r, i) => {
+                r.querySelector('.asg-q-label').textContent = 'Question ' + (i + 1);
+                r.style.display = (Math.floor(i / QUESTIONS_PER_PAGE) + 1 === page) ? '' : 'none';
+            });
+
+            // Page tabs — only when there is more than one page
+            const pager = box.querySelector('.asg-q-pages');
+            pager.innerHTML = '';
+            if (pages > 1) {
+                for (let p = 1; p <= pages; p++) {
+                    const from = (p - 1) * QUESTIONS_PER_PAGE + 1;
+                    const to = Math.min(p * QUESTIONS_PER_PAGE, total);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'asg-q-page' + (p === page ? ' active' : '');
+                    btn.innerHTML = `Page ${p} <span class="asg-q-page-count">(${from}–${to})</span>`;
+                    btn.addEventListener('click', () => goToQuestionPage(box, p));
+                    pager.appendChild(btn);
+                }
+            }
+
+            box.querySelector('.asg-quiz-detail').textContent =
+                total ? `(${Math.ceil(total * 0.75)} of ${total} correct to pass)` : '';
+
+            // Points = number of questions (only while the builder is active)
+            if (box.dataset.active === '1') {
+                const scope = box.closest('.cc-tabpanel') || box.closest('form');
+                const pointsInput = scope.querySelector('.asg-points-col input');
+                if (pointsInput) pointsInput.value = Math.max(1, total);
+            }
+        }
+
+        function addAssignmentQuizQuestion(btn, data) {
+            const box = btn.closest('.asg-quiz-box');
+            const row = document.createElement('div');
+            row.className = 'asg-question-row';
+            row.style.cssText = 'border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;background:#f9fafb;';
+            row.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="asg-q-label" style="font-size:13px;font-weight:700;color:#374151;">Question</span>
+        <button type="button" class="cc-pdf-remove" onclick="removeAssignmentQuizQuestion(this)"><i class="fa fa-trash"></i></button>
+    </div>
+    <input type="hidden" data-q="id" value="">
+    <input type="text" data-q="text" class="cc-input" placeholder="Question text" style="margin-bottom:8px;">
+    <div class="row g-2">
+        <div class="col-6"><input type="text" data-q="choice_a" class="cc-input" placeholder="Choice A"></div>
+        <div class="col-6"><input type="text" data-q="choice_b" class="cc-input" placeholder="Choice B"></div>
+        <div class="col-6"><input type="text" data-q="choice_c" class="cc-input" placeholder="Choice C"></div>
+        <div class="col-6"><input type="text" data-q="choice_d" class="cc-input" placeholder="Choice D"></div>
+    </div>
+    <select data-q="correct" class="cc-input form-select" style="margin-top:8px;">
+        <option value="a">Correct answer: A</option>
+        <option value="b">Correct answer: B</option>
+        <option value="c">Correct answer: C</option>
+        <option value="d">Correct answer: D</option>
+    </select>`;
+
+            // Prefill when editing (set via .value so quotes/HTML are safe)
+            if (data) {
+                row.querySelectorAll('[data-q]').forEach(input => {
+                    if (data[input.dataset.q] !== undefined) input.value = data[input.dataset.q];
+                });
+            }
+
+            const wrap = box.querySelector('.asg-questions-wrap');
+            wrap.appendChild(row);
+
+            // A question added by clicking: jump to the page it landed on (e.g. #16 → Page 2)
+            if (!data) {
+                const count = wrap.querySelectorAll('.asg-question-row').length;
+                box.dataset.page = Math.ceil(count / QUESTIONS_PER_PAGE);
+            }
+
+            refreshAssignmentQuizBox(box);
+
+            if (!data) row.querySelector('[data-q="text"]').focus();
+        }
+
+        function removeAssignmentQuizQuestion(btn) {
+            const box = btn.closest('.asg-quiz-box');
+            btn.closest('.asg-question-row').remove();
+            refreshAssignmentQuizBox(box); // stays on the same page, or the last one if it's now empty
+        }
+
+        // Names the inputs for submit and checks every question.
+        // If one is empty, it opens the page that question is on.
+        function prepareQuestionBox(box, nameFor) {
+            const rows = box.querySelectorAll('.asg-question-row');
+            if (!rows.length) return false;
+
+            let firstBad = -1;
+            rows.forEach((row, q) => {
+                row.querySelectorAll('[data-q]').forEach(input => {
+                    input.name = nameFor(q, input.dataset.q);
+                    if (input.type === 'text' && input.value.trim() === '' && firstBad < 0) firstBad = q;
+                });
+            });
+
+            if (firstBad >= 0) {
+                goToQuestionPage(box, Math.floor(firstBad / QUESTIONS_PER_PAGE) + 1);
+                return false;
+            }
+            return true;
+        }
+
+        // ── CREATE modal: show/hide the builder for Quiz + Exam ──
+        function toggleAssignmentQuiz(select) {
+            const panel = select.closest('.cc-tabpanel');
+            const type = select.value;
+            const isQ = isQuestionType(type);
+            const box = panel.querySelector('.asg-quiz-box');
+            const wasQ = box.dataset.active === '1';
+            const fileInput = panel.querySelector('.cc-file-input');
+            const fileLabel = panel.querySelector('.asg-file-field .cc-label');
+            const pointsCol = panel.querySelector('.asg-points-col');
+            const typeCol = panel.querySelector('.asg-type-col');
+            const pointsInput = pointsCol.querySelector('input');
+
+            if (fileLabel) fileLabel.textContent = isQ ? 'Upload Materials (optional)' : 'Upload Materials *';
+
+            box.disabled = !isQ;               // disabled fields aren't submitted
+            box.style.display = isQ ? '' : 'none';
+
+            // Quiz/Exam: hide Points (1 point per question) and let Type fill the row
+            pointsCol.style.display = isQ ? 'none' : '';
+            typeCol.classList.toggle('col-6', !isQ);
+            typeCol.classList.toggle('col-12', isQ);
+
+            if (isQ) {
+                setQuestionBoxLabels(box, type);
+                if (!wasQ) pointsInput.dataset.prev = pointsInput.value;  // remember what they typed
+                box.dataset.active = '1';
+                if (!box.querySelector('.asg-question-row')) {
+                    addAssignmentQuizQuestion(box.querySelector('.asg-questions-wrap + button'));
+                } else {
+                    refreshAssignmentQuizBox(box);   // switching Quiz ↔ Exam keeps the questions
+                }
+            } else {
+                if (wasQ) pointsInput.value = pointsInput.dataset.prev || 100;
+                box.dataset.active = '0';
+            }
+        }
+
+        // ── EDIT modal: show/hide the builder for Quiz + Exam ──
+        window.toggleEditAssignmentQuiz = function () {
+            const form = document.getElementById('edit-assignment-form');
+            const type = document.getElementById('edit-asg-type').value;
+            const isQ = isQuestionType(type);
+            const box = document.getElementById('edit-asg-quiz-box');
+            const wasQ = box.dataset.active === '1';
+            const typeCol = form.querySelector('.asg-type-col');
+            const pointsCol = form.querySelector('.asg-points-col');
+            const pointsInput = document.getElementById('edit-asg-points');
+
+            box.disabled = !isQ;
+            box.style.display = isQ ? '' : 'none';
+            pointsCol.style.display = isQ ? 'none' : '';
+            typeCol.classList.toggle('col-6', !isQ);
+            typeCol.classList.toggle('col-12', isQ);
+
+            if (isQ) {
+                setQuestionBoxLabels(box, type);
+                if (!wasQ) pointsInput.dataset.prev = pointsInput.value;
+                box.dataset.active = '1';
+                if (!box.querySelector('.asg-question-row')) {
+                    addAssignmentQuizQuestion(box.querySelector('.asg-questions-wrap + button'));
+                } else {
+                    refreshAssignmentQuizBox(box);
+                }
+            } else {
+                if (wasQ && pointsInput.dataset.prev) pointsInput.value = pointsInput.dataset.prev;
+                box.dataset.active = '0';
+            }
+        };
+
+        // ── EDIT submit ──
+        document.getElementById('edit-assignment-form').addEventListener('submit', function (e) {
+            const type = document.getElementById('edit-asg-type').value;
+            if (!isQuestionType(type)) return;
+
+            const box = document.getElementById('edit-asg-quiz-box');
+            if (!prepareQuestionBox(box, (q, field) => `quiz[${q}][${field}]`)) {
+                e.preventDefault();
+                alert(`Please add at least one ${type.toLowerCase()} question and fill in the question text and all four choices.`);
+            }
+        });
+
+        // ── CREATE submit (names follow tab order, matching assignment_title[]) ──
+        document.getElementById('cc-assignment-form').addEventListener('submit', function (e) {
+            const panels = document.querySelectorAll('#cc-assign-panels .cc-tabpanel');
+            for (let p = 0; p < panels.length; p++) {
+                const panel = panels[p];
+                const idx = +panel.dataset.idx;
+
+                // Title is required
+                const title = panel.querySelector('input[name="assignment_title[]"]');
+                if (!title.value.trim()) {
+                    e.preventDefault();
+                    activateAssignTab(idx);          // open the tab first so the field is visible
+                    title.focus();
+                    alert('Please enter a title for this classwork.');
+                    return;
+                }
+
+                const type = panel.querySelector('select[name="assignment_type[]"]').value;
+
+                if (!isQuestionType(type)) {
+                    // Seatwork / Homework / Project / Performance need a file
+                    const fileInput = panel.querySelector('.cc-file-input');
+                    if (!fileInput.files.length) {
+                        e.preventDefault();
+                        activateAssignTab(idx);
+                        panel.querySelector('.cc-add-file-btn').style.borderColor = '#ef4444';
+                        alert('Please upload a file for this classwork.');
+                        return;
+                    }
+                    continue;
+                }
+
+                // Quiz / Exam need at least one complete question
+                const box = panel.querySelector('.asg-quiz-box');
+                if (!prepareQuestionBox(box, (q, field) => `assignment_quiz[${p}][${q}][${field}]`)) {
+                    e.preventDefault();
+                    activateAssignTab(idx);
+                    alert(`Please add at least one ${type.toLowerCase()} question and fill in the question text and all four choices.`);
+                    return;
+                }
+            }
+        });
+    </script>
+
+    <script>
         let ccAssignCount = 0;
 
         window.openCreateAssignmentModal = function () {
@@ -3183,10 +3695,10 @@
             <textarea name="assignment_instructions[]" class="cc-input cc-textarea" placeholder="Detailed instructions for students..."></textarea>
         </div>
         <div class="row">
-            <div class="col-6">
+            <div class="col-6 asg-type-col">
                 <div class="cc-field">
                     <label class="cc-label">Type *</label>
-                    <select name="assignment_type[]" class="cc-input form-select">
+                    <select name="assignment_type[]" class="cc-input form-select" onchange="toggleAssignmentQuiz(this)">
                         <option value="Seatwork">Seatwork</option>
                         <option value="Homework">Homework</option>
                         <option value="Project">Project</option>
@@ -3196,7 +3708,7 @@
                     </select>
                 </div>
             </div>
-            <div class="col-6">
+            <div class="col-6 asg-points-col">
                 <div class="cc-field">
                     <label class="cc-label">Points *</label>
                     <input type="number" name="assignment_points[]" class="cc-input" placeholder="e.g. 100" min="1" value="100">
@@ -3217,13 +3729,40 @@
                 </div>
             </div>
         </div>
-        <div class="cc-field">
+        <input type="hidden" name="assignment_allow_submission[]" class="asg-allow-sub-val" value="1">
+        <fieldset class="asg-quiz-box" disabled data-page="1" style="display:none;border:0;padding:0;margin:0 0 1rem;">
+            <label class="cc-label asg-q-heading">Quiz Questions</label>
+
+            <div class="asg-switch-row">
+                <div class="asg-switch-text">
+                    <strong>Allow student file submission</strong>
+                    <small class="asg-switch-hint">Students can also upload a document, image or video.</small>
+                </div>
+                <label class="asg-switch">
+                    <input type="checkbox" class="asg-allow-sub-toggle" checked onchange="syncAllowSubmission(this)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div style="font-size:13px;color:#6b7280;margin:.75rem 0;">
+                <i class="fa fa-circle-check" style="color:#00A8CC;"></i>
+                Passing score: <strong>75%</strong> <span class="asg-quiz-detail"></span>
+            </div>
+
+            <div class="asg-q-pages"></div>
+            <div class="asg-questions-wrap"></div>
+            <button type="button" class="cc-add-tab-btn" style="width:100%;justify-content:center;"
+                onclick="addAssignmentQuizQuestion(this)">
+                <i class="fa fa-plus"></i> Add question
+            </button>
+        </fieldset>
+        <div class="cc-field asg-file-field">
             <label class="cc-label">Upload Materials *</label>
             <div class="cc-pdf-list"></div>
             <button type="button" class="cc-add-file-btn cc-add-tab-btn" style="width:100%;justify-content:center;margin-top:8px;">
                 <i class="fa fa-plus"></i> Add File
             </button>
-            <input type="file" name="assignment_file[]" class="cc-file-input" accept=".pdf,.ppt,.pptx,.doc,.docx" style="display:none;" required>
+            <input type="file" name="assignment_file[]" class="cc-file-input" accept=".pdf,.ppt,.pptx,.doc,.docx" style="display:none;">
         </div>`;
             panels.appendChild(panel);
 
@@ -3232,6 +3771,7 @@
             const pdfList = panel.querySelector('.cc-pdf-list');
             addFileBtn.addEventListener('click', () => fileInput.click());
             fileInput.addEventListener('change', () => {
+                addFileBtn.style.borderColor = '';
                 pdfList.innerHTML = '';
                 const file = fileInput.files[0];
                 if (!file) return;
@@ -3259,6 +3799,183 @@
         }
 
         document.getElementById('cc-add-assign-tab').addEventListener('click', addAssignmentTab);
+    </script>
+
+    <script>
+        const SC_SUBJECT_ID = <?= (int) $subject_id ?>;
+        const SC_SECTION_ID = <?= (int) ($section_id ?? 0) ?>;
+
+        const scEsc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const SC_LABEL = { graded: 'Graded', submitted: 'Submitted', pending: 'Pending', missing: 'Missing' };
+
+        window.closeStudentWork = function () {
+            document.getElementById('studentWorkOverlay').classList.remove('open');
+            document.body.style.overflow = '';
+        };
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStudentWork(); });
+
+        // Click a student on the People tab
+        document.getElementById('studentListContainer').addEventListener('click', function (e) {
+            const row = e.target.closest('.student');
+            if (!row) return;
+            openStudentWork(row.dataset.studentId, row.dataset.displayName, row.dataset.sectionLabel);
+        });
+
+        function openStudentWork(studentId, name, sectionLabel) {
+            const list = document.getElementById('scList');
+            const sum = document.getElementById('scSummary');
+            document.getElementById('scName').textContent = name;
+            document.getElementById('scSection').textContent = sectionLabel || '';
+            sum.innerHTML = '';
+            list.innerHTML = '<div class="sc-state"><i class="fa fa-spinner fa-spin"></i> Loading…</div>';
+
+            document.getElementById('studentWorkOverlay').classList.add('open');
+            document.body.style.overflow = 'hidden';
+
+            const url = '/learning_management/public/?url=student_classwork_summary'
+                + '&student_id=' + encodeURIComponent(studentId || 0)
+                + '&name=' + encodeURIComponent(name)
+                + '&subject_id=' + SC_SUBJECT_ID
+                + '&section_id=' + SC_SECTION_ID;
+
+            fetch(url, { cache: 'no-store' })
+                .then(r => r.json())
+                .then(d => {
+                    if (!d.success) {
+                        list.innerHTML = '<div class="sc-state">' + scEsc(d.message || 'Could not load.') + '</div>';
+                        return;
+                    }
+
+                    sum.innerHTML =
+                        '<div class="sc-sum-box"><b>' + d.done + ' / ' + d.total + '</b><span>Completed</span></div>' +
+                        '<div class="sc-sum-box"><b>' + (d.average === null ? '—' : d.average + '%') + '</b><span>Average score</span></div>';
+
+                    if (!d.items.length) {
+                        list.innerHTML = '<div class="sc-state">No classwork in this class yet.</div>';
+                        return;
+                    }
+
+                    list.innerHTML = d.items.map(it => {
+                        const score = it.score === null ? '—' : it.score + ' / ' + it.max;
+                        const meta = [
+                            it.due ? 'Due ' + it.due : null,
+                            it.submitted ? 'Turned in: ' + it.submitted : null
+                        ].filter(Boolean).map(scEsc).join(' · ');
+                        return '<div class="sc-row">' +
+                            '<div class="sc-info">' +
+                            '<div class="sc-type">' + scEsc(it.type) + '</div>' +
+                            '<div class="sc-title">' + scEsc(it.title) + '</div>' +
+                            '<div class="sc-meta">' + meta + '</div>' +
+                            '</div>' +
+                            '<div class="sc-score">' + score + '</div>' +
+                            '<span class="sc-chip ' + it.status + '">' + SC_LABEL[it.status] + '</span>' +
+                            '</div>';
+                    }).join('');
+                })
+                .catch(() => {
+                    list.innerHTML = '<div class="sc-state">Network problem. Please try again.</div>';
+                });
+        }
+    </script>
+
+    <script>
+        const MAX_FILE = <?= (int) $maxFileBytes ?>;
+        const MAX_POST = <?= (int) $maxPostBytes ?>;
+        const mb = b => (b / 1048576).toFixed(1) + ' MB';
+
+        function checkUploadSizes(inputs) {
+            let total = 0;
+            for (const input of inputs) {
+                for (const f of input.files) {
+                    if (f.size > MAX_FILE) return `"${f.name}" is ${mb(f.size)}. The limit per file is ${mb(MAX_FILE)}.`;
+                    total += f.size;
+                }
+            }
+            if (total > MAX_POST - 512 * 1024) return `All files together are ${mb(total)}. The limit is ${mb(MAX_POST)}.`;
+            return null;
+        }
+
+        // Classwork — size check (runs after your existing validation)
+        document.getElementById('cc-assignment-form').addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
+            const sizeMsg = checkUploadSizes(this.querySelectorAll('.cc-file-input'));
+            if (sizeMsg) { e.preventDefault(); alert(sizeMsg); }
+        });
+
+        // ── Inline error helpers ──
+        function setFieldError(panel, key, msg) {
+            const box = panel.querySelector(`[data-err="${key}"]`);
+            if (!box) return;
+            box.innerHTML = '<i class="fa fa-circle-exclamation"></i><span></span>';
+            box.querySelector('span').textContent = msg;
+            box.classList.add('show');
+            const target = key === 'file'
+                ? panel.querySelector('.cc-add-file-btn')
+                : box.previousElementSibling;
+            if (target) target.classList.add('is-invalid');
+        }
+
+        function clearFieldError(panel, key) {
+            const box = panel.querySelector(`[data-err="${key}"]`);
+            if (!box) return;
+            box.classList.remove('show');
+            box.innerHTML = '';
+            const target = key === 'file'
+                ? panel.querySelector('.cc-add-file-btn')
+                : box.previousElementSibling;
+            if (target) target.classList.remove('is-invalid');
+        }
+
+        // Module (Stream) — inline errors, opens the first tab with a problem
+        document.getElementById('cc-module-form').addEventListener('submit', function (e) {
+            let firstBadIdx = null;
+            let total = 0;
+
+            for (const panel of document.querySelectorAll('#cc-module-panels .cc-tabpanel')) {
+                const idx = +panel.dataset.idx;
+                const title = panel.querySelector('[name="cf_module_title[]"]');
+                const desc = panel.querySelector('[name="cf_module_description[]"]');
+                const files = panel.querySelector('.cc-file-input').files;
+                let bad = false;
+
+                ['title', 'desc', 'file'].forEach(k => clearFieldError(panel, k));
+
+                if (!title.value.trim()) { setFieldError(panel, 'title', 'Please enter a module title.'); bad = true; }
+                if (!desc.value.trim()) { setFieldError(panel, 'desc', 'Please enter a description.'); bad = true; }
+
+                if (!files.length) {
+                    setFieldError(panel, 'file', 'Please attach at least one file (PDF, PPT or Word).');
+                    bad = true;
+                } else {
+                    for (const f of files) {
+                        if (f.size > MAX_FILE) {
+                            setFieldError(panel, 'file', `"${f.name}" is ${mb(f.size)}. The limit per file is ${mb(MAX_FILE)}.`);
+                            bad = true;
+                            break;
+                        }
+                        total += f.size;
+                    }
+                }
+
+                if (bad && firstBadIdx === null) firstBadIdx = idx;
+            }
+
+            if (firstBadIdx === null && total > MAX_POST - 512 * 1024) {
+                const first = document.querySelector('#cc-module-panels .cc-tabpanel');
+                setFieldError(first, 'file', `All files together are ${mb(total)}. The limit is ${mb(MAX_POST)}.`);
+                firstBadIdx = +first.dataset.idx;
+            }
+
+            if (firstBadIdx !== null) {
+                e.preventDefault();
+                activateModuleTab(firstBadIdx);
+                const err = document.querySelector(`#cc-module-panels .cc-tabpanel[data-idx="${firstBadIdx}"] .cc-field-error.show`);
+                if (err) err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
     </script>
 
 </body>

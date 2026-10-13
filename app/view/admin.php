@@ -457,14 +457,26 @@
             <?php
             function human_time_diff_dash($timestamp)
             {
-                $diff = time() - strtotime($timestamp);
+                if (!$timestamp)
+                    return 'just now';
+                $now = new DateTime('now', new DateTimeZone('Asia/Manila'));
+                $ago = new DateTime($timestamp, new DateTimeZone('Asia/Manila'));
+                $diff = max(0, $now->getTimestamp() - $ago->getTimestamp());
                 if ($diff < 60)
-                    return $diff . 's ago';
-                if ($diff < 3600)
-                    return floor($diff / 60) . 'm ago';
-                if ($diff < 86400)
-                    return floor($diff / 3600) . 'h ago';
-                return floor($diff / 86400) . 'd ago';
+                    return 'just now';
+                if ($diff < 3600) {
+                    $m = floor($diff / 60);
+                    return $m . ' min' . ($m == 1 ? '' : 's') . ' ago';
+                }
+                if ($diff < 86400) {
+                    $h = floor($diff / 3600);
+                    return $h . ' hour' . ($h == 1 ? '' : 's') . ' ago';
+                }
+                if ($diff < 604800) {
+                    $d = floor($diff / 86400);
+                    return $d . ' day' . ($d == 1 ? '' : 's') . ' ago';
+                }
+                return $ago->format('M j, Y');
             }
 
             $enrollGradeLabels = [];
@@ -502,9 +514,45 @@
 
             <main class="dash-main">
 
-                <div class="dash-header">
-                    <h2>Admin Dashboard</h2>
-                    <p>System overview — real-time enrollment and teacher analytics</p>
+                <div class="dash-header dash-header-flex">
+                    <div>
+                        <h2>Admin Dashboard</h2>
+                        <p>System overview — real-time enrollment and teacher analytics</p>
+                    </div>
+
+                    <?php
+                    $curLabel = $selectedYear['label'] ?? 'Select year';
+                    $curIsCurrent = !empty($selectedYear['is_current']);
+                    ?>
+                    <div class="ay-filter ay-dd" id="ayDd">
+                        <button type="button" class="ay-dd-btn" id="ayDdBtn">
+                            <span class="ay-icon"><i class="fa fa-calendar-alt"></i></span>
+                            <span class="ay-text">
+                                <label>School Year</label>
+                                <span class="ay-value">
+                                    <?= htmlspecialchars($curLabel) ?>
+                                    <?php if ($curIsCurrent): ?><em class="ay-badge">Current</em><?php endif; ?>
+                                </span>
+                            </span>
+                            <i class="fa fa-chevron-down ay-caret"></i>
+                        </button>
+
+                        <ul class="ay-dd-menu" id="ayDdMenu">
+                            <?php foreach ($academicYears as $ay):
+                                $isSel = $selectedYear && (int) $selectedYear['id'] === (int) $ay['id'];
+                                ?>
+                                <li>
+                                    <a href="/learning_management/public/?url=admin&ay=<?= (int) $ay['id'] ?>"
+                                        class="<?= $isSel ? 'selected' : '' ?>">
+                                        <span><?= htmlspecialchars($ay['label']) ?></span>
+                                        <?php if (!empty($ay['is_current'])): ?><em
+                                                class="ay-badge">Current</em><?php endif; ?>
+                                        <?php if ($isSel): ?><i class="fa fa-check"></i><?php endif; ?>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
                 </div>
 
                 <!-- Metric Cards -->
@@ -602,7 +650,7 @@
                                     $parts = explode(' ', $e['name']);
                                     $initials = implode('', array_map(fn($w) => strtoupper($w[0]), array_slice($parts, 0, 2)));
                                     $timeAgo = human_time_diff_dash($e['enrolled_at']);
-                                    $classLabel = $e['subject_name'] . ' · ' . $e['section_name'];
+                                    $classLabel = $e['grade_level'] . ' · ' . $e['section_name'];
                                     ?>
                                     <div class="enroll-item">
                                         <div class="e-avatar">
@@ -633,7 +681,7 @@
                     <div class="chart-card pending-card">
                         <div class="header">
                             <div class="header-left">
-                                <div class="chart-card-title"></i> Pending masterlist matches
+                                <div class="chart-card-title"></i> Pending masterlist
                                 </div>
                                 <div class="chart-card-desc">Imported students not yet matched
                                 </div>
@@ -646,29 +694,21 @@
 
                         <?php if (empty($pendingMasterlist)): ?>
                             <div class="pending-empty">
-                                <i class="fa fa-check-circle" style="font-size:48px;color:#00C950;"></i>
-                                <span>No pending masterlist records</span>
+                                <i class="fa fa-hourglass-half" style="font-size:48px;color:#9ca3af;"></i>
+                                <span>No pending masterlist</span>
                             </div>
                         <?php else: ?>
                             <div class="pending-body">
-                                <?php foreach ($pendingMasterlist as $s):
-                                    $fullName = trim($s['last_name'] . ', ' . $s['first_name']);
-                                    $initials = strtoupper(substr($s['first_name'], 0, 1) . substr($s['last_name'], 0, 1));
+                                <?php foreach ($pendingMasterlist as $m):
+                                    $fullName = trim($m['last_name'] . ', ' . $m['first_name'] . ' ' . ($m['middle_name'] ?? ''));
+                                    $initials = strtoupper(mb_substr($m['first_name'], 0, 1) . mb_substr($m['last_name'], 0, 1));
+                                    $classLabel = ($m['grade_level'] ?? '-') . ' · ' . ($m['section_name'] ?? '-');
                                     ?>
                                     <div class="pending-item">
-                                        <div class="p-avatar">
-                                            <?= htmlspecialchars($initials) ?>
-                                        </div>
+                                        <div class="p-avatar"><?= htmlspecialchars($initials) ?></div>
                                         <div class="p-info">
-                                            <p class="p-name">
-                                                <?= htmlspecialchars($fullName) ?>
-                                            </p>
-                                            <p class="p-section">
-                                                <?= htmlspecialchars($s['grade_level'] ?? 'No grade') ?> ·
-                                                <?= htmlspecialchars($s['section_name'] ?? 'No section') ?> ·
-                                                LRN
-                                                <?= htmlspecialchars($s['student_LRN']) ?>
-                                            </p>
+                                            <p class="p-name"><?= htmlspecialchars($fullName) ?></p>
+                                            <p class="p-section"><?= htmlspecialchars($classLabel) ?></p>
                                         </div>
                                         <span class="p-badge">Pending</span>
                                     </div>
@@ -861,6 +901,17 @@
                 plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed } } }
             }
         });
+    </script>
+
+    <script>
+        (function () {
+            const dd = document.getElementById('ayDd');
+            document.getElementById('ayDdBtn').addEventListener('click', e => {
+                e.stopPropagation();
+                dd.classList.toggle('open');
+            });
+            document.addEventListener('click', () => dd.classList.remove('open'));
+        })();
     </script>
 
 </body>

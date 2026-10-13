@@ -32,9 +32,18 @@
             gap: 6px;
             font-size: 13.5px;
             font-weight: 500;
-            color: var(--text-dim);
+            /* color: var(--text-dim); */
+            color: #ffffff;
+            font-weight: 600;
             text-decoration: none;
-            margin-bottom: 1.2rem;
+            margin-bottom: 1.5rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            background-color: var(--neon-cyan);
+        }
+
+        .mv-back-link .fa {
+            font-size: 11px;
         }
 
         .anv-back-link:hover {
@@ -71,7 +80,7 @@
             display: flex;
             flex-direction: column;
             gap: 1.2rem;
-            margin: 15px 0 0;
+            /* margin: 15px 0 0; */
             position: relative;
         }
 
@@ -453,6 +462,24 @@
         .rightbar {
             padding: 1.8rem 1.4rem 1.8rem 1.4rem;
         }
+
+        @media only screen and (max-width: 900px) {
+            .anv-card-top .anv-card-right {
+                display: none;
+            }
+
+        }
+
+        @media only screen and (max-width: 580px) {
+            .container-fluid .rightbar h2 {
+                /* margin-top: 1.5rem; */
+                margin: 0 0 6px;
+            }
+
+            .container-fluid .rightbar h2 {
+                margin-top: 0;
+            }
+        }
     </style>
 </head>
 
@@ -491,7 +518,19 @@
 
                 <?php else: ?>
 
+                    <input type="file" id="attachFileInput" hidden>
+                    <input type="file" id="attachImageInput" accept="image/*" hidden>
+                    <input type="file" id="attachVideoInput" accept="video/*" hidden>
+
+                    <div id="attachPreview" style="display:none; margin-top:10px;">
+                        <img id="previewImage" style="display:none; max-width:200px; border-radius:8px;" alt="">
+                        <video id="previewVideo" style="display:none; max-width:240px; border-radius:8px;" controls></video>
+                    </div>
+
                     <div class="navbar-bread">
+                        <div class="burger-notification">
+                            <?php include("../components/burder-button.php"); ?>
+                        </div>
                         <div class="bread-crambs">
                             Dashboard <i class="fa fa-chevron-right"></i>
                             My Subject
@@ -502,15 +541,14 @@
                         </div>
 
                         <div class="notification">
-                            <button>
-                                <i class="fa fa-bell"></i>
-                            </button>
+                            <?php include("../components/navbar.php"); ?>
                         </div>
                     </div>
 
                     <a href="/learning_management/public/?url=subjects&subject=<?= htmlspecialchars($subjectSlug) ?>"
                         class="mv-back-link">
                         <i class="fa fa-chevron-left"></i>
+                        Back to Stream
                     </a>
 
                     <div class="anv-main-card">
@@ -615,69 +653,61 @@
     </div>
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
 
-    <script>
-        (function typewriter() {
-            const el = document.getElementById('bonbonMessage');
-            if (!el) return;
+    <?php if ($announcement): ?>
+        <script>
+            (function typewriter() {
+                const el = document.getElementById('bonbonMessage');
+                if (!el) return;
 
-            const message = "Heads up! <?= htmlspecialchars(addslashes($announcement['title'])) ?> — check the reminder below for details.";
-            const speed = 20; // ms per character — lower = faster
-            let i = 0;
+                const message = "Heads up! " + <?= json_encode($announcement['title']) ?> + " — check the reminder below for details.";
+                const speed = 20;
+                let i = 0;
 
-            // cursor span that blinks while typing
-            const cursor = document.createElement('span');
-            cursor.className = 'typing-cursor';
-            el.appendChild(cursor);
+                const cursor = document.createElement('span');
+                cursor.className = 'typing-cursor';
+                el.appendChild(cursor);
 
-            function type() {
-                if (i < message.length) {
-                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                    i++;
-                    setTimeout(type, speed);
-                } else {
-                    // remove cursor once finished (optional)
-                    setTimeout(() => cursor.remove(), 1200);
+                function type() {
+                    if (i < message.length) {
+                        cursor.insertAdjacentText('beforebegin', message.charAt(i));
+                        i++;
+                        setTimeout(type, speed);
+                    } else {
+                        setTimeout(() => cursor.remove(), 1200);
+                    }
                 }
-            }
-
-            type();
-        })();
-    </script>
+                type();
+            })();
+        </script>
+    <?php endif; ?>
 
     <script>
         let annAttachedFile = null;
 
-        document.getElementById('attachFileInput').addEventListener('change', function () {
+        // Safe helper: only attach listener if the element exists
+        function on(id, evt, handler) {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener(evt, handler);
+        }
+
+        on('attachFileInput', 'change', function () {
             if (this.files[0]) setAnnFile(this.files[0], 'file');
         });
-        document.getElementById('attachImageInput').addEventListener('change', function () {
+        on('attachImageInput', 'change', function () {
             if (this.files[0]) setAnnFile(this.files[0], 'image');
         });
-        document.getElementById('attachVideoInput').addEventListener('change', function () {
+        on('attachVideoInput', 'change', function () {
             if (this.files[0]) setAnnFile(this.files[0], 'video');
         });
 
         function setAnnFile(file, type) {
             annAttachedFile = file;
-            const msgBox = document.getElementById('msgBox');
-            const msgIcon = document.getElementById('msgIcon');
-            const msgTextCol = document.getElementById('msgTextCol');
-            const msgTitle = document.getElementById('msgTitle');
-            const msgPlaceholder = document.getElementById('msgPlaceholder');
-            const msgActionBtn = document.getElementById('msgActionBtn');
 
-            msgBox.style.background = '#f0fdf4';
-            msgBox.style.borderColor = '#bbf7d0';
-            msgPlaceholder.style.display = 'none';
-            msgIcon.style.display = 'block';
-            msgTextCol.style.display = 'flex';
-            msgTitle.textContent = file.name;
-            msgActionBtn.style.background = '#00C950';
-
-            // Show preview
             const strip = document.getElementById('attachPreview');
             const img = document.getElementById('previewImage');
             const vid = document.getElementById('previewVideo');
+            if (!strip || !img || !vid) return;
+
             img.style.display = 'none';
             vid.style.display = 'none';
 
@@ -697,6 +727,7 @@
 
         function sendAnnMessage() {
             const input = document.getElementById('annMsgInput');
+            if (!input) return;
             const msg = input.value.trim();
             if (!msg && !annAttachedFile) {
                 input.style.outline = '2px solid #ef4444';
@@ -704,13 +735,12 @@
                 setTimeout(() => { input.style.outline = ''; input.placeholder = 'Message...'; }, 2500);
                 return;
             }
-            // Message sent feedback
             input.value = '';
             annAttachedFile = null;
-            alert('Message sent!'); // replace with your toast if needed
+            alert('Message sent!');
         }
 
-        document.getElementById('annMsgInput').addEventListener('keydown', function (e) {
+        on('annMsgInput', 'keydown', function (e) {
             if (e.key === 'Enter') sendAnnMessage();
         });
     </script>

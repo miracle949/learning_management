@@ -26,14 +26,16 @@
             /* color: #808080; */
             color: var(--text-dim);
             font-weight: 500;
-            margin: 0 0 1.5rem;
+            /* margin: 0 0 1.5rem; */
+            margin: 0;
         }
 
         .tc-filters {
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 1.8rem;
+            /* margin-bottom: 1.8rem; */
+            margin: 1.5rem 0 1.8rem;
         }
 
         .tc-filter-btn {
@@ -175,12 +177,13 @@
         }
 
         .tc-info h3 {
-            font-size: 15.5px;
-            font-weight: 700;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: "Orbitron", sans-serif;
             /* color: var(--green-dark, #065f46); */
             color: #1a1a1a;
             margin: 0 0 5px;
-            font-family: 'Poppins', sans-serif;
+            /* font-family: 'Poppins', sans-serif; */
         }
 
         .tc-schedule {
@@ -224,8 +227,11 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            background: #f3f4f6;
-            color: #374151;
+            /* background: #f3f4f6; */
+            /* color: #374151; */
+            color: var(--neon-cyan);
+            background: rgba(0, 119, 204, 0.08);
+            border: 1px solid var(--panel-border);
             border-radius: 20px;
             padding: 5px 13px;
             font-size: 12px;
@@ -234,7 +240,8 @@
 
         .tc-pill i {
             font-size: 10px;
-            color: #9ca3af;
+            /* color: #9ca3af; */
+            color: var(--neon-cyan);
         }
 
         .tc-pill.tc-pill-section {
@@ -287,6 +294,27 @@
         .tc-empty p {
             font-size: 14px;
             margin: 0;
+        }
+
+        .welcome-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .welcome-nav-acc {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .welcome-nav-acc button {
+            position: relative;
+            border: none;
+            outline: none;
+            font-size: 17px;
+            background: transparent;
+            color: var(--text-dim);
         }
     </style>
 </head>
@@ -351,8 +379,15 @@
                 ?>
 
                 <!-- Page header -->
-                <p class="tc-page-title">My Classes</p>
-                <p class="tc-page-sub">Manage your class and students here</p>
+                <div class="welcome-nav">
+                    <div class="welcome-nav-text">
+                        <p class="tc-page-title">My Classes</p>
+                        <p class="tc-page-sub">Manage your class and students here</p>
+                    </div>
+                    <div class="welcome-nav-acc">
+                        <?php include("../components/navbar2.php"); ?>
+                    </div>
+                </div>
 
                 <!-- Filter dropdowns -->
                 <div class="tc-filters">
@@ -434,7 +469,10 @@
                             <div class="tc-card" data-subject-id="<?= (int) $class['subject_id'] ?>"
                                 data-section="<?= htmlspecialchars($section) ?>">
                                 <!-- Banner image -->
-                                <div class="tc-banner <?= $banner ?>"></div>
+                                <div class="tc-banner"
+                                    style="background:var(--neon-cyan); display:flex; align-items:center; justify-content:center;">
+                                    <i class="fa fa-laptop-code" style="font-size:56px; color:rgba(255,255,255,.85);"></i>
+                                </div>
 
                                 <!-- Body -->
                                 <div class="tc-body">

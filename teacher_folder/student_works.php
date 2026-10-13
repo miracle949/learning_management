@@ -14,27 +14,65 @@
 <body>
 
     <?php
-    // Get parameters passed from records.php
     $assignment_id = isset($_GET['assignment_id']) ? (int) $_GET['assignment_id'] : 0;
     $subject_id = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
+    $grade_id = isset($_GET['grade_id']) ? (int) $_GET['grade_id'] : 0;
+    $section_id = isset($_GET['section_id']) ? (int) $_GET['section_id'] : 0;
 
-    // Reuse your existing TeacherController/model
     require_once "../app/models/Teacher.php";
     $teacherModel = new Teacher();
 
-    // Fetch assignment info and its submissions
     $assignmentInfo = $assignment_id ? $teacherModel->getAssignmentById($assignment_id) : null;
-    $submissions = $assignment_id ? $teacherModel->getSubmissions($assignment_id) : [];
+
+    if (!empty($assignmentInfo['section_id'])) {
+        $section_id = (int) $assignmentInfo['section_id'];
+    }
+
+    $submissions = $assignment_id ? $teacherModel->getSubmissions($assignment_id, $section_id) : [];
+
+    // Fallback: if grade/section were lost in the URL, take them from the assignment row
+    if (!$grade_id && !empty($assignmentInfo['grade_level_id'])) {
+        $grade_id = (int) $assignmentInfo['grade_level_id'];
+    }
+    if (!$section_id && !empty($assignmentInfo['section_id'])) {
+        $section_id = (int) $assignmentInfo['section_id'];
+    }
+    if (!$subject_id && !empty($assignmentInfo['subject_id'])) {
+        $subject_id = (int) $assignmentInfo['subject_id'];
+    }
+
+    // Shared query string so every link keeps the class context
+    $ctx = "&subject_id={$subject_id}&grade_id={$grade_id}&section_id={$section_id}";
+
+    // Only true when the teacher arrived from Class Records
+    $fromRecords = (($_GET['from'] ?? '') === 'records');
+    $recordsUrl = "/learning_management/public/?url=class_records&id={$subject_id}&grade_id={$grade_id}&section_id={$section_id}";
+    if ($fromRecords) {
+        $ctx .= '&from=records';
+    }
+
+    $backUrl = "/learning_management/public/?url=teacher_class&id={$subject_id}&grade_id={$grade_id}&section_id={$section_id}#classwork";
+
+    $isQuiz = in_array(strtolower($assignmentInfo['type'] ?? ''), ['quiz', 'exam'], true);
+    $quizResults = ($isQuiz && $assignment_id) ? $teacherModel->getAssignmentQuizResults($assignment_id, $section_id) : null;
     ?>
 
     <div class="container-fluid p-0">
-        <?php include("sidebar.php"); ?>
 
         <div class="rightbar">
 
             <main>
                 <div class="sidebar-works">
-                    <div class="student-sub-header">
+                    <div class="nav-back">
+                        <div class="mv-back-link">
+                            <a href="<?= $backUrl ?>" class="tc-manage">
+                                <i class="fa fa-chevron-left"></i>
+                                Back to Classwork
+                            </a>
+                        </div>
+                    </div>
+                    <div class="student-sub-header" <?php if ($isQuiz): ?>onclick="showQuizOverall()"
+                            style="cursor:pointer;" <?php endif; ?>>
                         <i class="fa fa-users"></i>
                         <p>All Students</p>
                     </div>
@@ -44,9 +82,12 @@
                     <div class="sidebar-list">
                         <?php foreach ($submissions as $loop_index => $sub):
                             $initials = strtoupper(substr($sub['student_name'] ?? 'S', 0, 1));
+                            $sid = (int) $sub['student_id'];
+                            $go = $isQuiz
+                                ? "showQuizStudent({$sid}, this)"
+                                : "window.location.href='/learning_management/public/?url=works&assignment_id={$assignment_id}{$ctx}&student_id={$sid}'";
                             ?>
-                            <div class="student"
-                                onclick="window.location.href='/learning_management/public/?url=works&assignment_id=<?= $assignment_id ?>&subject_id=<?= $subject_id ?>&student_index=<?= $loop_index ?>'">
+                            <div class="student" style="cursor:pointer" onclick="<?= $go ?>">
                                 <div class="name">
                                     <div class="icon"><span><?= $initials ?></span></div>
                                     <p><?= htmlspecialchars($sub['student_name'] ?? '—') ?></p>
@@ -54,9 +95,8 @@
                                 <div class="grade">
                                     <p>
                                         <?= $sub['points_earned'] !== null && $sub['points_earned'] !== ''
-                                            ? (int) $sub['points_earned']
-                                            : '__' ?>
-                                        /<?= (int) ($assignmentInfo['points'] ?? 100) ?>
+                                            ? (int) $sub['points_earned'] : '__' ?>
+                                        / <?= (int) ($assignmentInfo['points'] ?? 100) ?>
                                     </p>
                                 </div>
                             </div>
@@ -112,7 +152,7 @@
                                     Cancel
                                 </button>
                                 <button id="save-due-btn"
-                                    style="padding:8px 18px;background:#00C950;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">
+                                    style="padding:8px 18px;background:var(--neon-cyan);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">
                                     Save
                                 </button>
                             </div>
@@ -121,42 +161,500 @@
                         </div>
                     </div>
 
-                    <div class="parent-submit-file">
-                        <?php foreach ($submissions as $loop_index => $sub):
-                            $initials = strtoupper(substr($sub['student_name'] ?? 'S', 0, 1));
-                            $filePath = $sub['file_path'] ?? '';
-                            $fileName = basename($filePath);
-                            $cleanName = preg_replace('/^[a-f0-9]+_/', '', $fileName);
-                            if ($filePath && !str_starts_with($filePath, '/') && !str_starts_with($filePath, 'http')) {
-                                $filePath = '/learning_management/' . $filePath;
-                            }
-                            $worksUrl = "/learning_management/public/?url=works&assignment_id={$assignment_id}&subject_id={$subject_id}&student_index={$loop_index}";
-                            ?>
-                            <div class="student-submit" style="cursor:pointer"
-                                onclick="window.location.href='<?= $worksUrl ?>'">
-                                <div class="student-header">
-                                    <div class="icon"><span><?= $initials ?></span></div>
-                                    <p><?= htmlspecialchars($sub['student_name'] ?? '—') ?></p>
-                                </div>
-                                <div class="student-body">
-                                    <div class="file-box">
-                                        <i class="fa fa-file-pdf" style="font-size:2rem;color:#e53e3e;"></i>
-                                    </div>
-                                    <p style="font-weight: 500;"><?= htmlspecialchars($cleanName) ?></p>
-                                    <p style="background-color: var(--green-light);
-    color: var(--green);color: var(--green); font-weight: 600; margin: 5px 0 0;">Submitted</p>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
+                    <?php if (!$isQuiz): ?>
+                        <div class="parent-submit-file">
+                            <?php foreach ($submissions as $loop_index => $sub):
+                                $initials = strtoupper(substr($sub['student_name'] ?? 'S', 0, 1));
+                                $filePath = $sub['file_path'] ?? '';
+                                $fileName = basename($filePath);
+                                $cleanName = preg_replace('/^[a-f0-9]+_/', '', $fileName);
 
-                        <?php if (empty($submissions)): ?>
-                            <div style="grid-column:1/-1;text-align:center;padding:1rem;color:#9ca3af; display: flex; align-items: center; gap: 1rem;">
-                                <i class="fa fa-inbox"
-                                    style="font-size:2rem;opacity:.3;display:block;"></i>
-                                <p class="m-0">No submissions yet.</p>
+                                $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                                if (in_array($ext, ['mp4', 'mov', 'webm', 'avi', 'mkv'])) {
+                                    $fileIcon = 'fa-file-video';
+                                    $iconColor = '#7c3aed';
+                                } elseif (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'])) {
+                                    $fileIcon = 'fa-file-image';
+                                    $iconColor = '#16a34a';
+                                } elseif (in_array($ext, ['doc', 'docx'])) {
+                                    $fileIcon = 'fa-file-word';
+                                    $iconColor = '#2b579a';
+                                } elseif (in_array($ext, ['ppt', 'pptx'])) {
+                                    $fileIcon = 'fa-file-powerpoint';
+                                    $iconColor = '#d97706';
+                                } else {
+                                    $fileIcon = 'fa-file-pdf';
+                                    $iconColor = '#e53e3e';
+                                }
+
+                                if ($filePath && !str_starts_with($filePath, '/') && !str_starts_with($filePath, 'http')) {
+                                    $filePath = '/learning_management/' . $filePath;
+                                }
+                                $worksUrl = "/learning_management/public/?url=works&assignment_id={$assignment_id}{$ctx}&student_id=" . (int) $sub['student_id'];
+                                ?>
+                                <div class="student-submit" style="cursor:pointer"
+                                    onclick="window.location.href='<?= $worksUrl ?>'">
+                                    <div class="student-header">
+                                        <div class="icon"><span><?= $initials ?></span></div>
+                                        <p><?= htmlspecialchars($sub['student_name'] ?? '—') ?></p>
+                                    </div>
+                                    <div class="student-body">
+                                        <div class="file-box">
+                                            <i class="fa <?= $fileIcon ?>" style="font-size:2rem;color:<?= $iconColor ?>;"></i>
+                                        </div>
+                                        <p style="font-weight: 500;"><?= htmlspecialchars($cleanName) ?></p>
+                                        <p style="color: var(--green);color: var(--green); font-weight: 600; margin: 5px 0 0;">
+                                            Submitted</p>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+
+                            <?php if (empty($submissions)): ?>
+                                <div
+                                    style="grid-column:1/-1;text-align:center;padding:1rem;color:#9ca3af; display: flex; align-items: center; gap: 1rem;">
+                                    <i class="fa fa-inbox" style="font-size:2rem;opacity:.3;display:block;"></i>
+                                    <p class="m-0">No submissions yet.</p>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($quizResults): ?>
+                        <?php
+                        $qs = $quizResults['questions'];
+                        $stuResult = $quizResults['students'];
+                        $totalQ = count($qs);
+                        $totalStu = count($stuResult);
+                        $sumCorrect = array_sum(array_column($stuResult, 'correct'));
+                        $avg = ($totalQ && $totalStu) ? round($sumCorrect / $totalStu, 1) : 0;
+                        ?>
+                        <div class="qr-wrap">
+                            <h5 class="qr-title">Quiz Results</h5>
+
+                            <div id="qr-overall">
+                                <?php if (!$quizResults['answers_available'] && $totalStu > 0): ?>
+                                    <div
+                                        style="display:flex;gap:10px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:12px 16px;font-size:13.5px;margin-bottom:1rem;">
+                                        <i class="fa fa-triangle-exclamation" style="margin-top:2px;"></i>
+                                        <div>
+                                            <?php if (($quizResults['reason'] ?? '') === 'edited'): ?>
+                                                The quiz questions were changed after students answered, so we can't show who got
+                                                each question right or wrong.
+                                            <?php else: ?>
+                                                Students' individual answers for this quiz weren't saved, so we can't show who got
+                                                each question right or wrong.
+                                                Only their total scores are available.
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="qr-summary">
+                                    <div class="qr-box"><b>
+                                            <?= $totalQ ?>
+                                        </b><span>Questions</span></div>
+                                    <div class="qr-box"><b>
+                                            <?= $totalStu ?>
+                                        </b><span>Students submitted</span></div>
+                                    <div class="qr-box"><b>
+                                            <?= $avg ?> /
+                                            <?= $totalQ ?>
+                                        </b><span>Average correct</span></div>
+                                </div>
+
+                                <?php
+                                // ── Chart data ──
+                                $qAcc = [];
+                                foreach ($qs as $i => $q) {
+                                    $rs = $q['results'] ?? [];
+                                    $t = count($rs);
+                                    $okN = 0;
+                                    foreach ($rs as $r) {
+                                        if (!empty($r['is_correct'])) {
+                                            $okN++;
+                                        }
+                                    }
+                                    $p = $t ? (int) round(($okN / $t) * 100) : 0;
+                                    $qAcc[] = [
+                                        'n' => $i + 1,
+                                        'pct' => $p,
+                                        'ok' => $okN,
+                                        'total' => $t,
+                                        'cls' => $p >= 80 ? 'easy' : ($p >= 50 ? 'moderate' : 'hard'),
+                                    ];
+                                }
+
+                                $dist = array_fill(0, $totalQ + 1, 0);
+                                foreach ($stuResult as $stu) {
+                                    $c = min((int) $stu['correct'], $totalQ);
+                                    $dist[$c]++;
+                                }
+                                $maxDist = max(1, max($dist));
+                                ?>
+
+                                <?php if ($totalQ > 0 && $totalStu > 0): ?>
+                                    <div class="qr-charts">
+
+                                        <!-- Accuracy per question -->
+                                        <div class="qr-chart-card">
+                                            <div class="qr-chart-head">
+                                                <h6>Accuracy per question</h6>
+                                                <div class="qr-chart-legend">
+                                                    <span><i class="dot easy"></i>Easy</span>
+                                                    <span><i class="dot moderate"></i>Moderate</span>
+                                                    <span><i class="dot hard"></i>Hard</span>
+                                                </div>
+                                            </div>
+                                            <div class="qr-chart-scroll">
+                                                <div class="qr-chart">
+                                                    <div class="qr-yaxis"><span>100%</span><span>50%</span><span>0%</span></div>
+                                                    <div class="qr-plot">
+                                                        <?php foreach ($qAcc as $a): ?>
+                                                            <div class="qr-col"
+                                                                title="Q<?= $a['n'] ?>: <?= $a['ok'] ?> of <?= $a['total'] ?> correct (<?= $a['pct'] ?>%)">
+                                                                <span class="qr-col-val">
+                                                                    <?= $a['pct'] ?>%
+                                                                </span>
+                                                                <div class="qr-col-bar <?= $a['cls'] ?>"
+                                                                    style="height:<?= max($a['pct'], 2) ?>%"></div>
+                                                                <span class="qr-col-lbl">Q
+                                                                    <?= $a['n'] ?>
+                                                                </span>
+                                                            </div>
+                                                        <?php endforeach; ?>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Score distribution -->
+                                        <div class="qr-chart-card">
+                                            <div class="qr-chart-head">
+                                                <h6>Score distribution</h6>
+                                                <span class="qr-chart-sub">Students per score</span>
+                                            </div>
+                                            <div class="qr-chart-scroll">
+                                                <div class="qr-chart">
+                                                    <div class="qr-yaxis">
+                                                        <span>
+                                                            <?= $maxDist ?>
+                                                        </span>
+                                                        <span>
+                                                            <?= $maxDist > 1 ? round($maxDist / 2, 1) : '' ?>
+                                                        </span>
+                                                        <span>0</span>
+                                                    </div>
+                                                    <div class="qr-plot">
+                                                        <?php foreach ($dist as $score => $count):
+                                                            $h = ($count / $maxDist) * 100;
+                                                            $scorePct = $totalQ ? ($score / $totalQ) * 100 : 0;
+                                                            $cls = $scorePct >= 80 ? 'easy' : ($scorePct >= 50 ? 'moderate' : 'hard');
+                                                            ?>
+                                                            <div class="qr-col"
+                                                                title="<?= $count ?> student<?= $count === 1 ? '' : 's' ?> scored <?= $score ?>/<?= $totalQ ?>">
+                                                                <span class="qr-col-val">
+                                                                    <?= $count ?>
+                                                                </span>
+                                                                <div class="qr-col-bar <?= $cls ?>"
+                                                                    style="height:<?= $count ? max($h, 2) : 0 ?>%"></div>
+                                                                <span class="qr-col-lbl">
+                                                                    <?= $score ?>/
+                                                                    <?= $totalQ ?>
+                                                                </span>
+                                                            </div>
+                                                        <?php endforeach; ?>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                <?php endif; ?>
+
+                                <!-- Per student -->
+                                <table class="qr-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Student</th>
+                                            <th>Correct</th>
+                                            <th>Wrong</th>
+                                            <th>Score</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($stuResult as $stu):
+                                            $wrongTotal = $stu['wrong'] + $stu['unanswered'];
+                                            ?>
+                                            <tr>
+                                                <td>
+                                                    <?= htmlspecialchars($stu['name']) ?>
+                                                </td>
+                                                <td class="qr-ok">
+                                                    <?= $stu['correct'] ?>
+                                                </td>
+                                                <td class="qr-bad">
+                                                    <?= $wrongTotal ?>
+                                                </td>
+                                                <td>
+                                                    <?= $stu['correct'] ?> /
+                                                    <?= $totalQ ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                        <?php if (empty($stuResult)): ?>
+                                            <tr>
+                                                <td colspan="4" style="color:#9ca3af;">No submissions yet.</td>
+                                            </tr>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+
+                                <!-- Per question -->
+                                <?php foreach ($qs as $i => $q):
+                                    $right = strtolower($q['correct_ans'] ?? '');
+
+                                    // Split results + count how many picked each choice
+                                    $okList = [];
+                                    $badList = [];
+                                    $picks = ['a' => 0, 'b' => 0, 'c' => 0, 'd' => 0];
+                                    $noAnswer = 0;
+                                    foreach ($q['results'] as $r) {
+                                        if (!empty($r['is_correct'])) {
+                                            $okList[] = $r;
+                                        } else {
+                                            $badList[] = $r;
+                                        }
+                                        $sel = strtolower((string) ($r['selected'] ?? ''));
+                                        if (isset($picks[$sel])) {
+                                            $picks[$sel]++;
+                                        } else {
+                                            $noAnswer++;
+                                        }
+                                    }
+                                    $respTotal = count($q['results']);
+                                    $okCount = count($okList);
+                                    $badCount = count($badList);
+                                    $okPct = $respTotal ? round(($okCount / $respTotal) * 100) : 0;
+                                    $badPct = $respTotal ? 100 - $okPct : 0;
+
+                                    if ($okPct >= 80) {
+                                        $level = 'easy';
+                                        $levelText = 'Easy';
+                                    } elseif ($okPct >= 50) {
+                                        $level = 'moderate';
+                                        $levelText = 'Moderate';
+                                    } else {
+                                        $level = 'hard';
+                                        $levelText = 'Hard';
+                                    }
+                                    ?>
+                                    <div class="qr-q">
+                                        <div class="qr-q-head">
+                                            <div class="qr-q-left">
+                                                <span class="qr-q-num"><?= $i + 1 ?></span>
+                                                <div class="qr-q-text"><?= htmlspecialchars($q['question']) ?></div>
+                                            </div>
+                                            <?php if ($quizResults['answers_available'] && $respTotal): ?>
+                                                <div class="qr-score-pill <?= $level ?>">
+                                                    <b><?= $okPct ?>%</b>
+                                                    <span><?= $levelText ?></span>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+
+                                        <?php if ($quizResults['answers_available']): ?>
+                                            <!-- Correct vs wrong bar -->
+                                            <div class="qr-split">
+                                                <div class="qr-split-bar">
+                                                    <?php if ($respTotal): ?>
+                                                        <div class="seg ok" style="width:<?= $okPct ?>%"></div>
+                                                        <div class="seg bad" style="width:<?= $badPct ?>%"></div>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <div class="qr-split-legend">
+                                                    <span class="qr-ok"><i class="fa fa-check"></i> <?= $okCount ?> correct</span>
+                                                    <span class="qr-bad"><i class="fa fa-xmark"></i> <?= $badCount ?> wrong</span>
+                                                </div>
+                                            </div>
+                                        <?php endif; ?>
+
+                                        <!-- Choices with how many students picked each -->
+                                        <div class="qr-dist">
+                                            <?php foreach (['a', 'b', 'c', 'd'] as $letter):
+                                                $text = $q['choice_' . $letter] ?? '';
+                                                if ($text === '' || $text === null)
+                                                    continue;
+                                                $isRight = ($letter === $right);
+                                                $n = $picks[$letter];
+                                                $pct = $respTotal ? round(($n / $respTotal) * 100) : 0;
+                                                ?>
+                                                <div class="qr-opt <?= $isRight ? 'correct' : '' ?>">
+                                                    <div class="qr-opt-top">
+                                                        <span class="qr-opt-letter"><?= strtoupper($letter) ?></span>
+                                                        <span class="qr-opt-text">
+                                                            <?= htmlspecialchars($text) ?>
+                                                            <?php if ($isRight): ?>
+                                                                <em class="qr-opt-tag"><i class="fa fa-check"></i> Correct answer</em>
+                                                            <?php endif; ?>
+                                                        </span>
+                                                        <?php if ($quizResults['answers_available']): ?>
+                                                            <span class="qr-opt-count"><b><?= $n ?></b>
+                                                                <?= $n === 1 ? 'student' : 'students' ?> · <?= $pct ?>%</span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                    <?php if ($quizResults['answers_available']): ?>
+                                                        <div class="qr-opt-bar">
+                                                            <div style="width:<?= $pct ?>%"></div>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </div>
+                                            <?php endforeach; ?>
+
+                                            <?php if ($quizResults['answers_available'] && $noAnswer > 0): ?>
+                                                <div class="qr-noans"><i class="fa fa-circle-minus"></i> <?= $noAnswer ?> did not
+                                                    answer</div>
+                                            <?php endif; ?>
+                                        </div>
+
+                                        <?php if ($quizResults['answers_available'] && $respTotal): ?>
+                                            <!-- Student list: collapsed, scrollable, filterable -->
+                                            <details class="qr-details">
+                                                <summary>
+                                                    <span><i class="fa fa-users"></i> View student responses
+                                                        (<?= $respTotal ?>)</span>
+                                                    <i class="fa fa-chevron-down qr-caret"></i>
+                                                </summary>
+
+                                                <div class="qr-filter">
+                                                    <button type="button" class="qr-fbtn active"
+                                                        onclick="filterResp(this,'all')">All (<?= $respTotal ?>)</button>
+                                                    <button type="button" class="qr-fbtn" onclick="filterResp(this,'ok')">Correct
+                                                        (<?= $okCount ?>)</button>
+                                                    <button type="button" class="qr-fbtn" onclick="filterResp(this,'bad')">Wrong
+                                                        (<?= $badCount ?>)</button>
+                                                </div>
+
+                                                <div class="qr-resp-scroll">
+                                                    <table class="qr-resp">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Student</th>
+                                                                <th>Answered</th>
+                                                                <th class="t-right">Result</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <?php foreach ($q['results'] as $r):
+                                                                $sel = strtolower((string) ($r['selected'] ?? ''));
+                                                                $selText = isset($picks[$sel]) ? ($q['choice_' . $sel] ?? '') : '';
+                                                                $isOk = !empty($r['is_correct']);
+                                                                ?>
+                                                                <tr data-res="<?= $isOk ? 'ok' : 'bad' ?>">
+                                                                    <td>
+                                                                        <span
+                                                                            class="qr-avatar"><?= strtoupper(substr($r['name'] ?? 'S', 0, 1)) ?></span>
+                                                                        <?= htmlspecialchars($r['name']) ?>
+                                                                    </td>
+                                                                    <td>
+                                                                        <?php if (isset($picks[$sel])): ?>
+                                                                            <b><?= strtoupper($sel) ?>.</b>
+                                                                            <?= htmlspecialchars($selText) ?>
+                                                                        <?php else: ?>
+                                                                            <span class="qr-none">No answer</span>
+                                                                        <?php endif; ?>
+                                                                    </td>
+                                                                    <td class="t-right">
+                                                                        <span
+                                                                            class="qr-badge <?= $isOk ? 'ok' : 'bad' ?>"><?= $isOk ? 'Correct' : 'Wrong' ?></span>
+                                                                    </td>
+                                                                </tr>
+                                                            <?php endforeach; ?>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </details>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+
+                                <?php if (empty($qs)): ?>
+                                    <p style="color:#9ca3af;font-size:13px;">This quiz has no questions saved.</p>
+                                <?php endif; ?>
+
                             </div>
-                        <?php endif; ?>
-                    </div>
+
+
+
+                            <?php foreach ($stuResult as $sid => $stu): ?>
+                                <div class="qr-stu-panel" id="qr-stu-<?= (int) $sid ?>" style="display:none;">
+
+                                    <div class="back-parent">
+                                        <?php if ($fromRecords): ?>
+                                            <div class="mv-back-link">
+                                                <a href="<?= $recordsUrl ?>" class="tc-manage">
+                                                    <i class="fa fa-table-list"></i>
+                                                    Back to Class Records
+                                                </a>
+                                            </div>
+                                        <?php endif; ?>
+                                        <button type="button" class="qr-back-btn" onclick="showQuizOverall()">
+                                            <i class="fa fa-chevron-left"></i> Back to all students
+                                        </button>
+                                    </div>
+
+                                    <div class="qr-stu-head">
+                                        <b>
+                                            <?= htmlspecialchars($stu['name']) ?>
+                                        </b>
+                                        <span>
+                                            <span class="qr-ok">Correct (
+                                                <?= (int) $stu['correct'] ?>)
+                                            </span>
+                                            <span class="qr-bad">Wrong (
+                                                <?= (int) ($stu['wrong'] + $stu['unanswered']) ?>)
+                                            </span>
+                                        </span>
+                                    </div>
+
+                                    <?php foreach ($qs as $i => $q):
+                                        $res = null;
+                                        foreach ($q['results'] as $r) {
+                                            if ((int) ($r['sid'] ?? 0) === (int) $sid) {
+                                                $res = $r;
+                                                break;
+                                            }
+                                        }
+                                        $right = strtolower($q['correct_ans'] ?? '');
+                                        ?>
+                                        <div class="qr-q">
+                                            <div class="qr-q-head">
+                                                <div class="qr-q-text">
+                                                    <?= ($i + 1) ?>.
+                                                    <?= htmlspecialchars($q['question']) ?>
+                                                </div>
+                                                <?php if ($res !== null): ?>
+                                                    <span class="qr-badge <?= $res['is_correct'] ? 'ok' : 'bad' ?>">
+                                                        <?= $res['is_correct'] ? 'Correct' : 'Wrong' ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
+                                            <?php foreach (['a', 'b', 'c', 'd'] as $letter):
+                                                $text = $q['choice_' . $letter] ?? '';
+                                                if ($text === '' || $text === null)
+                                                    continue;
+                                                $isRight = ($letter === $right);
+                                                ?>
+                                                <div
+                                                    class="qr-choice <?= $isRight ? 'correct' : '' ?> <?= (!$isRight && $res && $res['selected'] === $letter) ? 'wrong' : '' ?>">
+                                                    <?= strtoupper($letter) ?>.
+                                                    <?= htmlspecialchars($text) ?>
+                                                    <?= $isRight ? ' ✓ Correct answer' : '' ?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </main>
         </div>
@@ -183,6 +681,56 @@
         <span style="color:#00C950;font-size:16px;">✓</span>
         <span id="saveToastMsg">Due date updated!</span>
     </div>
+
+    <script>
+        function showQuizStudent(sid, el) {
+            const overall = document.getElementById('qr-overall');
+            if (!overall) return;
+            overall.style.display = 'none';
+            document.querySelectorAll('.qr-stu-panel').forEach(p => p.style.display = 'none');
+            const panel = document.getElementById('qr-stu-' + sid);
+            if (panel) panel.style.display = 'block';
+            document.querySelectorAll('.sidebar-list .student').forEach(s => s.classList.remove('active'));
+            if (el) el.classList.add('active');
+        }
+
+        function showQuizOverall() {
+            const overall = document.getElementById('qr-overall');
+            if (!overall) return;
+            overall.style.display = 'block';
+            document.querySelectorAll('.qr-stu-panel').forEach(p => p.style.display = 'none');
+            document.querySelectorAll('.sidebar-list .student').forEach(s => s.classList.remove('active'));
+            window.scrollTo({ top: 0 });
+        }
+
+        function filterResp(btn, mode) {
+            const box = btn.closest('.qr-details');
+            box.querySelectorAll('.qr-fbtn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            box.querySelectorAll('.qr-resp tbody tr').forEach(tr => {
+                tr.style.display = (mode === 'all' || tr.dataset.res === mode) ? '' : 'none';
+            });
+        }
+
+        // Coming from Class Records: open this student's quiz panel directly
+        (function () {
+            const sid = <?= (int) ($_GET['student_id'] ?? 0) ?>;
+            if (!sid) return;
+
+            const panel = document.getElementById('qr-stu-' + sid);
+            if (!panel) return; // student has no quiz result, stay on the overview
+
+            // Highlight the matching student in the left sidebar
+            let match = null;
+            document.querySelectorAll('.sidebar-list .student').forEach(function (el) {
+                if ((el.getAttribute('onclick') || '').indexOf('showQuizStudent(' + sid + ',') === 0) {
+                    match = el;
+                }
+            });
+
+            showQuizStudent(sid, match);
+        })();
+    </script>
 
     <script>
         function showSaveToast(msg) {

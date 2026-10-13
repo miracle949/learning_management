@@ -18,7 +18,6 @@
 
         <div class="rightbar">
             <main>
-
                 <?php if ($subject): ?>
                     <div class="header">
                         <div class="card">

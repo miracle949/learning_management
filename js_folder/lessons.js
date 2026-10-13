@@ -20,6 +20,99 @@ var QZ_LOCKED = false;
 var QUIZ_JUST_COMPLETED = false;
 
 /* ==========================
+   BONBON RESULT MOOD
+   Shared by quiz, drag & drop, connect the dots, arrange the steps.
+   100%        -> perfect.png
+   75% - 99%   -> passed.png
+   below 75%   -> failed.png
+========================== */
+var BONBON_PASSING_SCORE = 75;
+var BONBON_DEFAULT_IMG = '../images/robot-ai10.png';
+var BONBON_RESULT_IMGS = {
+    perfect: '../images/perfect.png',
+    passed: '../images/passed.png',
+    failed: '../images/failed.png'
+};
+
+function bonbonScorePct(correct, total) {
+    return total > 0 ? Math.round((correct / total) * 100) : 0;
+}
+
+function bonbonTier(pct) {
+    if (pct >= 100) return 'perfect';
+    if (pct >= BONBON_PASSING_SCORE) return 'passed';
+    return 'failed';
+}
+
+function bonbonRemark(pct) {
+    switch (bonbonTier(pct)) {
+        case 'perfect':
+            return 'Perfect score — you got every single one right! Amazing work!';
+        case 'passed':
+            return 'You passed! Great job — take a quick look at the ones you missed.';
+        default:
+            return 'You need at least ' + BONBON_PASSING_SCORE + '% to pass. Don\'t worry — review your answers below and learn from them!';
+    }
+}
+
+// Swaps the robot picture inside an overlay (and clears the arrange-steps -100px offset)
+function bonbonSetImage(overlaySelector, src, pop) {
+    var overlay = document.querySelector(overlaySelector);
+    var parent = overlay && overlay.querySelector('.BonBon-parent');
+    var img = parent && parent.querySelector('img');
+    if (!img) return;
+
+    if (img.getAttribute('src') !== src) img.src = src;
+    parent.style.marginTop = '';
+
+    parent.classList.remove('bonbon-result-pop');
+    if (pop) {
+        void parent.offsetWidth; // restart animation
+        parent.classList.add('bonbon-result-pop');
+    }
+
+    if (typeof adjustBonBonPosition === 'function') adjustBonBonPosition(overlaySelector);
+}
+
+function bonbonShowResult(overlaySelector, pct) {
+    bonbonSetImage(overlaySelector, BONBON_RESULT_IMGS[bonbonTier(pct)], true);
+}
+
+/* ---------- Quiz-only: BonBon shows ONLY on the results screen ---------- */
+function qzBonBonHide() {
+    var parent = document.getElementById('qzBonBon');
+    if (parent) parent.style.display = 'none';
+}
+
+function qzBonBonShow(correct, total) {
+    var parent = document.getElementById('qzBonBon');
+    if (!parent) return;
+    var pct = bonbonScorePct(correct, total);
+    parent.style.display = '';
+
+    var msg = document.getElementById('qzOverlayMessage');
+    if (msg) {
+        msg.textContent = 'You got ' + correct + ' out of ' + total + ' correct (' + pct + '%)! ' + bonbonRemark(pct);
+    }
+    bonbonShowResult('#qzOverlay', pct);
+}
+
+// Looks at which results panel is visible (live or after-reload review) and shows/hides BonBon
+function qzSyncBonBon() {
+    var live = document.getElementById('qzResults');
+    var review = document.getElementById('qzReviewResults');
+    var visible = null;
+    if (live && live.style.display === 'block') visible = live;
+    else if (review && review.style.display === 'block') visible = review;
+
+    if (!visible) { qzBonBonHide(); return; }
+
+    var correct = parseInt(visible.dataset.correct, 10) || 0;
+    var total = parseInt(visible.dataset.total, 10) || 0;
+    qzBonBonShow(correct, total);
+}
+
+/* ==========================
    ACTIVITY STAGE STATE
    (mirrors UNIFIED_QZ, but for the one-question-at-a-time
    hands-on activity carousel)
@@ -56,6 +149,14 @@ function ddCategoryDescriptions(cat, hint) {
 
     // Generic fallback — no description was set for this category in the DB.
     return 'Sort the cards that belong under "' + cat + '".';
+}
+
+// Finds the teacher's description for an item (by its label)
+function ddItemDescription(gameTitle, label) {
+    var state = DD_STAGE[gameTitle];
+    if (!state) return '';
+    var item = state.items.filter(function (it) { return it.label === label; })[0];
+    return item && item.description ? String(item.description).trim() : '';
 }
 
 var DD_PER_PAGE = 3;
@@ -286,8 +387,29 @@ function ddPickNextCategoryHint(gameTitle) {
     var categories = (state.pageCategories && state.pageCategories[state.page])
         ? state.pageCategories[state.page]
         : Object.keys(state.categoryCounts);
-    var candidates = categories.filter(function (c) { return c !== state.currentCategory; });
-    if (!candidates.length) candidates = categories;
+
+    // Which boxes on THIS page already have a card dropped in them?
+    var pageItems = ddPageItems(state, state.page);
+    var filled = {};
+    pageItems.forEach(function (it) {
+        var chosen = state.answers[it.label];
+        if (chosen) filled[chosen] = true;
+    });
+
+    // Only talk about boxes that are still empty
+    var emptyCats = categories.filter(function (c) { return !filled[c]; });
+
+    if (!emptyCats.length) {
+        // Every box has a card, but some cards on this page are still in the item row
+        var left = pageItems.filter(function (it) { return !state.answers[it.label]; }).length;
+        ddSetBubble(gameTitle, 'Every box has a card now, but ' + left + ' card' + (left === 1 ? ' is' : 's are') +
+            ' still left. A box can hold more than one — tap a card to read what it does.');
+        state.currentCategory = null;
+        return;
+    }
+
+    var candidates = emptyCats.filter(function (c) { return c !== state.currentCategory; });
+    if (!candidates.length) candidates = emptyCats;
 
     var next = candidates[Math.floor(Math.random() * candidates.length)];
     state.currentCategory = next;
@@ -342,6 +464,13 @@ function ddBindDocPointer() {
             p.ghost = ddMakeGhost(p.card, p.rect);
             p.card.classList.add('dragging');
             document.body.style.userSelect = 'none';
+
+            // BonBon reads the item's description while it is being dragged
+            var dragLabel = p.card.dataset.item;
+            var dragDesc = ddItemDescription(p.gameTitle, dragLabel);
+            if (dragDesc) {
+                ddSetBubble(p.gameTitle, '"' + dragLabel + '" — ' + dragDesc + ' Drop it into the category it belongs to.');
+            }
         }
 
         e.preventDefault();
@@ -507,10 +636,16 @@ function ddSelectItem(gameTitle, itemEl) {
     itemEl.classList.add('selected');
     state.selectedItemEl = itemEl;
 
+    var label = itemEl.dataset.item;
+    var desc = ddItemDescription(gameTitle, label);
+    var intro = desc ? '"' + label + '" — ' + desc + ' ' : '';
+
     if (itemEl.classList.contains('placed')) {
-        ddSetBubble(gameTitle, 'Tap a different category to move "' + itemEl.dataset.item + '", or tap the items area above to remove it.');
+        ddSetBubble(gameTitle, intro + 'Tap a different category to move it, or tap the items area above to remove it.');
     } else {
-        ddSetBubble(gameTitle, 'Now tap the category "' + itemEl.dataset.item + '" belongs to.');
+        ddSetBubble(gameTitle, intro + (desc
+            ? 'Now tap the category it belongs to.'
+            : 'Now tap the category "' + label + '" belongs to.'));
     }
 }
 
@@ -676,6 +811,7 @@ function openDragDropStage(gameTitle) {
     section.style.display = 'block';
     overlay.classList.remove('qz-closing');
     overlay.classList.add('open');
+    bonbonSetImage('#ddOverlay', BONBON_DEFAULT_IMG);
     overlay.scrollTop = 0;
 
     document.body.dataset.prevOverflow = document.body.style.overflow || '';
@@ -692,10 +828,10 @@ function openDragDropStage(gameTitle) {
     ddWireBoard(section);
     ddRenderPage(gameTitle);
     ddShowPageCategories(gameTitle);   // only 3 boxes
-    ddUpdateBoardNav(gameTitle);
+    // ddUpdateBoardNav(gameTitle);
     ddPickNextCategoryHint(gameTitle);
-    ddPickNextCategoryHint(gameTitle);
-    adjustBonBonPosition('#ddOverlay', 450);
+    // ddPickNextCategoryHint(gameTitle);
+    // adjustBonBonPosition('#ddOverlay', 450);
 
     if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
         sessionStorage.setItem('dragdrop_open_lesson_' + LESSON_DATA.lessonId, gameTitle);
@@ -766,8 +902,10 @@ function openDragDropReviewStage(gameTitle) {
     document.body.dataset.prevOverflow = document.body.style.overflow || '';
     document.body.style.overflow = 'hidden';
 
+    var pct = parseInt(section.dataset.accuracy, 10) || 0;
     var msgEl = document.getElementById('ddOverlayMessage');
-    if (msgEl) msgEl.textContent = 'Here\'s how you did on "' + gameTitle + '"!';
+    if (msgEl) msgEl.textContent = 'Here\'s how you did on "' + gameTitle + '" — you scored ' + pct + '%. ' + bonbonRemark(pct);
+    bonbonShowResult('#ddOverlay', pct);
 
     adjustBonBonPosition('#ddOverlay', 450);
 
@@ -1270,8 +1408,12 @@ function openArrangeStage(gameTitle) {
     arrRenderList(gameTitle);
     arrApplyLockState(gameTitle);
 
-    var botImg = document.getElementById('arrOverlayBot');
-    if (botImg) botImg.src = (state && state.locked) ? '../images/drop-drag-left.png' : '../images/robot-ai10.png';
+    // Playing the game → normal robot (or the "check your answer" robot if locked)
+    bonbonSetImage('#arrOverlay', (state && state.locked) ? '../images/drop-drag-left.png' : BONBON_DEFAULT_IMG);
+    if (state && state.locked) {
+        var bonParent = document.getElementById('BonBonOverlay');
+        if (bonParent) bonParent.style.marginTop = '-100px';
+    }
 
     var msgEl = document.getElementById('arrOverlayMessage');
     if (msgEl) {
@@ -1345,8 +1487,10 @@ function openArrangeReviewStage(gameTitle) {
     document.body.dataset.prevOverflow = document.body.style.overflow || '';
     document.body.style.overflow = 'hidden';
 
+    var pct = parseInt(section.dataset.accuracy, 10) || 0;
     var msgEl = document.getElementById('arrOverlayMessage');
-    if (msgEl) msgEl.textContent = 'Here\'s how you did on "' + gameTitle + '"!';
+    if (msgEl) msgEl.textContent = 'Here\'s how you did on "' + gameTitle + '" — you scored ' + pct + '%. ' + bonbonRemark(pct);
+    bonbonShowResult('#arrOverlay', pct);   // perfect / passed / failed image
     adjustBonBonPosition('#arrOverlay', 450);
 
     if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
@@ -1430,12 +1574,12 @@ function arrShowResults(gameTitle, correct, total) {
     var results = section.querySelector('.dd-results');
     if (board) board.style.display = 'none';
 
-    var pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+    var pct = bonbonScorePct(correct, total);
     var msgEl = document.getElementById('arrOverlayMessage');
     if (msgEl) {
-        msgEl.textContent = 'You placed ' + correct + ' out of ' + total + ' steps correctly (' + pct + '%)! ' +
-            (pct === 100 ? 'Perfect order!' : pct >= 70 ? 'Great job!' : 'Nice try — review your order below.');
+        msgEl.textContent = 'You placed ' + correct + ' out of ' + total + ' steps correctly (' + pct + '%)! ' + bonbonRemark(pct);
     }
+    bonbonShowResult('#arrOverlay', pct); // also clears the -100px offset set by arrReady()
 
     if (results) {
         results.style.display = 'block';
@@ -1443,6 +1587,14 @@ function arrShowResults(gameTitle, correct, total) {
         var pctLabel = results.querySelector('.qz-accuracy-pct');
         if (fill) requestAnimationFrame(function () { fill.style.width = pct + '%'; });
         if (pctLabel) pctLabel.textContent = pct + '%';
+
+        // NEW — Performance Stats card
+        var countEl = results.querySelector('.qz-result-count');
+        var pillCorrect = results.querySelector('.pill-correct');
+        var pillIncorrect = results.querySelector('.pill-incorrect');
+        if (countEl) countEl.textContent = total + ' step' + (total === 1 ? '' : 's');
+        if (pillCorrect) pillCorrect.innerHTML = '<i class="fa fa-check"></i> ' + correct + ' Correct';
+        if (pillIncorrect) pillIncorrect.innerHTML = '<i class="fa fa-times"></i> ' + (total - correct) + ' Incorrect';
 
         var list = results.querySelector('.dd-review-list');
         if (list) {
@@ -1851,6 +2003,7 @@ function openConnectPairsStage(gameTitle) {
     section.style.display = 'block';
     overlay.classList.remove('qz-closing');
     overlay.classList.add('open');
+    bonbonSetImage('#cpOverlay', BONBON_DEFAULT_IMG);
     overlay.scrollTop = 0;
 
     document.body.dataset.prevOverflow = document.body.style.overflow || '';
@@ -1943,7 +2096,9 @@ function openConnectPairsReviewStage(gameTitle) {
     document.body.dataset.prevOverflow = document.body.style.overflow || '';
     document.body.style.overflow = 'hidden';
 
-    cpSetBubble('Here\'s how you did on "' + gameTitle + '"!');
+    var pct = parseInt(section.dataset.accuracy, 10) || 0;
+    cpSetBubble('Here\'s how you did on "' + gameTitle + '" — you scored ' + pct + '%. ' + bonbonRemark(pct));
+    bonbonShowResult('#cpOverlay', pct);
     adjustBonBonPosition('#cpOverlay', 450);
 
     if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
@@ -2021,19 +2176,18 @@ function cpShowResults(gameTitle, correct, total) {
     if (!state || !section) { closeConnectPairsStage(gameTitle); return; }
 
     var board = section.querySelector('.cp-board');
+    var boardTitle = section.querySelector('.cp-board-title');
+    var navRow = section.querySelector('.qz-nav-row');
     var results = section.querySelector('.dd-results');
-    var counter = section.querySelector('.cp-counter');
-    var progressTrack = section.querySelector('.qz-progress-track');
-    var questionCard = section.querySelector('.dd-question-card');
 
+    // NEW — hide the title plaque and the Edit/Ready/Finish row once results show
     if (board) board.style.display = 'none';
-    if (counter) counter.style.display = 'none';
-    if (progressTrack) progressTrack.style.display = 'none';
-    if (questionCard) questionCard.style.display = 'none';
+    if (boardTitle) boardTitle.style.display = 'none';
+    if (navRow) navRow.style.display = 'none';
 
-    var pct = total > 0 ? Math.round((correct / total) * 100) : 0;
-    cpSetBubble('You matched ' + correct + ' out of ' + total + ' correctly (' + pct + '%)! ' +
-        (pct === 100 ? 'Perfect score!' : pct >= 70 ? 'Great job!' : 'Nice try — review your matches below.'));
+    var pct = bonbonScorePct(correct, total);
+    cpSetBubble('You matched ' + correct + ' out of ' + total + ' correctly (' + pct + '%)! ' + bonbonRemark(pct));
+    bonbonShowResult('#cpOverlay', pct);
 
     if (results) {
         results.style.display = 'block';
@@ -2042,25 +2196,35 @@ function cpShowResults(gameTitle, correct, total) {
         if (fill) requestAnimationFrame(function () { fill.style.width = pct + '%'; });
         if (pctLabel) pctLabel.textContent = pct + '%';
 
+        // NEW — Performance Stats card (was left at its static "0" defaults)
+        var countEl = results.querySelector('.qz-result-count');
+        var pillCorrect = results.querySelector('.pill-correct');
+        var pillIncorrect = results.querySelector('.pill-incorrect');
+        if (countEl) countEl.textContent = total + ' pair' + (total === 1 ? '' : 's');
+        if (pillCorrect) pillCorrect.innerHTML = '<i class="fa fa-check"></i> ' + correct + ' Correct';
+        if (pillIncorrect) pillIncorrect.innerHTML = '<i class="fa fa-times"></i> ' + (total - correct) + ' Incorrect';
+
         var list = results.querySelector('.dd-review-list');
         if (list) {
             list.innerHTML = '';
             state.pairs.forEach(function (p) {
                 var given = state.answers[p.left];
                 var isCorrect = given === p.right;
-                var row = document.createElement('div');
-                row.className = 'question-card';
-                row.innerHTML =
-                    '<div class="q-num-label">Item</div>' +
-                    '<div class="q-text">' + escHtml(p.left) + '</div>' +
-                    '<div class="review-choice" style="' + (isCorrect
-                        ? 'border-color:var(--neon-green);background: rgba(57, 255, 158, .10); color: var(--neon-green)'
-                        : 'border-color:#ff4d6d; background: rgba(255, 77, 109, .10); color: #ff4d6d;') + '">' +
-                    '<span style="font-weight:700;margin-right:8px;">' + (isCorrect ? '✓ Correct' : '✗ Incorrect') + '</span>' +
-                    'Your match: ' + escHtml(given || '—') +
-                    (!isCorrect ? '<span style="margin-left:auto;color:#ff4d6d;">Correct: ' + escHtml(p.right) + '</span>' : '') +
-                    '</div>';
-                list.appendChild(row);
+                var color = isCorrect ? 'var(--neon-green)' : '#ff4d6d';
+
+                var item = document.createElement('div');
+                item.className = 'arr-item';
+                item.style.cssText = 'border-color:' + color + ';cursor:default;';
+                item.innerHTML = '<span class="arr-item-text" style="color:' + color + ';">' +
+                    escHtml(p.left) + ' → ' + escHtml(given || '—') + '</span>';
+                list.appendChild(item);
+
+                if (!isCorrect) {
+                    var note = document.createElement('div');
+                    note.style.cssText = 'font-size:12px;color:#ff4d6d;margin:-8px 0 12px 4px;font-weight:600;';
+                    note.textContent = 'Correct match: ' + escHtml(p.right);
+                    list.appendChild(note);
+                }
             });
         }
     }
@@ -2167,10 +2331,9 @@ function ddShowResults(gameTitle, correct, total) {
     if (progressTrack) progressTrack.style.display = 'none';
     if (questionCard) questionCard.style.display = 'none';
 
-    var pct = total > 0 ? Math.round((correct / total) * 100) : 0;
-    var scoreMsg = 'You matched ' + correct + ' out of ' + total + ' correctly (' + pct + '%)! ' +
-        (pct === 100 ? 'Perfect score!' : pct >= 70 ? 'Great job!' : 'Nice try — review your answers below.');
-    ddSetBubble(gameTitle, scoreMsg);
+    var pct = bonbonScorePct(correct, total);
+    ddSetBubble(gameTitle, 'You matched ' + correct + ' out of ' + total + ' correctly (' + pct + '%)! ' + bonbonRemark(pct));
+    bonbonShowResult('#ddOverlay', pct);
 
     if (results) {
         results.style.display = 'block';
@@ -2185,22 +2348,22 @@ function ddShowResults(gameTitle, correct, total) {
             state.items.forEach(function (item) {
                 var given = state.answers[item.label];
                 var isCorrect = given === item.category;
+
                 var row = document.createElement('div');
-                row.className = 'question-card';
+                row.className = 'arr-item dd-res-item ' + (isCorrect ? 'dd-res-correct' : 'dd-res-wrong');
                 row.innerHTML =
-                    '<div class="q-num-label">Item</div>' +
-                    '<div class="q-text">' + escHtml(item.label) + '</div>' +
-                    (item.subtitle ? '<div style="font-size:12.5px;color:var(--text-dim);margin:-6px 0 10px;">' + escHtml(item.subtitle) + '</div>' : '') +
-                    '<div class="review-choice" style="' + (isCorrect
-                        ? 'border-color:var(--neon-green);background: rgba(57, 255, 158, .10); color: var(--neon-green)'
-                        : 'border-color:#ff4d6d; background: rgba(255, 77, 109, .10); color: #ff4d6d;') + '">' +
-                    '<span style="font-weight:700;margin-right:8px;">' +
-                    (isCorrect ? '✓ Correct' : '✗ Incorrect') +
-                    '</span>' +
-                    'Your answer: ' + escHtml(given || '—') +
-                    (!isCorrect ? '<span style="margin-left:auto;color:#ff4d6d;">Correct: ' + escHtml(item.category) + '</span>' : '') +
-                    '</div>';
+                    '<span class="arr-item-text">' +
+                    escHtml(item.label) + ' → ' + escHtml(given || '—') +
+                    (item.description ? '<span class="dd-res-sub">' + escHtml(item.description) + '</span>' : '') +
+                    '</span>';
                 list.appendChild(row);
+
+                if (!isCorrect) {
+                    var note = document.createElement('div');
+                    note.className = 'dd-res-note';
+                    note.textContent = 'Correct category: ' + item.category;
+                    list.appendChild(note);
+                }
             });
         }
     }
@@ -2427,6 +2590,7 @@ function qzUpdateNav() {
     if (nextBtn) {
         if (QZ_LOCKED) {
             nextBtn.disabled = false;
+            nextBtn.classList.remove('is-finish'); // review mode = wood color, not green
             if (UNIFIED_QZ.cur === total - 1) {
                 nextBtn.innerHTML = 'View Results <i class="fa fa-arrow-right"></i>';
                 nextBtn.onclick = function () { backToQuizResultsFromReview(); };
@@ -2445,9 +2609,11 @@ function qzUpdateNav() {
 
         if (UNIFIED_QZ.cur === total - 1) {
             nextBtn.innerHTML = 'Finish <i class="fa fa-check"></i>';
+            nextBtn.classList.add('is-finish');
             nextBtn.onclick = function () { finishQuiz(); };
         } else {
             nextBtn.innerHTML = 'Next <i class="fa fa-chevron-right"></i>';
+            nextBtn.classList.remove('is-finish');
             nextBtn.onclick = function () { qzNav(1); };
         }
     }
@@ -2649,11 +2815,18 @@ function renderQuizResultsUI(stage, results) {
     if (pillIncorrect) pillIncorrect.innerHTML = '<i class="fa fa-times"></i> ' + incorrect + ' Incorrect';
     if (pct) pct.textContent = accuracy + '%';
 
+    results.dataset.correct = correct;
+    results.dataset.total = total;
+
     stage.style.display = 'none';
     results.style.display = 'block';
+    qzSyncBonBon();
 
     var exitBtn = document.querySelector('#section-quizzes .btn-exit-quiz');
     if (exitBtn) exitBtn.style.display = 'none';
+
+    var menuBtn = document.getElementById('qzMenuBtn');
+    if (menuBtn) menuBtn.style.display = 'none';
 
     if (fill) {
         fill.style.width = '0%';
@@ -2681,8 +2854,10 @@ function renderQuizResultsUI(stage, results) {
     if (backBtn) {
         backBtn.onclick = function () {
             results.style.display = 'none';
+            qzSyncBonBon();
             stage.style.display = 'block';
             if (exitBtn) exitBtn.style.display = '';
+            if (menuBtn) menuBtn.style.display = '';
 
             enterQuizReviewMode();
 
@@ -2710,6 +2885,10 @@ function enterQuizReviewMode() {
         if (isCorrect) btn.classList.add('qz-correct');
         if (picked && !isCorrect) btn.classList.add('qz-wrong');
     });
+
+    // Menu is only useful once answers are checked
+    var menuBtn = document.getElementById('qzMenuBtn');
+    if (menuBtn) menuBtn.style.display = '';
 }
 
 function backToQuizResultsFromReview() {
@@ -2720,6 +2899,8 @@ function backToQuizResultsFromReview() {
 
     var exitBtn = document.querySelector('#section-quizzes .btn-exit-quiz');
     if (exitBtn) exitBtn.style.display = 'none';
+
+    qzSyncBonBon();
 }
 
 /* =========================================================
@@ -2805,12 +2986,14 @@ function actUpdateNav() {
 
         if (ACT_STAGE.cur === total - 1) {
             nextBtn.innerHTML = 'Finish <i class="fa fa-check"></i>';
+            nextBtn.classList.add('is-finish');
             nextBtn.onclick = function () {
                 checkLessonComplete();
                 closeActivityStage();
             };
         } else {
             nextBtn.innerHTML = 'Next <i class="fa fa-chevron-right"></i>';
+            nextBtn.classList.remove('is-finish');
             nextBtn.onclick = function () { actNav(1); };
         }
     }
@@ -2870,6 +3053,195 @@ function qzReviewUpdateNav() {
 }
 
 /* ==========================
+   QUIZ SIDE PANEL — jump to any question
+========================== */
+function qzRelocateSidePanel() {
+    // #qzSidePanel / #qzSidePanelBackdrop start out nested inside
+    // #section-quizzes, which later gets moved into #qzOverlay.
+    // #qzOverlay ends its open-animation with a lingering `transform`,
+    // which turns it into the containing block for any `position:fixed`
+    // descendant — breaking the panel's off-screen translateX(100%),
+    // so it peeks in visible by default instead of staying hidden.
+    // Keeping the panel a direct child of <body> (like #qzOverlay itself)
+    // avoids that entirely.
+    var panel = document.getElementById('qzSidePanel');
+    var backdrop = document.getElementById('qzSidePanelBackdrop');
+    if (panel && panel.parentElement !== document.body) {
+        document.body.appendChild(panel);
+    }
+    if (backdrop && backdrop.parentElement !== document.body) {
+        document.body.appendChild(backdrop);
+    }
+}
+document.addEventListener('DOMContentLoaded', qzRelocateSidePanel);
+
+function toggleQzMenu() {
+    var menuBtn = document.getElementById('qzMenuBtn');
+    if (menuBtn && menuBtn.style.display === 'none') return;
+
+    qzRelocateSidePanel();
+    var panel = document.getElementById('qzSidePanel');
+    if (!panel) return;
+    if (panel.classList.contains('open')) {
+        closeQzMenu();
+    } else {
+        openQzMenu();
+    }
+}
+
+function openQzMenu() {
+    qzRelocateSidePanel();
+    renderQzMenuGrid();
+    var panel = document.getElementById('qzSidePanel');
+    var backdrop = document.getElementById('qzSidePanelBackdrop');
+    if (panel) panel.classList.add('open');
+    if (backdrop) backdrop.classList.add('open');
+}
+
+function closeQzMenu() {
+    var panel = document.getElementById('qzSidePanel');
+    var backdrop = document.getElementById('qzSidePanelBackdrop');
+    if (panel) panel.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+}
+
+function renderQzMenuGrid() {
+    var grid = document.getElementById('qzSidePanelGrid');
+    var legend = document.getElementById('qzSidePanelLegend');
+    var sub = document.getElementById('qzSidePanelSub');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    var reviewBlocks = document.querySelectorAll('.qz-review-block');
+    var liveBlocks = document.querySelectorAll('.qz-question-block:not(.act-question-block):not(.qz-review-block)');
+
+    function showCorrectWrongLegend(correctCount, wrongCount, total) {
+        if (sub) sub.textContent = correctCount + ' correct, ' + wrongCount + ' incorrect out of ' + total;
+        if (legend) {
+            legend.innerHTML =
+                '<span><span class="dot correct"></span> Correct</span>' +
+                '<span><span class="dot wrong"></span> Incorrect</span>';
+        }
+    }
+
+    if (reviewBlocks.length) {
+        // REVIEW MODE (after reload) — show correct / wrong
+        var correctCount = 0, wrongCount = 0;
+        reviewBlocks.forEach(function (block, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'qz-menu-num';
+            btn.textContent = idx + 1;
+
+            var wrongChoice = block.querySelector('.qz-review-choice.qz-wrong');
+            var correctChoice = block.querySelector('.qz-review-choice.qz-correct');
+            if (wrongChoice) {
+                btn.classList.add('qz-menu-wrong');
+                wrongCount++;
+            } else if (correctChoice) {
+                btn.classList.add('qz-menu-correct');
+                correctCount++;
+            }
+
+            btn.onclick = function () {
+                jumpToReviewQuestion(idx);
+                closeQzMenu();
+            };
+            grid.appendChild(btn);
+        });
+
+        showCorrectWrongLegend(correctCount, wrongCount, reviewBlocks.length);
+
+    } else if (liveBlocks.length && QZ_LOCKED) {
+        // JUST FINISHED + "Back to Quiz Review" (no reload yet) — show correct / wrong
+        var liveCorrect = 0, liveWrong = 0;
+        liveBlocks.forEach(function (block, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'qz-menu-num';
+            btn.textContent = idx + 1;
+
+            var firstChoice = block.querySelector('.qz-choice-btn');
+            var qid = firstChoice ? firstChoice.dataset.qid : null;
+            var correctBtn = block.querySelector('.qz-choice-btn[data-correct="1"]');
+            var correctKey = correctBtn ? correctBtn.dataset.key : null;
+            var picked = qid ? UNIFIED_QZ.ans[qid] : null;
+
+            if (picked && correctKey && picked === correctKey) {
+                btn.classList.add('qz-menu-correct');
+                liveCorrect++;
+            } else {
+                btn.classList.add('qz-menu-wrong');
+                liveWrong++;
+            }
+
+            btn.onclick = function () {
+                jumpToLiveQuestion(idx);
+                closeQzMenu();
+            };
+            grid.appendChild(btn);
+        });
+
+        showCorrectWrongLegend(liveCorrect, liveWrong, liveBlocks.length);
+
+    } else if (liveBlocks.length) {
+        // TAKING THE QUIZ — show answered / unanswered / current
+        var answeredCount = 0;
+        liveBlocks.forEach(function (block, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'qz-menu-num';
+            btn.textContent = idx + 1;
+
+            var firstChoice = block.querySelector('.qz-choice-btn');
+            var qid = firstChoice ? firstChoice.dataset.qid : null;
+            var answered = !!(qid && UNIFIED_QZ.ans[qid]);
+            if (answered) {
+                btn.classList.add('qz-menu-answered');
+                answeredCount++;
+            }
+            if (idx === UNIFIED_QZ.cur) btn.classList.add('qz-menu-current');
+
+            btn.onclick = function () {
+                jumpToLiveQuestion(idx);
+                closeQzMenu();
+            };
+            grid.appendChild(btn);
+        });
+
+        if (sub) sub.textContent = answeredCount + ' of ' + liveBlocks.length + ' answered';
+        if (legend) {
+            legend.innerHTML =
+                '<span><span class="dot answered"></span> Answered</span>' +
+                '<span><span class="dot unanswered"></span> Unanswered</span>';
+        }
+    }
+}
+
+function jumpToLiveQuestion(idx) {
+    var blocks = document.querySelectorAll('.qz-question-block:not(.act-question-block)');
+    if (!blocks.length || idx < 0 || idx >= blocks.length || idx === UNIFIED_QZ.cur) return;
+
+    blocks[UNIFIED_QZ.cur].style.display = 'none';
+    UNIFIED_QZ.cur = idx;
+    blocks[UNIFIED_QZ.cur].style.display = 'block';
+
+    if (!QZ_LOCKED) qzRestoreSelection(blocks[UNIFIED_QZ.cur]);
+    qzUpdateNav();
+}
+
+function jumpToReviewQuestion(idx) {
+    var blocks = document.querySelectorAll('.qz-review-block');
+    if (!blocks.length || idx < 0 || idx >= blocks.length || idx === QZ_REVIEW.cur) return;
+
+    blocks[QZ_REVIEW.cur].style.display = 'none';
+    QZ_REVIEW.cur = idx;
+    blocks[QZ_REVIEW.cur].style.display = 'block';
+
+    qzReviewUpdateNav();
+}
+
+/* ==========================
    QUIZ REVIEW RESULTS SCREEN
 ========================== */
 function showReviewResults() {
@@ -2879,16 +3251,22 @@ function showReviewResults() {
 
     stage.style.display = 'none';
     results.style.display = 'block';
+    qzSyncBonBon();
 
     var exitBtn = document.querySelector('#section-quizzes .btn-exit-quiz');
     if (exitBtn) exitBtn.style.display = 'none';
+
+    var menuBtn = document.getElementById('qzMenuBtn');
+    if (menuBtn) menuBtn.style.display = 'none';
 
     var backBtn = document.getElementById('qzReviewResultsBackBtn');
     if (backBtn) {
         backBtn.onclick = function () {
             results.style.display = 'none';
             stage.style.display = 'block';
+            qzSyncBonBon();
             if (exitBtn) exitBtn.style.display = '';
+            if (menuBtn) menuBtn.style.display = '';
         };
     }
 }

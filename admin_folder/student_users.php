@@ -310,6 +310,80 @@
             color: var(--text-dim);
             margin: 4px 0 0;
         }
+
+        /* -- Masterlist Pending / Enrolled sub-tabs -- */
+        .ml-subtabs {
+            display: inline-flex;
+            gap: 6px;
+            background: #eef2f7;
+            padding: 4px;
+            border-radius: 24px;
+        }
+
+        .ml-subtab {
+            border: none;
+            background: transparent;
+            padding: 8px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #6b7280;
+            border-radius: 20px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ml-subtab.active {
+            background: #fff;
+            color: var(--neon-cyan, #0891b2);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .ml-subtab-badge {
+            background: rgba(0, 0, 0, 0.06);
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 1px 8px;
+        }
+
+        .ml-subtab.active .ml-subtab-badge {
+            background: rgba(8, 145, 178, 0.12);
+        }
+
+        .pager { 
+            display: flex; align-items: center; gap: 16px; 
+        }
+        .pager-btn {
+            width: 40px; 
+            height: 40px;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            border: 1px solid #e4e7eb;  
+            border-radius: 8px;
+            background: #fff; 
+            color: #6b7280; 
+            text-decoration: none;
+            font-size: 14.5px;
+        }
+
+        .pager-btn:hover { 
+            background: #f3f4f6; 
+            color: #111827; 
+        }
+        .pager-btn.disabled { 
+            opacity: .45; 
+            pointer-events: none; 
+        }
+        .pager-info { 
+            font-size: 14.5px; 
+            font-weight: 500; 
+            color: #1a1a1a; 
+            min-width: 60px; 
+            text-align: center; 
+        }
     </style>
 </head>
 
@@ -330,8 +404,7 @@
                         <h2>Students</h2>
                         <p>Manage student accounts</p>
                     </div>
-                    <div class="main-button-header">
-                    </div>
+                    <?php $ayPage = 'student_users'; include("../admin_folder/year_filter.php"); ?>
                 </div>
 
                 <div class="main-body">
@@ -382,6 +455,7 @@
                     </div>
 
                         <form method="GET" action="" id="filter-form" onsubmit="return false;">
+                            <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
                             <input type="hidden" name="url" value="student_users">
                             <input type="hidden" name="active_tab" value="enrolled">
 
@@ -425,6 +499,7 @@
                                         <th>Name</th>
                                         <th>Grade Level</th>
                                         <th>Section</th>
+                                        <th>Date Enrolled</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -444,6 +519,7 @@
                                                 <td><?= htmlspecialchars($student['name']) ?></td>
                                                 <td><?= htmlspecialchars($student['grade_level']) ?></td>
                                                 <td><?= htmlspecialchars($student['section_name']) ?></td>
+                                                <td><?= !empty($student['date_enrolled']) ? htmlspecialchars(date('M j, Y', strtotime($student['date_enrolled']))) : '-' ?></td>
                                                 <td>
                                                     <button class="btn btn-sm btn-outline-secondary btn-edit-student"
                                                         data-student-id="<?= $student['student_id'] ?>"
@@ -470,29 +546,15 @@
                                         Showing <?= min($offset + $limit, $totalStudents) ?> of
                                         <?= $totalStudents ?> students
                                     </small>
-                                    <ul class="pagination">
-
-                                        <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
-                                            <a class="page-link ajax-page-link" href="javascript:void(0)" data-page="<?= $page - 1 ?>">
-                                                <i class="fa fa-chevron-left"></i>
-                                            </a>
-                                        </li>
-
-                                        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                                            <li class="page-item <?= $i === $page ? 'active' : '' ?>">
-                                                <a class="page-link ajax-page-link" href="javascript:void(0)" data-page="<?= $i ?>">
-                                                    <?= $i ?>
-                                                </a>
-                                            </li>
-                                        <?php endfor; ?>
-
-                                        <li class="page-item <?= $page >= $totalPages ? 'disabled' : '' ?>">
-                                            <a class="page-link ajax-page-link" href="javascript:void(0)" data-page="<?= $page + 1 ?>">
-                                                <i class="fa fa-chevron-right"></i>
-                                            </a>
-                                        </li>
-
-                                    </ul>
+                                    <div class="pager">
+                                        <a class="pager-btn ajax-page-link <?= $page <= 1 ? 'disabled' : '' ?>" href="javascript:void(0)" data-page="<?= $page - 1 ?>">
+                                            <i class="fa fa-chevron-left"></i>
+                                        </a>
+                                        <span class="pager-info"><?= $page ?> of <?= $totalPages ?></span>
+                                        <a class="pager-btn ajax-page-link <?= $page >= $totalPages ? 'disabled' : '' ?>" href="javascript:void(0)" data-page="<?= $page + 1 ?>">
+                                            <i class="fa fa-chevron-right"></i>
+                                        </a>
+                                    </div>
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -503,8 +565,19 @@
                     ====================================================== -->
                     <div class="page-tab-pane <?= ($activeTab ?? 'enrolled') === 'masterlist' ? 'active' : '' ?>" id="tab-masterlist">
 
+                        <?php $mlTab = strtolower($mlStatus ?? 'pending') === 'enrolled' ? 'enrolled' : 'pending'; ?>
                         <div class="main-button-header"
-                            style="display: flex; justify-content: end; margin-bottom: 1.5rem;">
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+
+                            <div class="ml-subtabs">
+                                <button type="button" class="ml-subtab <?= $mlTab === 'pending' ? 'active' : '' ?>" data-status="pending">
+                                    Pending <span class="ml-subtab-badge" id="ml-badge-pending"><?= $mlTotalPending ?? 0 ?></span>
+                                </button>
+                                <button type="button" class="ml-subtab <?= $mlTab === 'enrolled' ? 'active' : '' ?>" data-status="enrolled">
+                                    Enrolled <span class="ml-subtab-badge" id="ml-badge-enrolled"><?= $mlTotalEnrolled ?? 0 ?></span>
+                                </button>
+                            </div>
+
                             <button type="button" class="btn" data-bs-toggle="modal"
                                 data-bs-target="#importMasterlistModal"
                                 style="background-color: var(--neon-cyan); font-size: 14.5px; color:#fff; font-weight:600; border-radius:20px; padding:10px 24px;">
@@ -544,6 +617,7 @@
                         </div>
 
                         <form method="GET" action="" id="ml-filter-form" onsubmit="return false;">
+                            <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
                             <input type="hidden" name="url" value="student_users">
                             <input type="hidden" name="active_tab" value="masterlist">
 
@@ -663,29 +737,15 @@
                                         Showing <?= min($mlOffset + $mlLimit, $totalMasterlist) ?> of
                                         <?= $totalMasterlist ?> masterlist records
                                     </small>
-                                    <ul class="pagination">
-
-                                        <li class="page-item <?= $mlPage <= 1 ? 'disabled' : '' ?>">
-                                            <a class="page-link ajax-ml-page-link" href="javascript:void(0)" data-page="<?= $mlPage - 1 ?>">
-                                                <i class="fa fa-chevron-left"></i>
-                                            </a>
-                                        </li>
-
-                                        <?php for ($i = 1; $i <= $totalMlPages; $i++): ?>
-                                            <li class="page-item <?= $i === $mlPage ? 'active' : '' ?>">
-                                                <a class="page-link ajax-ml-page-link" href="javascript:void(0)" data-page="<?= $i ?>">
-                                                    <?= $i ?>
-                                                </a>
-                                            </li>
-                                        <?php endfor; ?>
-
-                                        <li class="page-item <?= $mlPage >= $totalMlPages ? 'disabled' : '' ?>">
-                                            <a class="page-link ajax-ml-page-link" href="javascript:void(0)" data-page="<?= $mlPage + 1 ?>">
-                                                <i class="fa fa-chevron-right"></i>
-                                            </a>
-                                        </li>
-
-                                    </ul>
+                                    <div class="pager">
+                                        <a class="pager-btn ajax-ml-page-link <?= $mlPage <= 1 ? 'disabled' : '' ?>" href="javascript:void(0)" data-page="<?= $mlPage - 1 ?>">
+                                            <i class="fa fa-chevron-left"></i>
+                                        </a>
+                                        <span class="pager-info"><?= $mlPage ?> of <?= $totalMlPages ?></span>
+                                        <a class="pager-btn ajax-ml-page-link <?= $mlPage >= $totalMlPages ? 'disabled' : '' ?>" href="javascript:void(0)" data-page="<?= $mlPage + 1 ?>">
+                                            <i class="fa fa-chevron-right"></i>
+                                        </a>
+                                    </div>
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -717,15 +777,16 @@
                         <div>
                             <input type="file" name="masterlist_csv" id="masterlist_csv"
                                 style="width: 100%; padding: 9px 12px; font-size: 14.5px; border: 1px dashed #d1d5db;border-radius: 8px;"
-                                accept=".csv" required>
+                                accept=".csv,text/csv" required>
                         </div>
                         <p style="font-size:13.5px;color:#9ca3af; margin: 0; line-height: 1.5; font-weight: 500; margin: 6px 0 0">
-                            Upload a CSV with an <strong>LRN</strong> column if you need to enroll students not in
-                            the masterlist preview.
+                            Upload the masterlist as a <strong>CSV file</strong>. Every student needs a
+                            <strong>12-digit LRN</strong>, <strong>first name</strong>, <strong>last name</strong>, and
+                            <strong>grade level</strong> (<?= htmlspecialchars(implode(' or ', array_column($gradeLevels ?? [], 'name'))) ?: 'Grade 11 or Grade 12' ?>).
+                            If there is a mistake, nothing will be uploaded and we'll show you what to fix.
                         </p>
 
-                        <div id="import-summary" style="display:none;" class="p-3 mb-2"
-                            style="background:#f0f7f2; border-radius:10px; font-size:14.5px;"></div>
+                        <div id="import-summary" style="display:none; margin-top:12px; background:#fff5f5; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:12px 14px; font-size:13.5px; max-height:220px; overflow-y:auto;"></div>
 
                     </div>
                     <div class="modal-footer"
@@ -760,6 +821,7 @@
                         <input type="hidden" name="user_id" id="edit_user_id">
                         <input type="hidden" name="grade_level_id" id="hidden_grade_level_id">
                         <input type="hidden" name="section_id" id="hidden_section_id">
+                        <input type="hidden" name="ml_status" id="ml-filter-status" value="<?= $mlTab ?>">
 
                         <div class="mb-3">
                             <label class="form-label">Full Name</label>
@@ -924,6 +986,7 @@
                 ajaxGet({
                     url: 'student_users_search',
                     tab: 'enrolled',
+                    ay: <?= (int) ($selectedYear['id'] ?? 0) ?>,
                     search: searchInput.value,
                     grade: filterGrade.value,
                     section: filterSection.value,
@@ -974,7 +1037,6 @@
             const mlFilterGrade = document.getElementById('ml-filter-grade');
             const mlFilterSection = document.getElementById('ml-filter-section');
             const mlFilterStrand = document.getElementById('ml-filter-strand');
-            const mlFilterSchoolYear = document.getElementById('ml-filter-school-year');
             const mlFilterStatus = document.getElementById('ml-filter-status');
             const masterlistTbody = document.getElementById('masterlist-tbody');
             const masterlistPaginationContainer = document.getElementById('masterlist-pagination-container');
@@ -992,11 +1054,11 @@
                 ajaxGet({
                     url: 'student_users_search',
                     tab: 'masterlist',
+                    ay: <?= (int) ($selectedYear['id'] ?? 0) ?>,
                     ml_search: mlSearchInput.value,
                     ml_grade: mlFilterGrade.value,
                     ml_section: mlFilterSection.value,
                     ml_strand: mlFilterStrand.value,
-                    ml_school_year: mlFilterSchoolYear.value,
                     ml_status: mlFilterStatus.value,
                     ml_page: page
                 }).then(data => {
@@ -1011,6 +1073,11 @@
                         if (mlStatTotal) mlStatTotal.textContent = data.stats.total;
                         if (mlStatEnrolled) mlStatEnrolled.textContent = data.stats.enrolled;
                         if (mlStatPending) mlStatPending.textContent = data.stats.pending;
+
+                        const bp = document.getElementById('ml-badge-pending');
+                        const be = document.getElementById('ml-badge-enrolled');
+                        if (bp) bp.textContent = data.stats.pending;
+                        if (be) be.textContent = data.stats.enrolled;
                     }
                 }).catch(() => {
                     showToast('error', 'Network error while loading masterlist.');
@@ -1025,9 +1092,16 @@
 
             mlFilterSection.addEventListener('change', function () { loadMasterlist(1); });
             mlFilterStrand.addEventListener('change', function () { loadMasterlist(1); });
-            mlFilterSchoolYear.addEventListener('change', function () { loadMasterlist(1); });
             mlFilterStatus.addEventListener('change', function () { loadMasterlist(1); });
             mlSearchInput.addEventListener('input', debounce(() => loadMasterlist(1), 400));
+
+            document.querySelectorAll('.ml-subtab').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.ml-subtab').forEach(b => b.classList.toggle('active', b === this));
+                    mlFilterStatus.value = this.dataset.status;
+                    loadMasterlist(1);
+                });
+            });
 
             masterlistPaginationContainer.addEventListener('click', function (e) {
                 const link = e.target.closest('.ajax-ml-page-link');
@@ -1104,39 +1178,88 @@
     </script>
 
     <script>
-        document.getElementById('importMasterlistForm').addEventListener('submit', function (e) {
-            e.preventDefault();
+        (function () {
+            const form = document.getElementById('importMasterlistForm');
+            const fileInput = document.getElementById('masterlist_csv');
             const btn = document.getElementById('btn-import-submit');
-            const fd = new FormData(this);
+            const summary = document.getElementById('import-summary');
+            const modalEl = document.getElementById('importMasterlistModal');
+            const btnIdle = '<i class="fa fa-upload me-1"></i> Upload & Import';
 
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa fa-spinner fa-spin me-1"></i> Importing...';
+            function showImportErrors(message, list) {
+                let html = '<div style="font-weight:700;margin-bottom:4px;"><i class="fa fa-times-circle me-1"></i>' + escHtml(message) + '</div>';
+                if (list && list.length) {
+                    html += '<ul style="margin:6px 0 0; padding-left:18px;">' +
+                        list.map(e => '<li>' + escHtml(e) + '</li>').join('') + '</ul>';
+                }
+                summary.innerHTML = html;
+                summary.style.display = 'block';
+            }
 
-            fetch('/learning_management/public/?url=import_masterlist', {
-                method: 'POST',
-                body: fd
-            })
-                .then(r => r.json())
-                .then(data => {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa fa-upload me-1"></i> Upload & Import';
+            function clearImportErrors() {
+                summary.innerHTML = '';
+                summary.style.display = 'none';
+            }
 
-                    if (data.success) {
-                        showToast('success', `Imported: ${data.inserted} new, ${data.updated} updated, ${data.skipped} skipped.`);
-                        if (window.reloadStudentTables) window.reloadStudentTables();
-                        const modalEl = document.getElementById('importMasterlistModal');
-                        const modal = bootstrap.Modal.getInstance(modalEl);
-                        if (modal) modal.hide();
-                    } else {
-                        showToast('error', data.message || 'Import failed.');
-                    }
-                })
-                .catch(() => {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa fa-upload me-1"></i> Upload & Import';
-                    showToast('error', 'Network error during import.');
-                });
-        });
+            // Reset every time the modal is opened, and when a new file is picked
+            modalEl.addEventListener('show.bs.modal', function () {
+                form.reset();
+                clearImportErrors();
+                btn.disabled = false;
+                btn.innerHTML = btnIdle;
+            });
+
+            fileInput.addEventListener('change', function () {
+                clearImportErrors();
+                const f = this.files[0];
+                if (f && !/\.csv$/i.test(f.name)) {
+                    showImportErrors('Please choose a CSV file.', ['"' + f.name + '" is not a CSV file. In Excel, click File > Save As and choose CSV.']);
+                    this.value = '';
+                }
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearImportErrors();
+
+                const f = fileInput.files[0];
+                if (!f) {
+                    showImportErrors('Please choose a CSV file first.');
+                    return;
+                }
+                if (!/\.csv$/i.test(f.name)) {
+                    showImportErrors('Please choose a CSV file.');
+                    return;
+                }
+
+                const fd = new FormData(form);
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa fa-spinner fa-spin me-1"></i> Importing...';
+
+                fetch('/learning_management/public/?url=import_masterlist', { method: 'POST', body: fd })
+                    .then(r => r.json())
+                    .then(data => {
+                        btn.disabled = false;
+                        btn.innerHTML = btnIdle;
+
+                        if (data.success) {
+                            showToast('success', `Imported: ${data.inserted} new, ${data.updated} updated.`);
+                            if (window.reloadStudentTables) window.reloadStudentTables();
+                            const modal = bootstrap.Modal.getInstance(modalEl);
+                            if (modal) modal.hide();
+                        } else {
+                            // keep the modal open so the admin can read what to fix
+                            showImportErrors(data.message || 'Import failed.', data.errors || []);
+                            showToast('error', data.message || 'Import failed.');
+                        }
+                    })
+                    .catch(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = btnIdle;
+                        showImportErrors('Network error during import. Please try again.');
+                    });
+            });
+        })();
     </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>

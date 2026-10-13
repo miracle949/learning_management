@@ -8,14 +8,199 @@
     <link rel="stylesheet" href="../css_folder/modules_teacher.css">
     <link rel="stylesheet" href="../css_folder/modules_teacher_interactive.css">
     <link rel="stylesheet" href="../css_folder/components.css">
-
-    <!-- <link rel="stylesheet" href="../css_folder/create_module.css"> -->
-    <!-- <link rel="stylesheet" href="../css_folder/create_activities_blocks.css"> -->
     <link rel="stylesheet" href="../bootstrap_folder/css/bootstrap.min.css">
     <link rel="stylesheet" href="../font-awesome-icon/css/all.min.css">
+    <link rel="stylesheet" href="../css_folder/module_builder_modal.css">
 
     <style>
+        /* ── Card options menu (⋮) ── */
+        .module-feed-card {
+            position: relative;
+        }
 
+        .card-menu-wrap {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 5;
+        }
+
+        .card-menu-toggle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, .9);
+            color: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, .12);
+            cursor: pointer;
+            transition: background .15s, color .15s;
+        }
+
+        .card-menu-toggle:hover,
+        .card-menu-wrap.open .card-menu-toggle {
+            background: #fff;
+            color: #0B6FC6;
+        }
+
+        .card-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 42px;
+            min-width: 180px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, .15);
+            padding: 6px;
+        }
+
+        .card-menu-wrap.open .card-menu {
+            display: block;
+        }
+
+        .card-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 9px 12px;
+            border: none;
+            background: none;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #1f2937;
+            text-decoration: none;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .card-menu-item:hover {
+            background: #eff6ff;
+            color: #0B6FC6;
+        }
+
+        /* ── Edit button beside "View Lessons" ── */
+        .card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .card-actions .btn-view-lessons {
+            flex: 1;
+        }
+
+        .btn-edit-module-inline {
+            flex: 0 0 auto;
+            width: 56px;
+            border: 1.5px solid #0B6FC6;
+            color: #0B6FC6;
+            background: #fff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background .15s;
+        }
+
+        .btn-edit-module-inline:hover {
+            background: #eff6ff;
+        }
+
+        /* ── Edit modal states ── */
+        .edit-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 3rem 1rem;
+            color: #6b7280;
+            text-align: center;
+        }
+
+        .edit-state i {
+            font-size: 28px;
+        }
+
+        .edit-state.error i {
+            color: #dc2626;
+        }
+
+        .edit-notice {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            margin-bottom: 1rem;
+        }
+
+        .edit-module-number {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #0B6FC6;
+            background: #eff6ff;
+            border-radius: 20px;
+            padding: 3px 12px;
+            margin-bottom: .75rem;
+        }
+
+        .navbar-bread {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .bread-crambs {
+            /* margin: 0 0 21px; */
+            color: var(--text-dim);
+            font-size: 13.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bread-crambs .fa {
+            font-size: 9px;
+        }
+
+        .bread-crambs b {
+            color: var(--text-bright);
+            font-weight: 800;
+            font-family: "Orbitron", sans-serif;
+        }
+
+        .mv-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13.5px;
+            font-weight: 500;
+            /* color: var(--text-dim); */
+            color: #ffffff;
+            font-weight: 600;
+            text-decoration: none;
+            margin-bottom: 1.5rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            background-color: var(--neon-cyan);
+        }
+
+        .mv-back-link .fa {
+            font-size: 11px;
+        }
     </style>
 </head>
 
@@ -29,12 +214,45 @@
 
                 <?php if ($subjectInfo): ?>
 
-                    <div class="nav-banner">
+                    <div class="navbar-bread">
+                        <div class="bread-crambs">
+                            Dashboard
+                            <i class="fa fa-chevron-right"></i>
+                            Modules
+                            <i class="fa fa-chevron-right"></i>
+                            <b>View Module</b>
+                        </div>
+
+                        <div class="welcome-nav-acc">
+                            <?php include("../components/navbar2.php"); ?>
+                        </div>
+                    </div>
+
+                    <!-- <div class="nav-banner">
                         <a href="/learning_management/public/?url=modules_teacher<?= !empty($gradeLevelId) ? '&grade_id=' . (int) $gradeLevelId : '' ?>"
                             class="back-breadcrumb">
                             <i class="fa fa-arrow-left"></i> Back to Modules
                         </a>
-                    </div>
+                    </div> -->
+
+                    <a href="/learning_management/public/?url=modules_teacher<?= !empty($gradeLevelId) ? '&grade_id=' . (int) $gradeLevelId : '' ?>"
+                        class="mv-back-link">
+                        <i class="fa fa-chevron-left"></i>
+                        Back to Modules
+                    </a>
+
+                    <?php
+                    $totalModules = count($modules ?? []);
+                    $totalQuizzes = 0;
+                    $totalGames = 0;
+
+                    foreach (($modules ?? []) as $m) {
+                        $totalQuizzes += (int) ($m['quiz_count'] ?? 0);
+                        $totalGames += (int) ($m['arrange_steps_count'] ?? 0)
+                            + (int) ($m['connect_pairs_count'] ?? 0)
+                            + (int) ($m['drag_drop_count'] ?? 0);
+                    }
+                    ?>
 
                     <!-- ── BANNER ── -->
                     <div class="module-title">
@@ -44,12 +262,34 @@
                                 <p><?= htmlspecialchars($subjectInfo['subject_description'] ?? 'No description available.') ?>
                                 </p>
                                 <?php if (!empty($sectionInfo)): ?>
-                                    <p style="margin-top:4px;font-size:13px;color:#ffffff;">
-                                        <i class="fa fa-layer-group"></i> <?= htmlspecialchars($sectionInfo['grade'] ?? '') ?>
-                                        &middot;
-                                        <i class="fa fa-users"></i> <?= htmlspecialchars($sectionInfo['section'] ?? '') ?>
-                                    </p>
+                                    <div class="grade-section">
+                                        <span style="">
+                                            <i class="fa fa-layer-group"></i>
+                                            <?= htmlspecialchars($sectionInfo['grade'] ?? '') ?>
+                                        </span>
+                                        <span>
+                                            <i class="fa fa-users"></i>
+                                            <?= htmlspecialchars($sectionInfo['section'] ?? '') ?>
+                                        </span>
+                                    </div>
                                 <?php endif; ?>
+                            </div>
+
+                            <div class="module-right">
+                                <div class="interactive-card">
+                                    <div class="interactive-num"><?= $totalModules ?></div>
+                                    <div class="interactive-label">Module<?= $totalModules !== 1 ? 's' : '' ?></div>
+                                </div>
+
+                                <div class="interactive-card">
+                                    <div class="interactive-num"><?= $totalQuizzes ?></div>
+                                    <div class="interactive-label">Quiz<?= $totalQuizzes !== 1 ? 'zes' : '' ?></div>
+                                </div>
+
+                                <div class="interactive-card">
+                                    <div class="interactive-num"><?= $totalGames ?></div>
+                                    <div class="interactive-label">Game<?= $totalGames !== 1 ? 's' : '' ?></div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -79,27 +319,8 @@
                         <!-- Module List -->
                         <div class="learning-module-wrap" style="flex:1;">
 
-                            <!-- ── TOOLBAR: heading + Grid/List toggle ── -->
                             <div class="modules-toolbar">
-
-                                <?php if (!empty($modules)): ?>
-                                    <div class="view-toggle" id="viewToggle">
-                                        <button type="button" class="view-btn" data-view="grid" onclick="setModuleView('grid')">
-                                            <i class="fa fa-th-large"></i> Grid View
-                                        </button>
-                                        <button type="button" class="view-btn active" data-view="list"
-                                            onclick="setModuleView('list')">
-                                            <i class="fa fa-list"></i> List View
-                                        </button>
-                                    </div>
-                                <?php endif; ?>
-
                                 <div class="toolbar-heading">
-                                    <!-- <div class="icon-badge"><i class="fa fa-bookmark"></i></div>
-                                    <div>
-                                        <h4>Your Modules</h4>
-                                        <span>Manage and organize your learning modules</span>
-                                    </div> -->
                                     <button type="button" class="btn-open-create-module" data-bs-toggle="modal"
                                         data-bs-target="#createModuleModal">
                                         <i class="fa fa-plus"></i>
@@ -108,7 +329,7 @@
                                 </div>
                             </div>
 
-                            <div class="learning-module" id="learningModule">
+                            <div class="learning-module grid-view" id="learningModule">
                                 <?php if (empty($modules)): ?>
                                     <div class="modules-empty">
                                         <i class="fa fa-book-open"></i>
@@ -117,10 +338,12 @@
                                 <?php else: ?>
                                     <?php
                                     $iconColors = [
-                                        ['bg' => '#E4FCFF', 'fg' => '#00A8CC'], // cyan
-                                        ['bg' => '#E9F7FF', 'fg' => '#0EA5E9'], // sky blue
-                                        ['bg' => '#EAFBFA', 'fg' => '#0D9488'], // teal
-                                        ['bg' => '#EEF9FF', 'fg' => '#3B82F6'], // blue
+                                        ['bg' => '#E4FCFF', 'fg' => '#00A8CC', 'icon' => 'fa-book-open'],
+                                        ['bg' => '#E9F7FF', 'fg' => '#0EA5E9', 'icon' => 'fa-laptop-code'],
+                                        ['bg' => '#EAFBFA', 'fg' => '#0D9488', 'icon' => 'fa-microchip'],
+                                        ['bg' => '#EEF9FF', 'fg' => '#3B82F6', 'icon' => 'fa-network-wired'],
+                                        ['bg' => '#FDF4FF', 'fg' => '#A855F7', 'icon' => 'fa-code'],
+                                        ['bg' => '#FFF7ED', 'fg' => '#F97316', 'icon' => 'fa-layer-group'],
                                     ];
                                     ?>
                                     <?php foreach ($modules as $i => $mod):
@@ -132,6 +355,8 @@
                                         $arrangeStepsCount = (int) ($mod['arrange_steps_count'] ?? 0);
                                         $color = $iconColors[$i % count($iconColors)];
                                         $connectPairsCount = (int) ($mod['connect_pairs_count'] ?? 0);
+                                        $dragDropCount = (int) ($mod['drag_drop_count'] ?? 0);
+                                        $moduleId = (int) $mod['id'];
 
                                         $firstLesson = $teacherModel->getLessonsByModule($mod['id']);
                                         $firstLessonId = !empty($firstLesson) ? (int) $firstLesson[0]['id'] : 0;
@@ -141,10 +366,28 @@
                                             . ($firstLessonId ? "&lesson={$firstLessonId}" : '');
                                         ?>
                                         <div class="module-feed-card">
-                                            <div class="modal-header">
-                                                <div class="card-icon-box" style="background:<?= $color['bg'] ?>;">
-                                                    <i class="fa fa-book-open" style="color:<?= $color['fg'] ?>;"></i>
+
+                                            <!-- ⋮ options menu -->
+                                            <div class="card-menu-wrap">
+                                                <button type="button" class="card-menu-toggle" aria-label="Module options"
+                                                    aria-expanded="false">
+                                                    <i class="fa fa-ellipsis-vertical"></i>
+                                                </button>
+                                                <div class="card-menu">
+                                                    <button type="button" class="card-menu-item btn-edit-module"
+                                                        data-module-id="<?= $moduleId ?>">
+                                                        <i class="fa fa-pen-to-square"></i> Edit module
+                                                    </button>
+                                                    <a class="card-menu-item" href="<?= htmlspecialchars($lessonsUrl) ?>">
+                                                        <i class="fa fa-eye"></i> View lessons
+                                                    </a>
                                                 </div>
+                                            </div>
+
+                                            <div class="modal-header card-img-banner"
+                                                style="background:<?= $color['bg'] ?>; height:120px; display:flex; align-items:center; justify-content:center; border-top-left-radius: 20px; border-top-right-radius: 20px;">
+                                                <i class="fa <?= $color['icon'] ?>"
+                                                    style="color:<?= $color['fg'] ?>; font-size:36px;"></i>
                                             </div>
                                             <div class="card-body">
                                                 <h3><?= htmlspecialchars($mod['title']) ?></h3>
@@ -154,26 +397,56 @@
                                                     : 'No description available.'
                                                 ) ?></p>
                                                 <div class="card-stats">
-                                                    <span class="stat-pill"><i class="fa fa-book-open"></i> <?= $lessonCount ?>
-                                                        Lesson<?= $lessonCount !== 1 ? 's' : '' ?></span>
-                                                    <span class="stat-pill"><i class="fa fa-circle-play"></i> <?= $videoCount ?>
-                                                        Video<?= $videoCount !== 1 ? 's' : '' ?></span>
-                                                    <span class="stat-pill"><i class="fa fa-image"></i> <?= $imageCount ?>
-                                                        Image<?= $imageCount !== 1 ? 's' : '' ?></span>
-                                                    <span class="stat-pill"><i class="fa fa-pen"></i> <?= $activityCount ?>
-                                                        Activit<?= $activityCount !== 1 ? 'ies' : 'y' ?></span>
-                                                    <span class="stat-pill"><i class="fa fa-circle-question"></i> <?= $quizCount ?>
-                                                        Quiz<?= $quizCount !== 1 ? 'zes' : '' ?></span>
-                                                    <span class="stat-pill"><i class="fa fa-random"></i> <?= $arrangeStepsCount ?>
-                                                        Arrange<?= $arrangeStepsCount !== 1 ? ' Games' : ' Game' ?></span>
-                                                    <span class="stat-pill"><i class="fa fa-timeline"></i> <?= $connectPairsCount ?>
-                                                        Connect Game<?= $connectPairsCount !== 1 ? 's' : '' ?></span>
+                                                    <?php if ($lessonCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-book-open"></i> <?= $lessonCount ?>
+                                                            Lesson<?= $lessonCount !== 1 ? 's' : '' ?></span>
+                                                    <?php endif; ?>
+
+                                                    <?php if ($videoCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-circle-play"></i> <?= $videoCount ?>
+                                                            Video<?= $videoCount !== 1 ? 's' : '' ?></span>
+                                                    <?php endif; ?>
+
+                                                    <?php if ($imageCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-image"></i> <?= $imageCount ?>
+                                                            Image<?= $imageCount !== 1 ? 's' : '' ?></span>
+                                                    <?php endif; ?>
+
+                                                    <?php if ($activityCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-pen"></i> <?= $activityCount ?>
+                                                            Activit<?= $activityCount !== 1 ? 'ies' : 'y' ?></span>
+                                                    <?php endif; ?>
+
+                                                    <?php if ($quizCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-circle-question"></i> <?= $quizCount ?>
+                                                            Quiz<?= $quizCount !== 1 ? 'zes' : '' ?></span>
+                                                    <?php endif; ?>
+
+                                                    <?php if ($arrangeStepsCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-random"></i> <?= $arrangeStepsCount ?>
+                                                            Arrange<?= $arrangeStepsCount !== 1 ? ' Games' : ' Game' ?></span>
+                                                    <?php endif; ?>
+
+                                                    <?php if ($connectPairsCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-timeline"></i> <?= $connectPairsCount ?>
+                                                            Connect Game<?= $connectPairsCount !== 1 ? 's' : '' ?></span>
+                                                    <?php endif; ?>
+
+                                                    <?php if ($dragDropCount > 0): ?>
+                                                        <span class="stat-pill"><i class="fa fa-up-down-left-right"></i>
+                                                            <?= $dragDropCount ?>
+                                                            Drag and Drop Game<?= $dragDropCount !== 1 ? 's' : '' ?></span>
+                                                    <?php endif; ?>
                                                 </div>
                                             </div>
                                             <div class="card-actions">
                                                 <a href="<?= htmlspecialchars($lessonsUrl) ?>" class="btn-view-lessons">
                                                     View Lessons <i class="fa fa-arrow-right"></i>
                                                 </a>
+                                                <button type="button" class="btn-edit-module btn-edit-module-inline"
+                                                    data-module-id="<?= $moduleId ?>" title="Edit module" aria-label="Edit module">
+                                                    <i class="fa fa-pen"></i>
+                                                </button>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
@@ -209,27 +482,6 @@
             btn.innerHTML = hidden
                 ? 'See less <i class="fa fa-chevron-up"></i>'
                 : 'See more <i class="fa fa-chevron-down"></i>';
-        }
-
-        // ── GRID / LIST VIEW TOGGLE ──
-        function setModuleView(view) {
-            var wrap = document.getElementById('learningModule');
-            var buttons = document.querySelectorAll('#viewToggle .view-btn');
-            if (!wrap) return;
-
-            if (view === 'grid') {
-                wrap.classList.add('grid-view');
-            } else {
-                wrap.classList.remove('grid-view');
-            }
-
-            buttons.forEach(function (b) {
-                b.classList.toggle('active', b.dataset.view === view);
-            });
-
-            try {
-                localStorage.setItem('modulesViewPreference', view);
-            } catch (e) { /* ignore storage errors */ }
         }
 
         // ── PAGINATION (client-side, 10 modules per page) ──
@@ -269,7 +521,6 @@
             }
             wrap.style.display = 'flex';
 
-            var shownStart = totalItems === 0 ? 0 : start + 1;
             var shownEnd = Math.min(end, totalItems);
             infoEl.textContent = 'Showing ' + shownEnd + ' of ' + totalItems + ' modules';
 
@@ -296,22 +547,15 @@
             if (wrapEl) wrapEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        document.addEventListener('DOMContentLoaded', function () {
-            var saved = 'list';
-            try {
-                saved = localStorage.getItem('modulesViewPreference') || 'list';
-            } catch (e) { /* ignore storage errors */ }
-            setModuleView(saved);
-
-            paginateModules();
-        });
+        // pagination was defined but never started — run it once on load
+        document.addEventListener('DOMContentLoaded', paginateModules);
     </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
 
     <!-- ── CREATE MODULE MODAL ── -->
-    <div class="modal fade" id="createModuleModal" tabindex="-1" aria-labelledby="createModuleModalLabel"
-        aria-hidden="true">
+    <div class="modal fade module-builder-modal" id="createModuleModal" tabindex="-1"
+        aria-labelledby="createModuleModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content" style="border-radius:16px; border:none;">
 
@@ -363,7 +607,72 @@
         </div>
     </div>
 
-    <?php if (isset($_GET['saved']) && $_GET['saved'] === '1'): ?>
+    <!-- ── EDIT MODULE MODAL ── -->
+    <div class="modal fade module-builder-modal" id="editModuleModal" tabindex="-1"
+        aria-labelledby="editModuleModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content" style="border-radius:16px; border:none;">
+
+                <div class="modal-header" style="border-bottom:1px solid var(--border);">
+                    <h5 class="modal-title" id="editModuleModalLabel">
+                        <i class="fa fa-pen-to-square" style="color:#0B6FC6;"></i>
+                        Edit Module —
+                        <?= htmlspecialchars($subjectInfo['subject_name'] ?? '') ?>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <form id="editModuleForm" action="/learning_management/public/?url=update_module" method="POST"
+                        enctype="multipart/form-data" novalidate>
+
+                        <input type="hidden" name="subject_id" value="<?= htmlspecialchars($subjectId ?? '') ?>">
+                        <input type="hidden" name="grade_level_id" value="<?= htmlspecialchars($gradeLevelId ?? '') ?>">
+                        <input type="hidden" name="section_id" value="<?= htmlspecialchars($sectionId ?? '') ?>">
+
+                        <!-- filled in by edit_module.js -->
+                        <div id="editModuleBody"></div>
+                    </form>
+                </div>
+
+                <div class="modal-footer" style="border-top:1px solid var(--border); padding: 16px 22px;">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" form="editModuleForm" class="btn" id="saveEditModuleBtn" disabled
+                        style="background-color: var(--neon-cyan); color:#fff;">
+                        Save changes
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <?php
+    $savedOk = isset($_GET['saved']) && $_GET['saved'] === '1';
+    $updatedOk = isset($_GET['updated']) && $_GET['updated'] === '1';
+    $editError = $_SESSION['edit_error'] ?? null;
+    unset($_SESSION['edit_error']);
+    ?>
+
+    <?php if ($editError): ?>
+        <div class="toast-success" id="moduleSavedToast">
+            <div class="toast-icon" style="background:#fee2e2;color:#dc2626;"><i class="fa fa-exclamation"></i></div>
+            <div class="toast-text">
+                <p class="toast-title">Changes not saved</p>
+                <p class="toast-desc"><?= htmlspecialchars($editError) ?></p>
+            </div>
+            <button type="button" class="toast-close" onclick="dismissToast()"><i class="fa fa-times"></i></button>
+        </div>
+    <?php elseif ($updatedOk): ?>
+        <div class="toast-success" id="moduleSavedToast">
+            <div class="toast-icon"><i class="fa fa-check"></i></div>
+            <div class="toast-text">
+                <p class="toast-title">Module updated</p>
+                <p class="toast-desc">Your changes have been saved.</p>
+            </div>
+            <button type="button" class="toast-close" onclick="dismissToast()"><i class="fa fa-times"></i></button>
+        </div>
+    <?php elseif ($savedOk): ?>
         <div class="toast-success" id="moduleSavedToast">
             <div class="toast-icon"><i class="fa fa-check"></i></div>
             <div class="toast-text">
@@ -375,6 +684,8 @@
     <?php endif; ?>
 
     <script src="../teacher_folder/create_module_folder/create_module.js"></script>
+    <!-- must load AFTER create_module.js — it reuses its block builders -->
+    <script src="../teacher_folder/create_module_folder/edit_module.js"></script>
 </body>
 
 </html>

@@ -15,12 +15,26 @@ $url = $_GET['url'] ?? '';
 // ── Auth Guard ────────────────────────────────────────────────
 function requireAuth(...$allowed_roles)
 {
+    // AJAX routes get a JSON error instead of an HTML redirect
+    $isAjax = ($_GET['url'] ?? '') === 'get_module_for_edit';
+
     if (!isset($_SESSION['user_id'])) {
+        if ($isAjax) {
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'message' => 'Your session has expired. Please log in again.']);
+            exit;
+        }
         header("Location: /learning_management/public/?url=login");
         exit;
     }
 
     if (!empty($allowed_roles) && !in_array($_SESSION['role'], $allowed_roles)) {
+        if ($isAjax) {
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'message' => "You don't have permission to edit this module."]);
+            exit;
+        }
+
         $role = $_SESSION['role'];
         $map = [
             'superadmin' => 'super_admin',
@@ -29,7 +43,6 @@ function requireAuth(...$allowed_roles)
             'student' => 'dashboard',
             'teacher_users' => 'teacher_users',
             'student_users' => 'student_users',
-
         ];
         $redirect = $map[$role] ?? 'login';
         header("Location: /learning_management/public/?url=$redirect");
@@ -84,6 +97,10 @@ switch ($url) {
         requireAuth('student');
         $student->modules();
         break;
+    case 'classworks':
+        requireAuth('student');
+        $student->assignments_view();
+        break;
     case 'module_detail':
         requireAuth('student');
         $student->module_detail();
@@ -95,6 +112,10 @@ switch ($url) {
     case 'save_activity':
         requireAuth('student');
         $student->save_activity();
+        break;
+    case 'update_teacher_profile_image':
+        requireAuth('teacher');
+        $teacherDashboard->update_profile_image();
         break;
     case 'save_quiz':
         requireAuth('student');
@@ -136,7 +157,7 @@ switch ($url) {
         requireAuth('student');
         $student->unsubmit_assignment();
         break;
-    case 'assignments':
+    case 'classworks':
         requireAuth('student');
         $student->assignments_view();
         break;
@@ -178,6 +199,11 @@ switch ($url) {
         $student->submit_quiz();
         break;
 
+    case 'all_subjects':
+        requireAuth('student');
+        $student->all_subjects();
+        break;
+
     case 'submit_connect_pairs':
         requireAuth('student');
         $student->submit_connect_pairs();
@@ -188,14 +214,25 @@ switch ($url) {
         requireAuth('teacher');
         $teacher->teacherDashboard();
         break;
+    case 'student_classwork_summary':
+        requireAuth('teacher', 'admin');
+        $student->student_classwork_summary();
+        break;
     case 'classes_teacher':
         requireAuth('teacher');
         $teacher->ClassView();
         break;
+
     case 'teacher_class':
         requireAuth('teacher');
         $teacherDashboard->viewClass();
         break;
+
+    case 'class_records':
+        requireAuth('teacher');
+        $teacherDashboard->class_records();
+        break;
+
     case 'lessons':
         requireAuth('teacher');
         $teacherDashboard->lessons();
@@ -211,6 +248,27 @@ switch ($url) {
     case 'save_assignment':
         requireAuth('teacher');
         $teacherDashboard->save_assignment();
+        break;
+    case 'submit_assignment_quiz':
+        requireAuth('student');
+        $student->submit_assignment_quiz();
+        break;
+    // ── Edit routes (records.php modals) ──
+    case 'update_assignment_details':
+        requireAuth('teacher');
+        $teacherDashboard->update_assignment_details();
+        break;
+    case 'update_announcement':
+        requireAuth('teacher');
+        $teacherDashboard->update_announcement();
+        break;
+    case 'update_cf_module':
+        requireAuth('teacher');
+        $teacherDashboard->update_cf_module();
+        break;
+    case 'mark_notifications_read':
+        requireAuth('teacher');
+        $teacherDashboard->mark_notifications_read();
         break;
     case 'upload':
         requireAuth('teacher');
@@ -236,6 +294,7 @@ switch ($url) {
         requireAuth('teacher');
         $teacherDashboard->save_module();
         break;
+    // ── Edit module (modules.php edit modal) ──
     case 'save_lessons':
         requireAuth('teacher');
         $teacherDashboard->save_lessons();
@@ -244,14 +303,28 @@ switch ($url) {
         requireAuth('teacher', 'admin');
         $teacher->save_grade();
         break;
+    case 'return_submission':
+        requireAuth('teacher');
+        $teacherDashboard->return_submission();
+        break;
     case 'student_works':
         requireAuth('teacher', 'admin');
         $controller->student_works();
         break;
 
+    case 'assignment_quiz':
+        requireAuth('student');
+        $student->assignment_quiz();
+        break;
+
     case 'get_assignment_due':
         requireAuth('student');
         $student->get_assignment_due();
+        break;
+
+    case 'assignment_quiz':
+        requireAuth('student');
+        $student->assignment_quiz();
         break;
 
     case 'update_due_date':
@@ -266,6 +339,25 @@ switch ($url) {
 
     case 'get_masterlist_preview':
         $teacherDashboard->get_masterlist_preview();
+        break;
+
+    case 'teacher_reports':
+        requireAuth('teacher');
+        $teacherDashboard->teacher_reports();
+        break;
+    case 'teacher_report_detail':
+        requireAuth('teacher');
+        $teacherDashboard->teacher_report_detail();
+        break;
+
+    // ── Edit module (modules.php + create_activities.php edit modal) ──
+    case 'get_module_for_edit':
+        requireAuth('teacher', 'superadmin');
+        $teacherDashboard->get_module_for_edit();
+        break;
+    case 'update_module':
+        requireAuth('teacher', 'superadmin');
+        $teacherDashboard->update_module();
         break;
 
     // Registers the download_masterlist_csv() method that already exists

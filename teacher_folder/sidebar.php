@@ -43,16 +43,10 @@ $current_url = isset($_GET['url']) ? $_GET['url'] : 'teacher';
             <div class="sidebar-category">
                 <h5>Evaluation</h5>
             </div>
-            <li class="<?= $current_url === 'reports' ? 'active' : '' ?>">
-                <a href="#" class="text-decoration-none">
+            <li class="<?= $current_url === 'teacher_reports' ? 'active' : '' ?>">
+                <a href="/learning_management/public/?url=teacher_reports" class="text-decoration-none">
                     <i class="fa fa-chart-line"></i>
                     <span>Reports</span>
-                </a>
-            </li>
-            <li class="<?= $current_url === 'profile' ? 'active' : '' ?>">
-                <a href="#" class="text-decoration-none">
-                    <i class="fa fa-user"></i>
-                    <span>Profile</span>
                 </a>
             </li>
 

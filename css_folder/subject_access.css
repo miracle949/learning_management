@@ -31,7 +31,7 @@
     /* color: #808080; */
     color: var(--text-dim);
     font-weight: 500;
-    width: 500px;
+    width: 700px;
 }
 
 /* ── Toolbar (search + grade filter, now a real <form> so both submit together) ── */
@@ -235,7 +235,7 @@ option {
 .sac-panel-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     margin-bottom: 1.5rem;
     padding: 0 0 18px;
     border-bottom: 1px solid var(--border);
@@ -296,7 +296,7 @@ option {
     gap: 15px;
 }
 
-.sac-bulk-actions .sac-bulk-btn{
+.sac-bulk-actions .sac-bulk-btn {
     background: #fff;
     /* border: 1px solid var(--line); */
     /* border-color: #bfe8cf; */
@@ -323,7 +323,7 @@ option {
 .sac-block-title {
     font-weight: 700;
     font-size: 0.9rem;
-    margin: 0 0 10px;
+    /* margin: 0 0 10px; */
 }
 
 .sac-subject-grid {
@@ -346,7 +346,7 @@ option {
 
 /* Multiple .sac-panel blocks now stack on the page (one per section),
    so give them breathing room between each other. */
-.sac-panel + .sac-panel {
+.sac-panel+.sac-panel {
     margin-top: 1.25rem;
 }
 
@@ -567,4 +567,79 @@ option {
 .sac-empty-state p {
     font-size: 0.85rem;
     margin: 0;
+}
+
+/* ── Grade tabs ── */
+.sac-grade-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin: 1.5rem 0 1.25rem;
+}
+
+.sac-grade-tab {
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #6b7280;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+}
+
+.sac-grade-tab:hover {
+    color: var(--neon-cyan, #0891b2);
+}
+
+.sac-grade-tab.active {
+    color: var(--neon-cyan, #0891b2);
+    border-bottom-color: var(--neon-cyan, #0891b2);
+}
+
+/* ── Electives / Core switch inside each section card ── */
+.sac-view-switch {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: #f1f5f9;
+    border-radius: 999px;
+}
+
+.sac-view-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sac-view-btn.active {
+    background: #fff;
+    color: #1d4ed8;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.sac-view-count {
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #e3f2fd;
+    color: #1565c0;
+    padding: 1px 8px;
+    border-radius: 999px;
+}
+
+/* Only the active view is shown */
+.sac-view {
+    display: none;
+}
+
+.sac-view.active {
+    display: block;
 }

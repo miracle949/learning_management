@@ -25,14 +25,29 @@
             $studentModel = new Students();
 
             $subject = $_GET['subject'] ?? null;
+            $activeTab = (($_GET['tab'] ?? '') === 'classwork') ? 'classwork' : 'stream';
 
             if ($subject):
                 // Pull subject info dynamically from DB — no hardcoded map needed
                 $subjectInfo = $studentModel->getSubjectBySlug($subject);
 
+
+                $subjectEnabled = $subjectInfo && $studentModel->isSubjectEnabledForStudent(
+                    (int) $subjectInfo['id'],
+                    (int) ($_SESSION['student_id'] ?? 0)
+                );
+                if ($subjectInfo && !$subjectEnabled) {
+                    echo '<div style="padding:2rem;"><h3>This subject is not available.</h3>
+          <p>It has not been enabled for your section yet.</p>
+          <a href="/learning_management/public/?url=all_subjects">← Back to My Classes</a></div>';
+                    $subjectInfo = null;
+                }
                 if ($subjectInfo):
                     $feedItems = $studentModel->getSubjectFeed($subject, $_SESSION['student_id'] ?? 0);
-                    $teacher = $studentModel->getTeacherBySubjectId((int) $subjectInfo['id']);
+                    $teacher = $studentModel->getTeacherBySubjectAndSection(
+                        (int) $subjectInfo['id'],
+                        $studentModel->getStudentSectionId((int) ($_SESSION['student_id'] ?? 0))
+                    );
                     $teacherName = $teacher['name'] ?? 'Unknown Instructor';
 
                     $nameParts = explode(' ', $teacherName);
@@ -53,14 +68,26 @@
                     <!-- <p>My Class <i class="fa fa-chevron-right"></i> <b>Computer System Servicing</b></p> -->
 
                     <div class="navbar-bread">
+                        <div class="burger-notification">
+                            <?php include("../components/burder-button.php"); ?>
+                        </div>
                         <div class="bread-crambs">
-                            Dashboard <i class="fa fa-chevron-right"></i> <b>My Subject</b>
+                            Dashboard
+
+                            <i class="fa fa-chevron-right"></i>
+
+                            My Classes
+
+                            <i class="fa fa-chevron-right"></i>
+
+                            <b><?= htmlspecialchars($subjectInfo['subject_name']) ?></b>
                         </div>
 
                         <div class="notification">
-                            <button>
+                            <!-- <button>
                                 <i class="fa fa-bell"></i>
-                            </button>
+                            </button> -->
+                            <?php include("../components/navbar.php"); ?>
                         </div>
                     </div>
                     <!-- <div class="subject-nav">
@@ -89,6 +116,10 @@
                             </button>
                         </div>
                     </div> -->
+                    <a href="/learning_management/public/?url=all_subjects" class="mv-back-link">
+                        <i class="fa fa-chevron-left"></i>
+                        Back to My Classes
+                    </a>
                     <div class="header">
                         <div class="module-title">
                             <!-- <div class="module-picture">
@@ -135,8 +166,10 @@
 
                     <!-- ── TABS NAV ── -->
                     <div class="subject-tabs">
-                        <button class="subject-tab-btn active" data-tab="stream">Stream</button>
-                        <button class="subject-tab-btn" data-tab="classwork">Classwork</button>
+                        <button class="subject-tab-btn <?= $activeTab === 'stream' ? 'active' : '' ?>"
+                            data-tab="stream">Stream</button>
+                        <button class="subject-tab-btn <?= $activeTab === 'classwork' ? 'active' : '' ?>"
+                            data-tab="classwork">Classwork</button>
                     </div>
 
                     <!-- ── FEED ── -->
@@ -150,8 +183,8 @@
                                 'announcement' => 'announcement_view',
                             ];
                             $labelMap = [
-                                'module' => 'New Material',
-                                'assignment' => 'New Assignment',
+                                'module' => 'Material',
+                                'assignment' => 'Classwork',
                                 'announcement' => 'Announcement',
                             ];
 
@@ -168,7 +201,8 @@
                             ?>
 
                             <!-- STREAM TAB -->
-                            <div class="subject-tab-pane active" id="subject-tab-stream">
+                            <div class="subject-tab-pane <?= $activeTab === 'stream' ? 'active' : '' ?>"
+                                id="subject-tab-stream">
 
                                 <?php
                                 $totalMaterials = count(array_filter($streamItems, fn($i) => $i['type'] === 'module'));
@@ -239,11 +273,15 @@
                             </div>
 
                             <!-- CLASSWORK TAB -->
-                            <div class="subject-tab-pane" id="subject-tab-classwork">
+                            <div class="subject-tab-pane <?= $activeTab === 'classwork' ? 'active' : '' ?>"
+                                id="subject-tab-classwork">
                                 <?php if (!empty($classworkItems)): ?>
                                     <?php foreach ($classworkItems as $item): ?>
                                         <?php
                                         $pageUrl = "/learning_management/public/?url={$urlMap[$item['type']]}&subject=" . urlencode($subject) . "&id={$item['id']}";
+                                        $label = !empty($item['item_type'])
+                                            ? ($item['item_type'] === 'Performance' ? 'Performance Task' : $item['item_type'])
+                                            : ($labelMap[$item['type']] ?? $item['type']);
                                         $date = date('M j', strtotime($item['date']));
                                         $subtext = mb_strimwidth(strip_tags($item['subtext']), 0, 120, '...');
                                         ?>
@@ -252,7 +290,9 @@
                                                 <div class="module-parent">
                                                     <div class="module-icon"><i class="fa fa-layer-group"></i></div>
                                                     <div class="module-content">
-                                                        <span>New Assignment</span>
+                                                        <span class="feed-type-label classwork">
+                                                            <?= htmlspecialchars($label) ?>
+                                                        </span>
                                                         <h3><?= htmlspecialchars($item['heading']) ?></h3>
                                                         <p><?= htmlspecialchars($subtext) ?></p>
                                                     </div>
@@ -269,7 +309,8 @@
                                                         <p style="margin:0; font-weight:700;">
                                                             <span
                                                                 style="color:<?= $scoreColor ?>;"><?= (int) $item['points_earned'] ?></span>
-                                                            <span style="color:#aaa;"> / <?= (int) $item['total_points'] ?></span>
+                                                            <span style="color:var(--text-bright);"> /
+                                                                <?= (int) $item['total_points'] ?></span>
                                                         </p>
                                                     <?php endif; ?>
                                                 </div>
@@ -346,6 +387,7 @@
                     tabBtns.forEach(b => b.classList.remove('active'));
                     tabPanes.forEach(p => p.classList.remove('active'));
                     this.classList.add('active');
+                    history.replaceState(null, '', '?url=subjects&subject=<?= urlencode($subject) ?>&tab=' + this.dataset.tab);
                     document.getElementById('subject-tab-' + this.dataset.tab).classList.add('active');
                 });
             });
