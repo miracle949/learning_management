@@ -12,6 +12,70 @@
 
     <!-- font awesome cdn link -->
     <link rel="stylesheet" href="../font-awesome-icon/css/all.min.css">
+
+    <!-- Sign-in button loading animation -->
+    <style>
+        .submit .btn-loading {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .submit.is-loading .btn-label {
+            display: none;
+        }
+
+        .submit.is-loading .btn-loading {
+            display: inline-flex;
+        }
+
+        .submit.is-loading {
+            cursor: wait;
+            opacity: 0.9;
+            pointer-events: none;
+        }
+
+        .btn-spinner {
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: btn-spin 0.7s linear infinite;
+        }
+
+        .btn-dots span {
+            animation: btn-blink 1.4s infinite both;
+        }
+
+        .btn-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .btn-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes btn-spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes btn-blink {
+
+            0%,
+            80%,
+            100% {
+                opacity: 0;
+            }
+
+            40% {
+                opacity: 1;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -124,8 +188,15 @@
                             <a href="#">Forgot Password</a>
                         </div>
 
-                        <button class="submit" class="<?= ($current_url ?? '') === 'dashboard' ? 'active' : '' ?>">Sign
-                            In</button>
+                        <button type="submit" id="submit-btn"
+                            class="submit <?= ($current_url ?? '') === 'dashboard' ? 'active' : '' ?>">
+                            <span class="btn-label">Sign In</span>
+                            <span class="btn-loading" aria-hidden="true">
+                                <span class="btn-spinner"></span>
+                                <span>Signing in<span
+                                        class="btn-dots"><span>.</span><span>.</span><span>.</span></span></span>
+                            </span>
+                        </button>
 
                         <div class="need-help">
                             <p>Need help signing in? Contact your school's
@@ -152,6 +223,9 @@
         const headingStaff = document.getElementById('login-heading-staff');
         const subtextStudent = document.getElementById('login-subtext-student');
         const subtextStaff = document.getElementById('login-subtext-staff');
+
+        const loginForm = document.getElementById('login-form');
+        const submitBtn = document.getElementById('submit-btn');
 
         // Strip anything that isn't a digit as the user types — pattern="" alone
         // only validates on submit, it doesn't block keystrokes.
@@ -196,6 +270,46 @@
             lrnInput.required = true;
             loginTypeField.value = 'student';
         }
+
+        // ---- Sign-in loading animation ----
+        function setLoading(isLoading) {
+            submitBtn.classList.toggle('is-loading', isLoading);
+            submitBtn.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+        }
+
+        // How long the "Signing in..." animation shows before the form is sent.
+        // 1500 = 1.5 seconds. Change this number to make it longer or shorter.
+        const LOGIN_DELAY_MS = 1500;
+
+        // The dashboard loader only plays right after logging in.
+        // Clear the flag whenever the login page loads (e.g. after a wrong password),
+        // and set it again only when the user actually signs in.
+        try { sessionStorage.removeItem('showLoginLoader'); } catch (err) { }
+
+        loginForm.addEventListener('submit', function (e) {
+            // Hold the submit so the animation can play first.
+            e.preventDefault();
+
+            // Ignore extra clicks while it's already loading.
+            if (submitBtn.classList.contains('is-loading')) return;
+
+            setLoading(true);
+
+            // Tell the next page (the dashboard) to show the loading screen once.
+            try { sessionStorage.setItem('showLoginLoader', '1'); } catch (err) { }
+
+            setTimeout(function () {
+                // Native submit() sends the form without firing this
+                // 'submit' listener again, so there's no loop.
+                HTMLFormElement.prototype.submit.call(loginForm);
+            }, LOGIN_DELAY_MS);
+        });
+
+        // Reset the button if the user comes back with the browser Back button
+        // (the page may be restored from cache still showing the spinner).
+        window.addEventListener('pageshow', function () {
+            setLoading(false);
+        });
 
         document.getElementById('toggle-to-staff').addEventListener('click', function (e) {
             e.preventDefault();

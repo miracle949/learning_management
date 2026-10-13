@@ -6569,6 +6569,220 @@ function ddIconForLabel($label)
             }
         }
 
+        /* ================= ≤ 1100px ================= */
+        @media (max-width: 1100px) {
+
+            /* FIX: the game screen was centered vertically. When the content is
+           taller than the phone, the TOP (back button, title) was pushed
+           above the screen where you can't scroll to it. Start at the top. */
+            .qz-overlay.open {
+                justify-content: flex-start;
+                overflow-x: hidden;
+            }
+        }
+
+        /* ================= "How to play" boxes (≤ 920px) ================= */
+        @media (max-width: 920px) {
+
+            .arrtut-overlay,
+            .ddtut-overlay,
+            .cptut-overlay {
+                align-items: center;
+                overflow-x: hidden;
+                padding: 16px 14px 24px;
+            }
+
+            /* FIX: BonBon's bubble had a 2rem left margin that pushed the
+           "How to play" box off the right side of the screen */
+            .tutbot {
+                margin-left: 0;
+                width: 100%;
+                max-width: 600px;
+            }
+
+            .arrtut-box,
+            .ddtut-box,
+            .cptut-box {
+                width: 100%;
+            }
+        }
+
+        /* ================= ≤ 600px (phones) ================= */
+        @media (max-width: 600px) {
+
+            /* Room at the top only when the timer / music button is showing */
+            .qz-overlay.open {
+                padding: 20px 14px 40px;
+            }
+
+            .qz-overlay.open.has-topbar {
+                padding-top: 74px;
+            }
+
+            /* Timer + music button scroll WITH the game instead of floating
+           over the cards (moved into the game screen by the script below) */
+            .gtimer.is-docked {
+                position: absolute;
+                top: 16px;
+            }
+
+            #gameMusicBtn.is-docked {
+                position: absolute !important;
+                top: 14px !important;
+                right: 14px !important;
+            }
+
+            /* Back arrow + menu button row: always visible, never squeezed */
+            .qz-overlay .section-header,
+            .qz-overlay .dd-nav-back {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 4px;
+            }
+
+            .qz-overlay .btn-exit-quiz {
+                flex-shrink: 0;
+                margin-bottom: 12px;
+            }
+
+            /* ---- QUIZ: tidy spacing ---- */
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-counter {
+                margin: 0 0 14px;
+            }
+
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-progress-track {
+                height: 18px;
+                margin-bottom: 18px;
+            }
+
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-choices {
+                gap: 12px;
+            }
+
+            .qz-choice-btn {
+                min-height: 58px;
+            }
+
+            /* ---- ARRANGE THE STEPS ---- */
+            .qz-overlay.open .arr-stage-section .arr-counter {
+                margin: 0 0 16px;
+            }
+
+            .arr-stage-section .arr-item {
+                min-height: 72px;
+                margin-bottom: 12px;
+            }
+
+            .arr-stage-section .arr-item-controls {
+                flex-shrink: 0;
+            }
+
+            /* FIX: "Belongs at position X" note sat ON TOP of the number line.
+           Push it to the right of the line (circle 30px + gap 8px). */
+            .arr-stage-section .dd-review-list>div:not(.arr-row),
+            .arr-review-section .dd-review-list>div:not(.arr-row) {
+                display: block;
+                width: fit-content;
+                max-width: calc(100% - 38px);
+                margin: -4px 0 14px 38px !important;
+            }
+
+            .arr-stage-section .dd-review-list .arr-item,
+            .arr-review-section .dd-review-list .arr-item {
+                min-height: 64px;
+            }
+
+            /* ---- CONNECT THE DOTS: every card the SAME height ---- */
+            .cp-stage-section .cp-board-title {
+                margin: 0 0 16px;
+            }
+
+            .cp-stage-section .cp-columns {
+                gap: 22px;
+            }
+
+            .cp-stage-section .cp-column {
+                gap: 14px;
+            }
+
+            .cp-stage-section .cp-item {
+                height: 92px;
+                min-height: 92px;
+                padding: 8px 10px;
+                align-items: center;
+                overflow: hidden;
+                font-size: 12.5px;
+                line-height: 1.3;
+            }
+
+            .cp-stage-section .cp-item .cp-dot {
+                flex-shrink: 0;
+            }
+
+            /* ---- DRAG & DROP ---- */
+            .dd-item-row[data-role="bank"] .dd-card,
+            .dd-item-row[data-role="bank"] .dd-card-placeholder {
+                height: 68px;
+            }
+
+            .dd-socket-slot .dd-card {
+                min-height: 64px;
+            }
+
+            /* ---- nav buttons at the bottom: never wrap onto two lines ---- */
+            .qz-nav-row .btn-qnav-prev,
+            .qz-nav-row .btn-qnav-next {
+                white-space: nowrap;
+            }
+        }
+
+        /* ================= ≤ 380px (small phones) ================= */
+        @media (max-width: 380px) {
+            .cp-stage-section .cp-item {
+                height: 100px;
+                min-height: 100px;
+                font-size: 11.5px;
+            }
+
+            .cp-stage-section .cp-columns {
+                gap: 14px;
+            }
+        }
+
+        /* =====================================================
+   RESPONSIVE — lessons, splash, quiz & games
+   (keep this as the LAST part of the <style> in <head>)
+===================================================== */
+
+        /* ---------- media keeps its shape ---------- */
+        .video-card iframe {
+            height: auto;
+            aspect-ratio: 16 / 9;
+        }
+
+        .lesson-text-card img,
+        .lesson-text-card table {
+            max-width: 100%;
+        }
+
+        .lesson-text-card table {
+            display: block;
+            overflow-x: auto;
+        }
+
+        /* ================= ≤ 1200px ================= */
+        @media (max-width: 1200px) {
+            .lessons-content-wrap {
+                margin: 0 40px;
+                padding: 40px 24px 35px;
+            }
+
+            .fc-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
         /* ================= ≤ 1100px  (game / quiz screens) ================= */
         @media (max-width: 1100px) {
 
@@ -6577,11 +6791,15 @@ function ddIconForLabel($label)
                 display: none !important;
             }
 
+            /* Game starts at the TOP (not centered) so the back button
+               is never pushed above the screen */
             .qz-overlay.open {
                 flex-direction: column;
                 align-items: stretch;
+                justify-content: flex-start;
                 gap: 0;
                 padding: 24px 20px 40px;
+                overflow-x: hidden;
             }
 
             .qz-overlay #section-quizzes,
@@ -6596,6 +6814,32 @@ function ddIconForLabel($label)
                 max-width: 760px;
                 width: 100%;
                 margin: 0 auto;
+            }
+        }
+
+        /* ================= ≤ 920px  ("How to play" boxes) ================= */
+        @media (max-width: 920px) {
+
+            /* BonBon's bubble had a 2rem left margin that pushed the
+               "How to play" box off the screen */
+            .arrtut-overlay .tutbot,
+            .ddtut-overlay .tutbot,
+            .cptut-overlay .tutbot {
+                margin-left: 0;
+                width: 100%;
+                max-width: 600px;
+            }
+
+            .arrtut-overlay,
+            .ddtut-overlay,
+            .cptut-overlay {
+                overflow-x: hidden;
+            }
+
+            .arrtut-box,
+            .ddtut-box,
+            .cptut-box {
+                width: 100%;
             }
         }
 
@@ -6791,16 +7035,52 @@ function ddIconForLabel($label)
                 order: -1;
             }
 
-            /* ---- overlay shell ---- */
+            /* ---- game screen shell ---- */
             .qz-overlay.open {
-                padding: 70px 14px 40px;
-                /* room for the timer / music button */
+                padding: 20px 14px 40px;
+            }
+
+            /* extra room at the top only when the timer / music button shows */
+            .qz-overlay.open.has-topbar {
+                padding-top: 74px;
+            }
+
+            /* timer + music button scroll WITH the game (moved in by the script) */
+            .gtimer.is-docked {
+                position: absolute;
+                top: 16px;
+            }
+
+            #gameMusicBtn.is-docked {
+                position: absolute !important;
+                top: 14px !important;
+                right: 14px !important;
+            }
+
+            /* back arrow + menu button row */
+            .qz-overlay .section-header,
+            .qz-overlay .dd-nav-back {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 4px;
+            }
+
+            .qz-overlay .btn-exit-quiz {
+                flex-shrink: 0;
+                margin-bottom: 12px;
             }
 
             /* ---- QUIZ ---- */
             .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-counter {
                 font-size: 13px;
                 padding: 12px 14px;
+                margin: 0 0 14px;
+            }
+
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-progress-track {
+                height: 18px;
+                margin-bottom: 18px;
             }
 
             .qz-card,
@@ -6813,9 +7093,14 @@ function ddIconForLabel($label)
                 font-size: 17px;
             }
 
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-choices {
+                gap: 12px;
+            }
+
             .qz-choice-btn {
                 padding: 14px 14px;
                 font-size: 14px;
+                min-height: 58px;
             }
 
             .qz-choice-inner {
@@ -6842,6 +7127,11 @@ function ddIconForLabel($label)
             .qz-nav-row {
                 gap: 10px;
                 flex-wrap: wrap;
+            }
+
+            .qz-nav-row .btn-qnav-prev,
+            .qz-nav-row .btn-qnav-next {
+                white-space: nowrap;
             }
 
             .qz-overlay :is(#section-quizzes, #section-activity-stage) .btn-qnav-prev,
@@ -6887,9 +7177,18 @@ function ddIconForLabel($label)
                 padding: 16px 12px 6px;
             }
 
+            /* "Belongs at position X" note: to the RIGHT of the number line */
             .arr-stage-section .dd-review-list>div:not(.arr-row),
             .arr-review-section .dd-review-list>div:not(.arr-row) {
-                margin-left: 0 !important;
+                display: block;
+                width: fit-content;
+                max-width: calc(100% - 38px);
+                margin: -4px 0 14px 38px !important;
+            }
+
+            .arr-stage-section .dd-review-list .arr-item,
+            .arr-review-section .dd-review-list .arr-item {
+                min-height: 64px;
             }
 
             /* ---- DRAG & DROP ---- */
@@ -6905,7 +7204,7 @@ function ddIconForLabel($label)
             .dd-item-row[data-role="bank"] .dd-card-placeholder {
                 flex: 1 1 100%;
                 max-width: 100%;
-                height: 64px;
+                height: 68px;
             }
 
             .dd-card-visual {
@@ -6932,9 +7231,14 @@ function ddIconForLabel($label)
                 padding: 10px;
             }
 
+            .dd-socket-slot .dd-card {
+                min-height: 64px;
+            }
+
             /* ---- ARRANGE THE STEPS ---- */
             .qz-overlay.open .arr-stage-section .arr-counter {
                 padding: 14px 16px;
+                margin: 0 0 16px;
             }
 
             .arr-stage-section .arrange-category-text {
@@ -6965,6 +7269,15 @@ function ddIconForLabel($label)
                 gap: 8px;
             }
 
+            .arr-stage-section .arr-item {
+                min-height: 72px;
+                margin-bottom: 12px;
+            }
+
+            .arr-stage-section .arr-item-controls {
+                flex-shrink: 0;
+            }
+
             .arr-item-text {
                 font-size: 13.5px;
                 overflow-wrap: anywhere;
@@ -6974,36 +7287,44 @@ function ddIconForLabel($label)
                 left: 38px;
             }
 
-            /* ---- CONNECT THE DOTS ---- */
+            /* ---- CONNECT THE DOTS: every card the SAME height ---- */
             .cp-stage-section .cp-board-title {
                 font-size: 12.5px;
                 padding: 12px 14px;
+                margin: 0 0 16px;
             }
 
             .cp-stage-section .cp-board {
                 padding: 16px 10px;
             }
 
-            .cp-columns {
-                gap: 26px;
+            .cp-columns,
+            .cp-stage-section .cp-columns {
+                gap: 22px;
                 margin-top: 10px;
             }
 
-            .cp-column {
+            .cp-column,
+            .cp-stage-section .cp-column {
                 gap: 14px;
             }
 
             .cp-stage-section .cp-item {
-                min-height: 60px;
-                padding: 10px 10px;
-                font-size: 12.5px;
+                height: 92px;
+                min-height: 92px;
+                padding: 8px 10px;
                 gap: 8px;
+                align-items: center;
+                overflow: hidden;
                 overflow-wrap: anywhere;
+                font-size: 12.5px;
+                line-height: 1.3;
             }
 
             .cp-stage-section .cp-item .cp-dot {
                 width: 20px;
                 height: 20px;
+                flex-shrink: 0;
             }
 
             /* ---- back / menu buttons ---- */
@@ -7020,7 +7341,7 @@ function ddIconForLabel($label)
                 font-size: 14px;
             }
 
-            /* ---- timer + music button ---- */
+            /* ---- timer + music button size ---- */
             .gtimer {
                 top: 14px;
                 padding: 7px 14px;
@@ -7093,11 +7414,14 @@ function ddIconForLabel($label)
                 grid-template-columns: 1fr;
             }
 
-            .cp-columns {
-                gap: 18px;
+            .cp-columns,
+            .cp-stage-section .cp-columns {
+                gap: 14px;
             }
 
             .cp-stage-section .cp-item {
+                height: 100px;
+                min-height: 100px;
                 font-size: 11.5px;
                 padding: 8px;
             }
@@ -7107,6 +7431,66 @@ function ddIconForLabel($label)
             }
         }
     </style>
+
+
+    <script>
+        /* On phones, move the timer + music button INTO the open game screen so
+           they scroll with it (instead of floating over the cards).
+           On bigger screens they stay where they were. */
+        (function () {
+            var MQ = window.matchMedia('(max-width: 600px)');
+
+            function setCls(el, cls, on) {
+                if (el && el.classList.contains(cls) !== on) el.classList.toggle(cls, on);
+            }
+
+            function items() {
+                return [document.getElementById('gameMusicBtn'), document.querySelector('.gtimer')]
+                    .filter(Boolean);
+            }
+
+            function sync() {
+                var ov = document.querySelector('.qz-overlay.open');
+                var dock = !!(ov && MQ.matches);
+                var list = items();
+
+                list.forEach(function (el) {
+                    var home = dock ? ov : document.body;
+                    if (el.parentNode !== home) home.appendChild(el);
+                    setCls(el, 'is-docked', dock);
+                });
+
+                document.querySelectorAll('.qz-overlay').forEach(function (o) {
+                    var showing = dock && o === ov && list.some(function (el) {
+                        return el.classList.contains('show');
+                    });
+                    setCls(o, 'has-topbar', showing);
+                });
+            }
+
+            function init() {
+                var mo = new MutationObserver(sync);
+                document.querySelectorAll('.qz-overlay').forEach(function (o) {
+                    mo.observe(o, { attributes: true, attributeFilter: ['class'] });
+                });
+                items().forEach(function (el) {
+                    mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+                });
+
+                if (MQ.addEventListener) MQ.addEventListener('change', sync);
+                else if (MQ.addListener) MQ.addListener(sync);
+
+                sync();
+            }
+
+            // run after the timer + music scripts have added their buttons
+            if (document.readyState === 'complete') {
+                init();
+            } else {
+                window.addEventListener('load', init);
+            }
+        })();
+    </script>
 </head>
 
 <body>

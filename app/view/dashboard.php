@@ -17,6 +17,7 @@
 </head>
 
 <body>
+    <?php include("../components/page_loader.php"); ?>
     <?php date_default_timezone_set('Asia/Manila'); ?>
     <div class="container-fluid p-0">
 

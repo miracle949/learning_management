@@ -43,29 +43,6 @@ body {
     background-color: #ffffff;
 }
 
-/* body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image: radial-gradient(circle, #B8CCDF 1px, transparent 1px);
-    background-size: 28px 28px;
-    opacity: 0.55;
-} */
-
-/* soft color washes */
-/* body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background:
-        radial-gradient(ellipse 55% 45% at 0% 0%, rgba(0, 168, 85, 0.07), transparent),
-        radial-gradient(ellipse 50% 45% at 100% 100%, rgba(0, 119, 170, 0.07), transparent);
-} */
-
 .container-fluid main {
     display: flex;
     justify-content: center;
@@ -94,6 +71,11 @@ body {
 }
 
 .container-fluid main .main-sub-form-parent .main-image-form .main-image-text {
+    display: none;
+}
+
+/* the wave is only used in the mobile header */
+.container-fluid main .main-sub-form-parent .main-image-form .wave-bottom {
     display: none;
 }
 
@@ -200,17 +182,21 @@ body {
     width: 100%;
     margin-top: 0.4rem;
     padding: 6px 20px;
-    /* border-radius: 10px; */
     border: none;
-    /* border: 1.5px solid #D8E4EF; */
     outline: none;
-    /* background: #FAFCFF;
-    color: var(--light-text); */
     color: var(--text-bright);
     background: var(--panel-dark);
     border: 1px solid var(--panel-border);
     font-size: 15.5px;
     border-radius: 7px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+/* clear focus state so users see which field they're typing in */
+.container-fluid main .main-sub-form-parent .main-parent-form .form-input input:focus {
+    border-color: var(--neon-cyan);
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(0, 119, 204, 0.12);
 }
 
 .container-fluid main .main-sub-form-parent .main-parent-form .form-forgot {
@@ -227,21 +213,26 @@ body {
 .container-fluid main .main-sub-form-parent .main-parent-form button {
     padding: 8px 20px;
     width: 100%;
-    /* border-radius: 10px; */
-    /* background: linear-gradient(135deg, var(--green-mid), var(--green-neon)); */
-    /* background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue)); */
     background: var(--neon-cyan);
     clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
     font-family: "Orbitron", sans-serif;
     letter-spacing: 3px;
     text-transform: uppercase;
-    /* color: var(--bg-darkest); */
     color: #ffffff;
     margin-top: 1.5rem;
     outline: none;
     border: none;
     font-weight: 600;
     font-size: 13.5px;
+    transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.container-fluid main .main-sub-form-parent .main-parent-form button:hover {
+    background: var(--neon-blue);
+}
+
+.container-fluid main .main-sub-form-parent .main-parent-form button:active {
+    transform: scale(0.98);
 }
 
 .container-fluid main .main-sub-form-parent .main-parent-form .need-help {
@@ -257,18 +248,10 @@ body {
 }
 
 .container-fluid main .main-image {
-    /* width: 46%; */
     width: 46%;
     height: 100vh;
-    /* background: linear-gradient(165deg, var(--bg-dark) 0%, var(--bg-darkest) 70%); */
     background: radial-gradient(ellipse 120% 80% at 50% -10%, rgba(0, 207, 255, 0.16), transparent 60%), linear-gradient(180deg, var(--bg-darkest) 0%, var(--bg-dark) 55%, var(--bg-panel) 100%);
-    /* border: 1px solid var(--border); */
-    /* background: linear-gradient(165deg, var(--bg-card) 0%, var(--bg-card) 70%); */
-    /* padding: 44px 48px; */
     padding: 44px 40px;
-    /* display: flex; */
-    /* justify-content: space-between; */
-    /* flex-direction: column; */
     border-right: 1px solid var(--panel-border);
     gap: 1.5rem;
     display: flex;
@@ -369,27 +352,22 @@ body {
 }
 
 .container-fluid main .main-image .main-body {
-    /* margin-top: 2.5rem; */
     margin-top: 1rem;
 }
 
 .container-fluid main .main-image .main-body h2 {
-    /* color: #ffffff; */
     color: var(--text-bright);
     margin: 12px 0 12px;
-    /* font-family: "Titan", sans-serif; */
     font-family: "Orbitron", sans-serif;
     font-weight: 600;
     line-height: 40px;
     width: 100%;
     max-width: 450px;
     font-size: 38px;
-    /* font-size: 28px; */
 }
 
 .container-fluid main .main-image .main-body h2 b {
     color: var(--neon-cyan);
-    /* font-family: "Titan", sans-serif; */
     font-family: "Orbitron", sans-serif;
     font-weight: 600;
 }
@@ -405,17 +383,12 @@ body {
 .container-fluid main .main-image .main-footer {
     display: flex;
     flex-direction: column;
-    /* gap: 1.5rem; */
-    /* gap: 12px; */
     gap: 15px;
     margin-top: 1rem;
 }
 
 .container-fluid main .main-image .main-footer .footer-card {
     padding: 9px 0px;
-    /* background: var(--bg-card);
-    border: 1px solid var(--border-dim); */
-    /* color: var(--text-bright); */
     display: inline-flex;
     gap: 8px;
     align-items: center;
@@ -426,9 +399,7 @@ body {
 .container-fluid main .main-image .main-footer .footer-card .card-dot {
     width: 33px;
     height: 33px;
-    /* border-radius: 50%; */
     background: var(--neon-cyan);
-    /* box-shadow: 0 0 6px var(--neon-cyan); */
     flex-shrink: 0;
     border-radius: 7px;
 }
@@ -449,10 +420,10 @@ body {
     position: relative;
     z-index: 1;
     height: 100vh;
-    overflow-y: scroll;
+    /* was "scroll" — that always showed an empty scrollbar */
+    overflow-y: auto;
     display: flex;
     align-items: center;
-    /* padding: 14rem 2rem 2rem; */
 }
 
 /* floating cards */
@@ -557,20 +528,12 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    /* background: rgba(0, 255, 136, 0.08);
-    border: 1px solid rgba(0, 255, 136, 0.35);
-    color: var(--green-dark); */
-    /* border: 1px solid #0080ff; */
-    /* color: #0080ff; */
     color: var(--neon-cyan);
     font-size: 12px;
     font-weight: 700;
-    /* padding: 5px 14px; */
-    /* border-radius: 50px; */
     letter-spacing: 3px;
     text-transform: uppercase;
     margin: 0 0 12px;
-    /* margin: 15px 0 20px; */
 }
 
 .card-badge::before {
@@ -579,15 +542,6 @@ body {
     height: 1px;
     background-color: var(--neon-cyan);
 }
-
-/* .card-badge .dot {
-    width: 6px;
-    height: 6px;
-    background: #0080ff;
-    border-radius: 50%;
-    box-shadow: 0 0 6px #0080ff;
-    animation: pulse 1.6s infinite;
-} */
 
 .container-fluid main form .form-sub-parent::-webkit-scrollbar {
     display: none;
@@ -599,8 +553,6 @@ body {
     background-color: rgba(0, 0, 0, 0.1);
 }
 
-/* FIX 2: added flex: 1 so .main-form fills the remaining right side and centers the form */
-/* FIX 4: overflow-y: auto enables scroll; align-items: flex-start ensures top padding is visible when scrolling */
 .container-fluid main .main-form {
     flex: 1;
     position: relative;
@@ -609,33 +561,24 @@ body {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    /* align-items: center; */
     overflow-y: auto;
     padding: 40px 24px;
 }
 
 .container-fluid main form .form-parent {
-    /* box-shadow: 0 4px 6px rgba(0, 0, 0, 0.04), 0 20px 50px rgba(0, 80, 160, 0.08);
-    background-color: #ffffff;
-    border: 1px solid var(--page-border); */
-    /* background: var(--panel-bg); */
     background-color: #ffffff;
     border: 1px solid var(--panel-border);
     box-shadow: 0 2px 12px rgba(0, 80, 180, 0.05);
     backdrop-filter: blur(24px);
-    /* border-radius: 10px; */
-    /* FIX 3: reduced padding from 3rem to 2rem so the form fits in the viewport without scrolling */
     padding: 2rem;
     z-index: 3;
     position: relative;
-    /* width: 450px; */
     width: 500px;
 }
 
 .input-form {
     width: 100%;
     padding: 13px 16px 13px 41px;
-    /* border-radius: 10px; */
     border: 1.5px solid var(--input-border);
     background: var(--input-bg);
     color: var(--input-text);
@@ -646,7 +589,6 @@ body {
 }
 
 .input-form::placeholder {
-    /* color: var(--input-placeholder); */
     color: #9aa9c0;
 }
 
@@ -699,7 +641,6 @@ body {
     text-align: center;
     font-size: 30px;
     margin: 0 0 12px;
-    /* font-family: "Titan", sans-serif; */
     font-family: "Orbitron", sans-serif;
     font-style: normal;
     color: var(--text-bright);
@@ -715,7 +656,6 @@ body {
 
 .container-fluid main form .form-parent p {
     text-align: center;
-    /* color: var(--page-text-muted); */
     color: var(--text-dim);
     font-size: 15.5px;
     margin: 0;
@@ -748,12 +688,8 @@ body {
     width: 100%;
     margin-top: 0.4rem;
     padding: 8px 20px;
-    /* border-radius: 10px; */
     border: none;
-    /* border: 1.5px solid #D8E4EF; */
     outline: none;
-    /* background: #FAFCFF;
-    color: var(--light-text); */
     color: var(--text-bright);
     background: var(--panel-dark);
     border: 1px solid var(--panel-border);
@@ -776,15 +712,11 @@ body {
 .container-fluid main form .form-parent button {
     padding: 8px 20px;
     width: 100%;
-    /* border-radius: 10px; */
-    /* background: linear-gradient(135deg, var(--green-mid), var(--green-neon)); */
-    /* background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue)); */
     background: var(--neon-cyan);
     clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
     font-family: "Orbitron", sans-serif;
     letter-spacing: 3px;
     text-transform: uppercase;
-    /* color: var(--bg-darkest); */
     color: #ffffff;
     margin-top: 1.5rem;
     outline: none;
@@ -878,6 +810,10 @@ body {
     overflow: hidden;
 }
 
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
 @media only screen and (min-width: 1350px) {
     .container-fluid main form .form-sub-parent {
         display: flex;
@@ -895,266 +831,295 @@ body {
         width: 900px;
     }
 
-    .container-fluid main .main-sub-form-parent .main-image-form {
-        width: 100%;
-    }
-
     .container-fluid main .main-sub-form-parent .main-image-form .carousel-slide img {
         width: 400px;
     }
 }
 
+/* ---------- Tablet & phone: clean single-card layout ---------- */
 @media only screen and (max-width: 930px) {
 
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text {
-        display: block;
+    body {
+        background-color: #eef3fa;
     }
 
+    /* Card centers vertically when there's room, scrolls when there isn't */
     .container-fluid main {
-        padding: 14rem 2rem 2rem;
+        height: 100vh;
+        padding: 24px 16px;
+        align-items: flex-start;
+        justify-content: center;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    .container-fluid main::-webkit-scrollbar {
+        display: none;
     }
 
     .container-fluid main .main-sub-form-parent {
         flex-direction: column;
-        width: 550px;
-        border-radius: 20px;
+        width: 100%;
+        max-width: 440px;
+        margin: auto;
+        background: #ffffff;
+        border: none;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(0, 60, 140, 0.10);
+        animation: login-card-in 0.5s ease both;
+    }
+
+    /* ----- Blue header ----- */
+    .container-fluid main .main-sub-form-parent .main-image-form {
+        display: block;
+        height: auto;
+        padding: 28px 24px 52px;
+        background: linear-gradient(135deg, #0a8ae6 0%, var(--neon-cyan) 55%, var(--neon-blue) 100%);
+        border-radius: 0;
+    }
+
+    /* soft decorative circles */
+    .container-fluid main .main-sub-form-parent .main-image-form::before,
+    .container-fluid main .main-sub-form-parent .main-image-form::after {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+        pointer-events: none;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-image-form::before {
+        width: 180px;
+        height: 180px;
+        top: -70px;
+        right: -50px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-image-form::after {
+        width: 110px;
+        height: 110px;
+        bottom: 10px;
+        right: 70px;
     }
 
     .container-fluid main .main-sub-form-parent .main-image-form .carousel-slide {
         display: none;
     }
 
-    /* .container-fluid main .main-sub-form-parent .main-image-form .carousel-slide img {
-        display: none;
-    } */
-
-    .container-fluid main .main-sub-form-parent .main-image-form {
-        background-color: var(--neon-cyan);
-        height: 220px;
-        padding: 1.5rem 1.5rem 0;
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text {
+        display: block;
+        position: relative;
+        z-index: 3;
+        margin: 0;
+        width: 100%;
     }
 
-    .container-fluid main .main-sub-form-parent .main-parent-form {
-        padding: 0rem 2.5rem 1.5rem;
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-logo a {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
     }
 
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-logo a img {
+        width: 36px;
+        height: 36px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-logo a h3 {
+        margin: 0;
+        font-size: 19px;
+        color: #ffffff;
+        font-family: "Orbitron", sans-serif;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-tag {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 0 8px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-tag::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background-color: rgba(255, 255, 255, 0.85);
+    }
+
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text h1 {
+        margin: 0;
+        max-width: 340px;
+        font-family: "Orbitron", sans-serif;
+        font-size: 21px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: #ffffff;
+    }
+
+    /* wave that blends the header into the white form */
     .container-fluid main .main-sub-form-parent .main-image-form .wave-bottom {
+        display: block;
         position: absolute;
         left: 0;
-        bottom: -1px;
-        /* -1px avoids a hairline gap */
+        bottom: 0;
         width: 100%;
         line-height: 0;
-        /* kills the inline-svg whitespace gap */
         z-index: 2;
-        /* sits above the carousel images */
         pointer-events: none;
     }
 
     .container-fluid main .main-sub-form-parent .main-image-form .wave-bottom svg {
         display: block;
         width: 100%;
-        height: 30px;
-        /* tweak wave height here */
+        height: 28px;
     }
 
-    /* .container-fluid main .main-sub-form-parent .main-image-form .carousel-slide img {
-        width: 350px;
+    /* ----- Form ----- */
+    .container-fluid main .main-sub-form-parent .main-parent-form {
+        padding: 6px 24px 28px;
+        overflow: visible;
+        /* overlap the header by 2px so no hairline seam shows between them */
+        position: relative;
+        z-index: 3;
+        margin-top: -2px;
+        background: #ffffff;
+    }
+
+    /* the header already shows the logo */
+    .container-fluid main .main-sub-form-parent .main-parent-form .card-logo {
+        display: none;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form h2 {
+        text-align: center;
+        font-size: 23px;
+        margin: 4px 0 6px;
+        color: var(--text-bright);
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form p {
+        text-align: center;
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 0;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form .alert {
+        margin-top: 16px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form .form-input {
+        margin-top: 18px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form label {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-bright);
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form .form-input input {
+        margin-top: 6px;
+        padding: 12px 16px;
+        font-size: 15px;
+        border-radius: 12px;
+    }
+
+    /* keep the eye icon centered in the taller password box */
+    .container-fluid main .main-sub-form-parent .main-parent-form .form-input2>span {
+        top: auto !important;
+        bottom: 24px;
+        transform: translateY(50%) !important;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form button {
+        margin-top: 24px;
+        padding: 14px 20px;
+        font-size: 13px;
+        letter-spacing: 2.5px;
+        clip-path: none;
+        border-radius: 12px;
+        box-shadow: 0 8px 18px rgba(0, 119, 204, 0.25);
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form .need-help {
+        margin-top: 20px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form .need-help p {
+        font-size: 13px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form .need-help p br {
+        display: none;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form .need-help p b {
+        color: var(--neon-cyan);
+    }
+}
+
+/* ---------- Small phones ---------- */
+@media only screen and (max-width: 400px) {
+    .container-fluid main {
+        padding: 14px 12px;
+    }
+
+    .container-fluid main .main-sub-form-parent {
+        border-radius: 20px;
     }
 
     .container-fluid main .main-sub-form-parent .main-image-form {
-
-    } */
-
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text {
-        margin-top: -2.5rem;
-        width: 100%;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-logo a {
-        display: flex;
-        align-items: center;
-        gap: 0.8rem;
-        text-decoration: none;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-logo a img {
-        width: 40px;
-        height: 40px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-logo a h3 {
-        margin: 0;
-        font-size: 22px;
-        color: var(--deep-navy);
-        font-family: "Orbitron", sans-serif;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-tag {
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 2.5px;
-        color: var(--deep-navy);
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin: 10px 0;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-tag::before {
-        content: '';
-        width: 20px;
-        height: 1px;
-        background-color: var(--deep-navy);
+        padding: 22px 20px 46px;
     }
 
     .container-fluid main .main-sub-form-parent .main-image-form .main-image-text h1 {
-        font-size: 25px;
-        color: var(--deep-navy);
-        font-weight: 600;
-        font-family: "Orbitron", sans-serif;
-        margin: 10px 0 10px;
-        width: 100%;
-        max-width: 450px;
-        line-height: 35px;
+        font-size: 18px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form {
+        padding: 4px 18px 24px;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-parent-form h2 {
+        font-size: 21px;
     }
 }
 
-@media only screen and (max-width: 835px) {
+/* ---------- Short screens (landscape phones) ---------- */
+@media only screen and (max-width: 930px) and (max-height: 600px) {
+
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text .main-image-tag,
+    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text h1 {
+        display: none;
+    }
+
+    .container-fluid main .main-sub-form-parent .main-image-form {
+        padding: 18px 24px 38px;
+    }
+}
+
+@keyframes login-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
     .container-fluid main .main-sub-form-parent {
-        flex-direction: column;
-        width: 550px;
-    }
-}
-
-@media only screen and (max-width: 930px) and (max-height: 867px) {
-    .container-fluid main {
-        padding: 1rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .card-logo a {
-        display: none;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form h2 {
-        text-align: center;
-        font-size: 25px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form p {
-        text-align: center;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form label {
-        font-size: 15px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-input {
-        margin-top: 1rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-input input {
-        font-size: 15px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-forgot a {
-        font-size: 15px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form p {
-        font-size: 15px;
-        color: var(--text-dim);
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-forgot {
-        margin-top: 1rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form button {
-        font-size: 12.5px;
-        margin-top: 1rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form {
-        padding: 0rem 1.5rem 1.5rem;
-    }
-}
-
-@media only screen and (max-width: 415px) and (max-height: 895px) {
-    .container-fluid main {
-        padding: 3rem 1rem 3rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form {
-        padding: 0rem 1.5rem 2rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .card-logo a {
-        display: none;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form h2 {
-        text-align: center;
-        font-size: 25px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form p {
-        text-align: center;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form label {
-        font-size: 15px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-input {
-        margin-top: 1rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-input input {
-        font-size: 15px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-forgot a {
-        font-size: 15px;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form p {
-        font-size: 15px;
-        color: var(--text-dim);
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form .form-forgot {
-        margin-top: 1rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-parent-form button {
-        font-size: 12.5px;
-        margin-top: 1rem;
-    }
-
-    .container-fluid main .main-sub-form-parent .main-image-form .main-image-text h1 {
-        font-size: 23px;
-        color: var(--deep-navy);
-        font-weight: 600;
-        font-family: "Orbitron", sans-serif;
-        margin: 10px 0 10px;
-        width: 100%;
-        max-width: 100%;
-        line-height: 30px;
-    }
-}
-
-@media only screen and (max-width: 415px) and (max-height: 870px) {
-    .container-fluid main {
-        padding: 1rem;
-    }
-}
-
-@media only screen and (max-width: 930px) and (max-height: 630px) {
-    .container-fluid main {
-        padding: 9rem 2rem 2rem;
+        animation: none;
     }
 }
