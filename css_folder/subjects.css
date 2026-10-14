@@ -900,6 +900,11 @@
     z-index: -1;
 }
 
+.burger-notification{
+    display: none;
+    overflow: hidden;
+}
+
 .button-notification {
     display: none;
     overflow: hidden;

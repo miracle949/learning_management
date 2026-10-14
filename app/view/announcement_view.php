@@ -475,10 +475,6 @@
                 /* margin-top: 1.5rem; */
                 margin: 0 0 6px;
             }
-
-            .container-fluid .rightbar h2 {
-                margin-top: 0;
-            }
         }
     </style>
 </head>
