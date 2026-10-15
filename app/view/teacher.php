@@ -50,6 +50,7 @@ $todayLabel = date('l, F j, Y');
     <div class="container-fluid p-0">
 
         <?php include("../teacher_folder/sidebar.php") ?>
+        <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
 
         <div class="rightbar">
             <!-- <nav>
@@ -82,9 +83,12 @@ $todayLabel = date('l, F j, Y');
 
                 <div class="welcome-nav">
                     <div class="welcome-nav-text">
-                        <h2>Teacher Dashboard</h2>
-                        <p><?= htmlspecialchars($todayLabel) ?><?= $batchCodes !== '' ? ' · ' . htmlspecialchars($batchCodes) : '' ?>
-                            · <?= htmlspecialchars($batchYear) ?></p>
+                        <?php include("../components/burder-button.php"); ?>
+                        <div class="welcome-text-teacher">
+                            <h2>Teacher Dashboard</h2>
+                            <p><?= htmlspecialchars($todayLabel) ?><?= $batchCodes !== '' ? ' · ' . htmlspecialchars($batchCodes) : '' ?>
+                                · <?= htmlspecialchars($batchYear) ?></p>
+                        </div>
                     </div>
                     <div class="welcome-nav-acc">
                         <?php include("../components/teacher_notifications.php"); ?>
@@ -101,7 +105,9 @@ $todayLabel = date('l, F j, Y');
                     </div>
                 </div>
 
-                <div class="parent-card">
+                <!-- desktop -->
+
+                <div class="parent-card desktop">
 
                     <!-- TOTAL CLASSES -->
                     <div class="card-box">
@@ -143,6 +149,60 @@ $todayLabel = date('l, F j, Y');
                                 <i class="fa fa-book-open"></i>
                             </div>
                         </a>
+                    </div>
+
+                </div>
+
+                <!-- Mobile -->
+
+                <div class="parent-card mobile">
+
+                    <!-- TOTAL CLASSES -->
+                    <div class="card-box">
+                        <a href="/learning_management/public/?url=classes_teacher">
+                            <div class="card-text">
+                                <span>Total Classes</span>
+                                <p><?= (int) ($stats['total_classes'] ?? 0) ?></p>
+                                <div class="stat-data">Classes you handle</div>
+                            </div>
+                            <div class="card-icon">
+                                <i class="fa fa-graduation-cap"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- PENDING SUBMISSION (modal) -->
+                    <div class="parent-pending">
+                        <div class="card-box">
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#pendingModal">
+                                <div class="card-text">
+                                    <span>Pending Submission</span>
+                                    <p>
+                                        <?= (int) ($pendingCount ?? 0) ?>
+                                    </p>
+                                    <div class="stat-data">Awaiting your review</div>
+                                </div>
+                                <div class="card-icon">
+                                    <i class="fa fa-users"></i>
+                                </div>
+                            </a>
+                        </div>
+
+                        <!-- UPCOMING DUES (modal) -->
+                        <div class="card-box">
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#dueModal">
+                                <div class="card-text">
+                                    <span>Upcoming Dues</span>
+                                    <p>
+                                        <?= (int) ($upcomingCount ?? 0) ?>
+                                    </p>
+                                    <div class="stat-data">Due next 7 days</div>
+                                </div>
+                                <div class="card-icon">
+                                    <i class="fa fa-book-open"></i>
+                                </div>
+                            </a>
+                        </div>
                     </div>
 
                 </div>

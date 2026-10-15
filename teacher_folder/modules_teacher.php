@@ -14,13 +14,17 @@
 <body>
     <div class="container-fluid p-0">
         <?php include("sidebar.php") ?>
+        <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
 
         <div class="rightbar">
             <main>
                 <div class="header">
-                    <div>
-                        <h4>Interactive Modules</h4>
-                        <p>Upload, manage and distribute learning content</p>
+                    <div class="welcome-nav-text">
+                        <?php include("../components/burder-button.php"); ?>
+                        <div class="welcome-nav-text-sub">
+                            <h4>Interactive Modules</h4>
+                            <p>Upload, manage and distribute learning content</p>
+                        </div>
                     </div>
                     <div class="header-nav-acc">
                         <div class="welcome-nav-acc">

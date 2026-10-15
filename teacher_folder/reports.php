@@ -54,15 +54,26 @@ foreach ($classOptions as $co) {
 <body>
     <div class="container-fluid p-0">
         <?php include("../teacher_folder/sidebar.php"); ?>
+        <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
 
         <div class="rightbar">
 
             <!-- ===== Page Header ===== -->
             <div class="reports-header">
-                <div>
-                    <h2>Reports</h2>
-                    <p class="text-muted mb-0">Student progress, one table for each of your classes</p>
+                <div class="welcome-nav-text">
+                    <div class="burger-notification">
+                        <?php include("../components/burder-button.php"); ?>
+                    </div>
+                    <div class="welcome-nav-text-sub">
+                        <h2>Reports</h2>
+                        <p class="text-muted mb-0">Student progress, one table for each of your classes</p>
+                    </div>
                 </div>
+
+                <div class="welcome-nav-acc">
+                    <?php include("../components/navbar2.php"); ?>
+                </div>
+
             </div>
 
             <!-- ===== Daily / Monthly Tabs ===== -->

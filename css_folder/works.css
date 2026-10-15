@@ -491,6 +491,128 @@ body {
     border-radius: 7px;
 }
 
+/* ───────── Responsive ───────── */
+@media only screen and (max-width: 1000px) {
+
+    /* Let the whole page scroll instead of locking it to the screen */
+    html,
+    body {
+        height: auto;
+        overflow-y: auto;
+    }
+
+    .container-fluid .rightbar {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .container-fluid main {
+        height: auto;
+    }
+
+    /* Top bar: student info on one row, Back button below */
+    .container-fluid main .name-student {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1.3rem 1.5rem;
+    }
+
+    .container-fluid main .name-student .student-sub-header {
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .container-fluid main .name-student .student-sub-header .student-header .icon {
+        flex-shrink: 0;
+        min-width: 35px;
+    }
+
+    .container-fluid main .name-student .return {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .container-fluid main .name-student .return a {
+        margin-right: 0 !important;
+    }
+
+    /* File preview on top, grade panel below */
+    .container-fluid main .passed-grade {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .container-fluid main .passed-grade .passed-pdf {
+        flex: 0 0 auto;
+        width: 100%;
+        height: 70vh;
+        min-height: 420px;
+        border-right: none;
+        border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .container-fluid main .passed-grade .grade-pdf {
+        flex: 0 0 auto;
+        width: 100%;
+        height: auto;
+        overflow-y: visible;
+        padding-bottom: 2rem;
+    }
+}
+
+@media only screen and (max-width: 600px) {
+    .container-fluid main .passed-grade .grade-pdf .private-comments {
+        margin: 0 24px 0;
+    }
+}
+
+@media only screen and (max-width: 576px) {
+    .container-fluid main .name-student {
+        padding: 1rem;
+    }
+
+    .container-fluid main .name-student .student-sub-header .next-student {
+        gap: 0.5rem;
+    }
+
+    .container-fluid main .name-student .student-sub-header .next-student .change-buttons {
+        gap: 1rem;
+    }
+
+    .container-fluid main .passed-grade .passed-pdf {
+        padding: 0.8rem;
+        height: 60vh;
+        min-height: 340px;
+    }
+
+    .container-fluid main .passed-grade .grade-pdf h5 {
+        padding: 1.2rem 1rem 0 1rem;
+    }
+
+    .container-fluid main .passed-grade .grade-pdf p {
+        padding: 1rem 1rem 0.5rem 1rem;
+    }
+
+    .container-fluid main .passed-grade .grade-pdf .submit-pdf {
+        margin: 0 1rem 1.5rem 1rem;
+        padding: 1rem;
+    }
+
+    .container-fluid main .passed-grade .grade-pdf .input-grade p {
+        padding: 16px 1rem 0;
+    }
+
+    .container-fluid main .passed-grade .grade-pdf .input-grade .input-grade-text,
+    .container-fluid main .passed-grade .grade-pdf .private-comments {
+        margin-left: 1rem;
+        margin-right: 1rem;
+    }
+}
+
 /* .container-fluid main .passed-grade .grade-pdf .private-comments .post button:hover {
     background-color: var(--green);
     color: #ffffff;

@@ -265,12 +265,12 @@ body {
     border-radius: 10px;
 }
 
-.module-right .interactive-card .interactive-num{
+.module-right .interactive-card .interactive-num {
     font-size: 20px;
     font-weight: 700;
 }
 
-.module-right .interactive-card .interactive-label{
+.module-right .interactive-card .interactive-label {
     font-size: 12px;
     font-weight: 500;
 }
@@ -1729,4 +1729,308 @@ body {
 .module-builder-modal .tag-connect {
     background: rgba(14, 165, 233, .12);
     color: #0ea5e9;
+}
+
+.burger-notification {
+    display: none;
+    overflow: hidden;
+}
+
+.bread-crambs.mobile {
+    display: none;
+}
+
+@media only screen and (max-width: 1242px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 220px);
+        margin-left: 220px;
+    }
+
+}
+
+@media only screen and (max-width: 1216px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 80px);
+        margin-left: 80px;
+    }
+}
+
+@media only screen and (max-width: 1081px) {
+    .container-fluid .rightbar {
+        width: 100%;
+        margin-left: 0px;
+    }
+
+    .bread-crambs.desktop {
+        display: none;
+    }
+
+    .bread-crambs.mobile {
+        display: flex;
+        margin: 0 0 16px;
+    }
+
+    .burger-notification {
+        display: flex;
+    }
+
+}
+
+/* ───────── Responsive ───────── */
+@media only screen and (max-width: 720px) {
+    .container-fluid .rightbar {
+        padding: 1.2rem;
+    }
+
+    /* Banner: text on top, the 3 counters below */
+    .module-title .module-body {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.2rem;
+        padding: 1.3rem 1.2rem;
+    }
+
+    .module-title .module-body h1 {
+        font-size: 21px;
+    }
+
+    .module-title .module-body p {
+        max-width: 100%;
+        font-size: 13.5px;
+        line-height: 24px;
+    }
+
+    .module-right {
+        width: 100%;
+        gap: 0.6rem;
+    }
+
+    .module-right .interactive-card {
+        flex: 1;
+        padding: 6px 10px;
+    }
+
+    /* Create module button full width */
+    .modules-toolbar {
+        justify-content: stretch;
+    }
+
+    .modules-toolbar .toolbar-heading {
+        width: 100%;
+    }
+
+    .modules-toolbar .toolbar-heading .btn-open-create-module {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Module cards: 1 per row */
+    .learning-module.grid-view {
+        grid-template-columns: 1fr;
+    }
+
+    .modules-pagination {
+        justify-content: center;
+        text-align: center;
+    }
+}
+
+@media only screen and (max-width: 600px) {
+    .container-fluid .rightbar {
+        padding: 1.5rem;
+    }
+}
+
+@media only screen and (max-width: 576px) {
+
+    .mv-back-link {
+        padding: 9px 16px;
+        margin-bottom: 1rem;
+    }
+
+    .module-title .module-body h1 {
+        font-size: 19px;
+    }
+
+    .module-right .interactive-card .interactive-num {
+        font-size: 18px;
+    }
+
+    /* Create / Edit modal inputs stack in one column */
+    .module-builder-modal .modal-body,
+    #createModuleModal .modal-body,
+    #editModuleModal .modal-body {
+        padding: 1rem;
+    }
+
+    #createModuleModal .card-parent-box {
+        padding: 1rem;
+    }
+
+    #createModuleModal .field-row,
+    #createModuleModal .choice-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-footer {
+        padding: 14px 16px;
+    }
+
+    .toast-success {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+/* ───────── Create / Edit module modal: responsive ───────── */
+@media only screen and (max-width: 768px) {
+
+    #createModuleModal .modal-dialog,
+    #editModuleModal .modal-dialog {
+        margin: 0.75rem auto;
+        max-width: calc(100% - 1.5rem);
+    }
+
+    #createModuleModal .modal-title,
+    #editModuleModal .modal-title {
+        font-size: 15px;
+    }
+
+    #createModuleModal .modal-body,
+    #editModuleModal .modal-body {
+        padding: 1rem;
+    }
+
+    #createModuleModal .card-parent-box {
+        padding: 1rem;
+    }
+
+    /* Header with the Add Module button can wrap */
+    #createModuleModal .card-header {
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    #createModuleModal input,
+    #createModuleModal textarea,
+    #createModuleModal select,
+    #editModuleModal input,
+    #editModuleModal textarea,
+    #editModuleModal select {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+@media only screen and (max-width: 576px) {
+
+    #createModuleModal .modal-dialog,
+    #editModuleModal .modal-dialog {
+        margin: 0.5rem auto;
+        max-width: calc(100% - 1rem);
+    }
+
+    #createModuleModal .modal-header,
+    #editModuleModal .modal-header {
+        padding: 12px 14px;
+    }
+
+    #createModuleModal .modal-body,
+    #editModuleModal .modal-body {
+        padding: 0.6rem;
+    }
+
+    /* Shrink every nested box so inputs get the full width */
+    #createModuleModal .card-parent-box,
+    #editModuleModal .card-parent-box {
+        padding: 0.75rem;
+        border-radius: 12px;
+    }
+
+    #createModuleModal .module-item,
+    #editModuleModal .module-item {
+        padding: 0.75rem;
+    }
+
+    #createModuleModal .lesson-item,
+    #editModuleModal .lesson-item {
+        padding: 0.7rem;
+    }
+
+    #createModuleModal .block,
+    #editModuleModal .block {
+        padding: 0.6rem;
+        gap: 0.4rem;
+    }
+
+    /* The drag grip wastes space on touch screens */
+    #createModuleModal .block-handle,
+    #editModuleModal .block-handle {
+        display: none;
+    }
+
+    /* Two-column rows become one column */
+    #createModuleModal .field-row,
+    #createModuleModal .choice-grid,
+    #editModuleModal .field-row,
+    #editModuleModal .choice-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    /* Type tag and the up/down/delete buttons can wrap */
+    #createModuleModal .block-top,
+    #editModuleModal .block-top {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    #createModuleModal .block-type-tag,
+    #editModuleModal .block-type-tag {
+        font-size: 10.5px;
+    }
+
+    #createModuleModal .add-toolbar,
+    #editModuleModal .add-toolbar {
+        gap: 6px;
+    }
+
+    #createModuleModal .add-toolbar button,
+    #editModuleModal .add-toolbar button {
+        font-size: 12px;
+        padding: 6px 10px;
+    }
+
+    /* Rich text toolbar wraps instead of overflowing */
+    #createModuleModal .rte-toolbar,
+    #editModuleModal .rte-toolbar {
+        flex-wrap: wrap;
+    }
+
+    /* Insert-between menu stays inside the modal */
+    #createModuleModal .mini-menu,
+    #editModuleModal .mini-menu {
+        min-width: 130px;
+        max-width: 90vw;
+    }
+
+    #createModuleModal .module-tab-btn {
+        padding: 8px 12px;
+        font-size: 12.5px;
+    }
+
+    /* Footer buttons share the width evenly */
+    #createModuleModal .modal-footer,
+    #editModuleModal .modal-footer {
+        padding: 12px 14px;
+    }
+
+    #createModuleModal .modal-footer button,
+    #editModuleModal .modal-footer button {
+        flex: 1;
+        padding: 9px 12px;
+    }
 }

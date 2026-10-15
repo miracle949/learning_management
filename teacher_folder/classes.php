@@ -342,6 +342,7 @@
     <div class="container-fluid p-0">
 
         <?php include("sidebar.php") ?>
+        <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
 
         <div class="rightbar">
             <!-- <nav>
@@ -381,8 +382,11 @@
                 <!-- Page header -->
                 <div class="welcome-nav">
                     <div class="welcome-nav-text">
-                        <p class="tc-page-title">My Classes</p>
-                        <p class="tc-page-sub">Manage your class and students here</p>
+                        <?php include("../components/burder-button.php"); ?>
+                        <div class="welcome-nav-text-sub">
+                            <p class="tc-page-title">My Classes</p>
+                            <p class="tc-page-sub">Manage your class and students here</p>
+                        </div>
                     </div>
                     <div class="welcome-nav-acc">
                         <?php include("../components/navbar2.php"); ?>

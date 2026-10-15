@@ -48,6 +48,7 @@
                     <?php include("../components/navbar.php"); ?>
                 </div>
             </div>
+            
 
             <?php
             // Count modules per subject for the badges

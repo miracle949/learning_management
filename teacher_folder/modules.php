@@ -208,14 +208,18 @@
 
     <div class="container-fluid p-0">
         <?php include("sidebar.php") ?>
-
+        <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
+        
         <div class="rightbar">
             <main>
 
                 <?php if ($subjectInfo): ?>
 
                     <div class="navbar-bread">
-                        <div class="bread-crambs">
+                        <div class="burger-notification">
+                            <?php include("../components/burder-button.php"); ?>
+                        </div>
+                        <div class="bread-crambs desktop">
                             Dashboard
                             <i class="fa fa-chevron-right"></i>
                             Modules
@@ -226,6 +230,14 @@
                         <div class="welcome-nav-acc">
                             <?php include("../components/navbar2.php"); ?>
                         </div>
+                    </div>
+
+                    <div class="bread-crambs mobile">
+                        Dashboard
+                        <i class="fa fa-chevron-right"></i>
+                        Modules
+                        <i class="fa fa-chevron-right"></i>
+                        <b>View Module</b>
                     </div>
 
                     <!-- <div class="nav-banner">

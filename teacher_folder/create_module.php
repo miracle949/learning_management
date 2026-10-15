@@ -15,6 +15,7 @@
 <body>
     <div class="container-fluid p-0">
         <?php include("sidebar.php") ?>
+        <?php include("../components/offcanvas.php"); ?>
 
         <div class="rightbar">
             <main>

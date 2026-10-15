@@ -401,6 +401,130 @@
             background: #fee2e2;
             color: #dc2626;
         }
+
+        @media only screen and (max-width: 1242px) {
+            .container-fluid .rightbar {
+                width: calc(100% - 220px);
+                margin-left: 220px;
+            }
+
+        }
+
+        @media only screen and (max-width: 1216px) {
+            .container-fluid .rightbar {
+                width: calc(100% - 80px);
+                margin-left: 80px;
+            }
+        }
+
+        @media only screen and (max-width: 1081px) {
+            .container-fluid .rightbar {
+                width: 100%;
+                margin-left: 0px;
+            }
+
+            .bread-crambs.desktop {
+                display: none;
+            }
+
+            .bread-crambs.mobile {
+                display: flex;
+                margin: 0 0 16px;
+            }
+
+        }
+
+        @media only screen and (max-width: 890px) {
+            /* .container-fluid .rightbar {
+                padding: 1.2rem;
+            } */
+
+            /* Title and class info stack instead of squeezing side by side */
+            .rec-head {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.3rem;
+            }
+
+            .rec-head h3 {
+                font-size: 19px;
+            }
+
+            .rec-wrap {
+                border-radius: 14px;
+                max-height: 70vh;
+            }
+
+            /* Narrower columns so more of the table fits on screen */
+            .rec-table .col-name {
+                width: 170px;
+                min-width: 170px;
+                max-width: 170px;
+                white-space: normal;
+            }
+
+            .rec-table th:not(.col-name),
+            .rec-table td:not(.col-name) {
+                width: 150px;
+                min-width: 150px;
+                max-width: 150px;
+            }
+
+            .rec-title {
+                max-width: 130px;
+            }
+
+            .rec-avatar {
+                flex-shrink: 0;
+                min-width: 28px;
+            }
+        }
+
+        @media only screen and (max-width: 600px) {
+            .container-fluid .rightbar {
+                padding: 1.5rem;
+            }
+        }
+
+        @media only screen and (max-width: 576px) {
+
+            .rec-head h3 {
+                font-size: 17px;
+            }
+
+            .rec-back {
+                padding: 9px 16px;
+                margin-bottom: 1rem;
+            }
+
+            /* Hide the avatar so the sticky name column stays small */
+            .rec-avatar {
+                display: none;
+            }
+
+            .rec-table .col-name {
+                width: 120px;
+                min-width: 120px;
+                max-width: 120px;
+                padding: 12px 10px;
+            }
+
+            .rec-table th:not(.col-name),
+            .rec-table td:not(.col-name) {
+                width: 130px;
+                min-width: 130px;
+                max-width: 130px;
+            }
+
+            .rec-title {
+                max-width: 110px;
+            }
+
+            .cc-modal {
+                width: 96%;
+                max-height: 92vh;
+            }
+        }
     </style>
 </head>
 
@@ -408,10 +532,12 @@
     <div class="container-fluid p-0">
 
         <?php include("sidebar.php"); ?>
+        <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
 
         <div class="rightbar">
             <div class="navbar-bread">
-                <div class="bread-crambs">
+                <?php include("../components/burder-button.php"); ?>
+                <div class="bread-crambs desktop">
                     Dashboard
                     <i class="fa fa-chevron-right"></i>
                     Manage
@@ -424,6 +550,16 @@
                 <div class="welcome-nav-acc">
                     <?php include("../components/navbar2.php"); ?>
                 </div>
+            </div>
+
+            <div class="bread-crambs mobile">
+                Dashboard
+                <i class="fa fa-chevron-right"></i>
+                Manage
+                <i class="fa fa-chevron-right"></i>
+                Classworks
+                <i class="fa fa-chevron-right"></i>
+                <b>Manage</b>
             </div>
 
             <a class="rec-back"

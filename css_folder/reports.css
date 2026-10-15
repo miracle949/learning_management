@@ -346,6 +346,12 @@ select.form-select {
     border-bottom-right-radius: 20px;
 }
 
+.container-fluid .rightbar .welcome-nav-text {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
 /* ===== Print ===== */
 @media print {
 
@@ -361,5 +367,168 @@ select.form-select {
     .container-fluid .rightbar {
         width: 100%;
         margin-left: 0;
+    }
+}
+
+@media only screen and (max-width: 1242px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 220px);
+        margin-left: 220px;
+    }
+
+}
+
+@media only screen and (max-width: 1216px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 80px);
+        margin-left: 80px;
+    }
+}
+
+@media only screen and (max-width: 1081px) {
+    .container-fluid .rightbar {
+        width: 100%;
+        margin-left: 0px;
+    }
+
+}
+
+@media only screen and (max-width: 600px) {
+    .welcome-nav-text-sub {
+        display: none;
+    }
+}
+
+@media only screen and (max-width: 570px) {
+    .container-fluid .rightbar {
+        padding: 1.5rem;
+    }
+}
+
+/* ───────── Responsive ───────── */
+@media only screen and (max-width: 700px) {
+    .reports-header h2 {
+        font-size: 21px;
+    }
+
+    .report-tabs .nav-link {
+        padding: 10px 14px;
+        font-size: 13px;
+    }
+
+    /* Filter fields wrap and fill the row */
+    .filter-card {
+        padding: 1rem;
+        gap: 1rem;
+        border-radius: 16px;
+    }
+
+    .filter-field {
+        flex: 1 1 160px;
+    }
+
+    .filter-field .form-control,
+    .filter-field .form-select,
+    #class-filter {
+        width: 100%;
+    }
+
+    .filter-actions {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .filter-note {
+        font-size: 0.78rem;
+    }
+
+    /* Report cards: header wraps, table scrolls sideways inside the card */
+    .report-card {
+        border-radius: 16px;
+    }
+
+    .report-card-header {
+        padding: 14px 16px;
+        flex-wrap: wrap;
+    }
+
+    .report-table {
+        min-width: 820px;
+    }
+
+    .table-responsive {
+        height: 440px;
+    }
+
+    .report-table thead th,
+    .report-table tbody td {
+        padding: 12px;
+        font-size: 13px;
+    }
+
+    .quick-nav {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+    }
+
+    .quick-nav-pill {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+}
+
+@media only screen and (max-width: 576px) {
+    /* Tabs split the width evenly */
+    .report-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+    }
+
+    .report-tabs .nav-item {
+        flex: 1;
+    }
+
+    .report-tabs .nav-link {
+        width: 100%;
+        text-align: center;
+        padding: 10px 6px;
+        font-size: 12.5px;
+    }
+
+    /* Each filter field takes its own row */
+    .filter-field {
+        flex: 1 1 100%;
+    }
+
+    /* Generate button full width, Export PDF and Reset share the next row */
+    .filter-actions .dropdown {
+        flex: 1 1 100%;
+    }
+
+    .filter-actions .dropdown > .btn {
+        width: 100%;
+    }
+
+    .filter-actions > .btn {
+        flex: 1;
+    }
+
+    .table-responsive {
+        height: 400px;
+    }
+
+    /* Student detail modal */
+    #studentDetailModal .modal-dialog {
+        margin: 0.5rem;
+    }
+
+    #studentDetailModal .modal-body {
+        padding: 0.8rem;
+    }
+
+    #studentDetailModal .report-table {
+        min-width: 640px;
     }
 }

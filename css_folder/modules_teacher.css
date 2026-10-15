@@ -421,3 +421,119 @@ select.form-select {
 .modules-toolbar {
     justify-content: flex-end;
 }
+
+.container-fluid .rightbar .header .welcome-nav-text {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+@media only screen and (max-width: 1242px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 220px);
+        margin-left: 220px;
+    }
+
+}
+
+@media only screen and (max-width: 1216px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 80px);
+        margin-left: 80px;
+    }
+}
+
+@media only screen and (max-width: 1081px) {
+    .container-fluid .rightbar {
+        width: 100%;
+        margin-left: 0px;
+    }
+
+}
+
+@media only screen and (max-width: 600px) {
+    .welcome-nav-text-sub {
+        display: none;
+    }
+}
+
+@media only screen and (max-width: 550px) {
+
+    /* padding */
+    .container-fluid .rightbar {
+        padding: 1.5rem;
+    }
+
+    /* grade filter */
+    .container-fluid .rightbar main .grade-filter {
+        margin-top: 1.4rem !important;
+        /* it has an inline margin */
+    }
+
+    select.form-select {
+        padding: 8px 14px;
+        font-size: 12.5px;
+    }
+
+    /* cards */
+    .container-fluid main .card-parent-box {
+        margin-top: 1.2rem;
+        gap: 1.2rem;
+    }
+
+    .container-fluid main .card-parent-box .card {
+        border-radius: 16px;
+    }
+
+    .container-fluid main .card-parent-box .card .card-header {
+        height: 100px;
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
+    }
+
+    .container-fluid main .card-parent-box .card .card-header i {
+        font-size: 44px !important;
+        /* the icon has an inline font-size */
+    }
+
+    .container-fluid main .card-parent-box .card .card-body {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+        padding: 1rem 1.1rem 1.1rem;
+    }
+
+    .container-fluid main .card-parent-box .card .card-body .card-text h4 {
+        font-size: 15px;
+        line-height: 1.4;
+    }
+
+    .container-fluid main .card-parent-box .card .card-body .card-text small {
+        padding: 4px 10px;
+        font-size: 11.5px;
+        margin-top: 4px;
+    }
+
+    .container-fluid main .card-parent-box .card .card-body .card-link {
+        width: 100%;
+    }
+
+    .container-fluid main .card-parent-box .card .card-body .card-link a {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+    }
+}
+
+@media only screen and (max-width: 400px) {
+    .container-fluid main .card-parent-box .card .card-header {
+        height: 80px;
+    }
+
+    .container-fluid main .card-parent-box .card .card-header i {
+        font-size: 34px !important;
+    }
+}

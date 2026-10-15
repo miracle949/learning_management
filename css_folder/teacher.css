@@ -299,7 +299,7 @@
     font-weight: 600;
     color: #ffffff;
     font-size: 28px;
-    line-height: 40px;
+    /* line-height: 40px; */
 }
 
 .welcome-banner p {
@@ -310,7 +310,8 @@
 }
 
 .welcome-banner .welcome-banner-text {
-    width: 450px;
+    width: 100%;
+    max-width: 450px;
 }
 
 .container-fluid main {
@@ -326,6 +327,10 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
     margin-top: 1.5rem;
+}
+
+.parent-card.mobile {
+    display: none;
 }
 
 .container-fluid main .parent-card .card-box {
@@ -1581,6 +1586,114 @@
     color: #808080;
 }
 
+.container-fluid .rightbar .welcome-nav .welcome-nav-text {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+@media only screen and (max-width: 1242px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 220px);
+        margin-left: 220px;
+    }
+
+}
+
+@media only screen and (max-width: 1216px) {
+    .container-fluid .rightbar {
+        width: calc(100% - 80px);
+        margin-left: 80px;
+    }
+}
+
+@media only screen and (max-width: 1081px) {
+    .container-fluid .rightbar {
+        width: 100%;
+        margin-left: 0px;
+    }
+
+    .container-fluid .rightbar .welcome-nav .burger-button {
+        display: flex;
+    }
+
+}
+
+@media only screen and (max-width: 900px) {
+    .dc-text {
+        width: 270px;
+    }
+}
+
+@media only screen and (max-width: 855px) {
+    .container-fluid main .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+}
+
+@media only screen and (max-width: 780px) {
+    .container-fluid .rightbar .welcome-nav .welcome-nav-text h2 {
+        margin: 0 0 5px;
+        font-size: 18px;
+        color: var(--text-bright);
+        font-weight: 600;
+    }
+}
+
+@media only screen and (max-width: 750px){
+    .welcome-text-teacher{
+        display: none;
+    }
+}
+
+@media only screen and (max-width: 721px) {
+    .container-fluid main .parent-card .card-box .card-icon {
+        display: none;
+    }
+
+    .parent-card.desktop {
+        display: none;
+    }
+
+    .parent-card.mobile {
+        display: block;
+    }
+
+    .parent-card.mobile .parent-pending {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+}
+
+@media only screen and (max-width: 580px) {
+    .container-fluid .rightbar {
+        padding: 1.5rem;
+    }
+
+    .welcome-banner .welcome-banner-text h2 {
+        margin: 0 0 12px;
+    }
+}
+
+@media only screen and (max-width: 500px) {
+    .welcome-banner {
+        padding: 1.5rem;
+    }
+
+    .welcome-banner h2 {
+        font-size: 25px;
+    }
+}
+
+@media only screen and (max-width: 450px) {
+    .welcome-banner .welcome-banner-text h2 {
+        margin: 0 0 7px;
+        line-height: none;
+    }
+}
 
 /* .container-fluid main .parent-classes {
     display: flex;
