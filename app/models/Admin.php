@@ -294,7 +294,7 @@ class Admin extends Model
 
             // Normalise headers: strip Excel BOM, trim, lowercase
             $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
-            $headerLower = array_map(fn($h) => strtolower(trim((string) $h)), $header);
+            $headerLower = array_map(fn($h) => str_replace(' ', '_', strtolower(trim((string) $h))), $header);
             $colIndex = array_flip($headerLower);
 
             $findCol = function (array $names) use ($colIndex) {

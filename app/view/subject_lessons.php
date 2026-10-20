@@ -472,7 +472,11 @@ function ddIconForLabel($label)
         }
 
         .lessons-shell {
-            opacity: 0;
+            display: block;
+            height: 100vh;
+            height: 100dvh;
+            overflow-y: auto;
+            overflow-x: hidden;
         }
 
         .lessons-shell.shell-visible {
@@ -481,11 +485,11 @@ function ddIconForLabel($label)
         }
 
         .lessons-shell.shell-visible .lessons-sidebar {
-            animation: sidebarSlideIn .55s cubic-bezier(.2, .8, .2, 1) both;
+            animation: sidebarSlideIn .55s cubic-bezier(.2, .8, .2, 1) backwards;
         }
 
         .lessons-shell.shell-visible .lessons-main {
-            animation: mainFadeUp .55s cubic-bezier(.2, .8, .2, 1) both .12s;
+            animation: mainFadeUp .55s cubic-bezier(.2, .8, .2, 1) .12s backwards;
         }
 
         @keyframes sidebarSlideIn {
@@ -564,6 +568,7 @@ function ddIconForLabel($label)
         .lessons-shell {
             display: block;
             height: 100vh;
+            height: 100dvh;
             overflow-y: auto;
             overflow-x: hidden;
         }
@@ -2502,19 +2507,6 @@ function ddIconForLabel($label)
             font-size: 14px;
         }
 
-        @media (max-width: 900px) {
-            .img-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .ov-hero {
-                padding: 22px 20px 26px;
-            }
-
-            .sb-lesson-list {
-                padding: 20px 16px 50px;
-            }
-        }
 
         @media (max-width: 600px) {
             .lessons-topbar {
@@ -6846,6 +6838,42 @@ function ddIconForLabel($label)
         /* ================= ≤ 900px  (tablets) ================= */
         @media (max-width: 900px) {
 
+            .img-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .ov-hero {
+                padding: 22px 20px 26px;
+            }
+
+            .sb-lesson-list {
+                padding: 20px 16px 50px;
+            }
+
+            .ls-open-btn {
+                display: inline-flex;
+                position: static;
+                /* no longer fixed: it takes up its own space */
+                align-items: center;
+                gap: 8px;
+                padding: 9px 16px;
+                margin: 0 0 18px;
+                /* space between the button and the lesson badge/title */
+                border-radius: 99px;
+                background: var(--neon-cyan);
+                color: #fff;
+                font-size: 13.5px;
+                font-weight: 700;
+                box-shadow: 0 6px 16px rgba(0, 119, 204, 0.3);
+                cursor: pointer;
+            }
+
+            /* room so the pinned button doesn't cover the lesson title */
+            .lessons-content-wrap {
+                padding-top: 72px;
+            }
+
+
             /* ---- splash: bubble above the robot, centered ---- */
             .splash-card {
                 margin: 0;
@@ -6969,7 +6997,7 @@ function ddIconForLabel($label)
 
             /* ---- lesson content ---- */
             .lessons-content-wrap {
-                padding: 18px 16px 40px;
+                padding: 24px 16px 40px;
             }
 
             .lesson-text-card {
@@ -10076,7 +10104,7 @@ function ddIconForLabel($label)
         function scrollToSection(id) {
             var el = document.getElementById(id);
             if (!el) return;
-            var main = document.querySelector('.lessons-main');
+            var main = document.getElementById('lessonsShell');
             if (main) {
                 var offset = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 16;
                 main.scrollTo({ top: offset, behavior: 'smooth' });
@@ -12070,6 +12098,13 @@ function ddIconForLabel($label)
             var cur = -1;
             var main, pgPrev, pgNext, pgCount, lessonPrev, lessonNext;
 
+            function resetScroll() {
+                if (main) main.scrollTop = 0;
+                window.scrollTo(0, 0);
+                document.documentElement.scrollTop = 0;
+                document.body.scrollTop = 0;
+            }
+
             function storeKey() {
                 var id = (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) ? LESSON_DATA.lessonId : 0;
                 return 'ls_part_lesson_' + id;
@@ -12213,7 +12248,7 @@ function ddIconForLabel($label)
                 var a = anchorFor(page);
                 if (a) history.replaceState(null, '', '#' + a);
 
-                if (scrollTop && main) main.scrollTo({ top: 0, behavior: 'auto' });
+                if (scrollTop) resetScroll();
             }
 
             function buildNav() {
@@ -12273,7 +12308,7 @@ function ddIconForLabel($label)
                 PAGES = Array.prototype.slice.call(wrap.querySelectorAll('.ls-page'));
                 if (!PAGES.length) return;
 
-                main = document.querySelector('.lessons-main');
+                main = document.getElementById('lessonsShell');
                 wrap.classList.add('ls-paged');
                 buildNav();
 
@@ -12304,7 +12339,14 @@ function ddIconForLabel($label)
                     }
                 }
                 refreshSidebarProgress();
-                show(start, false);
+                show(start, true);
+
+                // Chrome jumps to the #fragment after load, so reset the scroll again once it's done
+                if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+                window.addEventListener('load', function () {
+                    resetScroll();
+                    setTimeout(resetScroll, 150);
+                });
             });
         })();
     </script>

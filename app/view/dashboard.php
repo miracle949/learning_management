@@ -105,6 +105,7 @@
                                 <?php if ($schoolYearLabel !== ''): ?> · S.Y.
                                     <?= htmlspecialchars($schoolYearLabel) ?>     <?php endif; ?>
                             </p>
+
                         </div>
                     </div>
 
@@ -131,6 +132,21 @@
                         <?= htmlspecialchars($_SESSION["name"]) ?> - Good Day!
                     </h2>
                     <p class="mobile-paragraph">Hope you're having a wonderful day. Let's make the most of it!</p>
+
+                    <div class="date-batch mobile">
+                        <div class="date">
+                            <i class="fa fa-calendar"></i>
+
+                            <?= $_SESSION['grade_level'] ?>
+                            <?= $_SESSION['section'] ?>
+                        </div>
+                        <?php if ($strandCode !== '' || $schoolYearLabel !== ''): ?>
+                            <div class="batch">
+                                <i class="fa fa-graduation-cap"></i>
+                                <?= htmlspecialchars(trim($strandCode . ($schoolYearLabel !== '' ? ' · S.Y. ' . $schoolYearLabel : ''), ' ·')) ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <div class="welcome-banner">
@@ -520,6 +536,21 @@
                         <?= htmlspecialchars($_SESSION["name"]) ?> - Good Day!
                     </h2>
                     <p class="mobile-paragraph">Hope you're having a wonderful day. Let's make the most of it!</p>
+
+                    <div class="date-batch mobile">
+                        <div class="date">
+                            <i class="fa fa-calendar"></i>
+
+                            <?= $_SESSION['grade_level'] ?>
+                            <?= $_SESSION['section'] ?>
+                        </div>
+                        <?php if ($strandCode !== '' || $schoolYearLabel !== ''): ?>
+                            <div class="batch">
+                                <i class="fa fa-graduation-cap"></i>
+                                <?= htmlspecialchars(trim($strandCode . ($schoolYearLabel !== '' ? ' · S.Y. ' . $schoolYearLabel : ''), ' ·')) ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <div class="welcome-banner">

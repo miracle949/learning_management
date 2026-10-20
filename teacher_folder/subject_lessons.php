@@ -3053,18 +3053,6 @@ function ddIconForLabel($label)
             width: 46px;
         }
 
-        /* @keyframes bonbonSpringSquash {
-
-            0%,
-            100% {
-                transform: scaleY(1);
-            }
-
-            50% {
-                transform: scaleY(0.5);
-            }
-        } */
-
         .BonBon-parent img {
             width: 200px;
             height: auto;
@@ -3073,19 +3061,6 @@ function ddIconForLabel($label)
             /* image now comes after the bubble */
             animation: bonbonSpring 2.4s ease-in-out infinite;
         }
-
-        /* 
-        @keyframes bonbonSpring {
-
-            0%,
-            100% {
-                transform: translateY(0) scale(1);
-            }
-
-            50% {
-                transform: translateY(-14px) scale(1.03);
-            }
-        } */
 
         .speech-bubble.drop-drag {
             position: relative;
@@ -3111,18 +3086,6 @@ function ddIconForLabel($label)
             transform: translateX(-50%) rotate(45deg);
         }
 
-        /* @keyframes bonbonSpring {
-
-            0%,
-            100% {
-                transform: translateY(0) scale(1);
-            }
-
-            50% {
-                transform: translateY(-14px) scale(1.03);
-            }
-        } */
-
         .qz-overlay #section-quizzes,
         .qz-overlay #section-activity-stage {
             max-width: 700px;
@@ -3135,54 +3098,6 @@ function ddIconForLabel($label)
             width: 100%;
             /* margin: 0 auto; */
         }
-
-        /* #ddOverlay {
-            position: relative;
-        } */
-
-        /* .speech-bubble.drop-drag {
-            position: absolute;
-            left: auto;
-            top: auto;
-            width: 100%;
-            margin-top: 16px;
-            pointer-events: auto;
-        } */
-
-        /* .BonBon-parent {
-            position: absolute;
-            left: 40px;
-            top: 50%;
-            transform: translateY(-50%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 260px;
-            z-index: 2;
-            pointer-events: none;
-        }
-
-        .BonBon-parent img {
-            width: 200px;
-            height: auto;
-            pointer-events: none;
-        }
-
-        .speech-bubble.drop-drag {
-            position: relative;
-            left: auto;
-            top: auto;
-            width: 100%;
-            margin-top: 16px;
-            pointer-events: auto;
-        }
-
-        .speech-bubble.drop-drag::after {
-            right: auto;
-            left: 50%;
-            top: -6px;
-            transform: translateX(-50%) rotate(45deg);
-        } */
 
         .qz-overlay.open::before {
             content: "";
@@ -3227,26 +3142,6 @@ function ddIconForLabel($label)
             max-width: 800px;
             margin: 0 auto;
         }
-
-        /* .dd-nav-back {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        .dd-footer {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        .dd-parent-header {
-            max-width: 800px;
-            margin: 0 auto;
-        } */
-
-        /* .qz-overlay #drop-drag{
-            max-width: 800px;
-            margin: 0 auto;
-        } */
 
         .qz-overlay.open #section-quizzes {
             animation: qzContentUp .45s cubic-bezier(.2, .8, .2, 1) .05s both;
@@ -3437,12 +3332,6 @@ function ddIconForLabel($label)
             z-index: 1;
         }
 
-        /* .qz-overlay.open .qz-choice-btn {
-            color: var(--text-light);
-            background: var(--panel);
-            border: 1px solid var(--panel-edge);
-        } */
-
         .qz-overlay.open .qz-choice-btn.selected {
             background: rgba(51, 230, 255, 0.12);
             color: var(--arcade-cyan);
@@ -3528,8 +3417,6 @@ function ddIconForLabel($label)
 
         /* ============ GAME-STYLE DRAG & DROP ============ */
         .dd-board {
-            /* max-width: 1000px; */
-            /* margin: 0 auto; */
             position: relative;
         }
 
@@ -3594,8 +3481,6 @@ function ddIconForLabel($label)
             display: flex;
             justify-content: space-between;
             flex-direction: row-reverse;
-            /* align-items: center */
-            /* flex-direction: column; */
             gap: 28px;
             max-width: 800px;
             margin: 40px auto 0;
@@ -3603,8 +3488,6 @@ function ddIconForLabel($label)
 
         .dd-target-row,
         .dd-item-row {
-            /* display: grid; */
-            /* grid-template-columns: repeat(5, max-content); */
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -3620,13 +3503,7 @@ function ddIconForLabel($label)
             font-weight: 600;
         }
 
-        .dd-item-row {
-            /* max-width: 800px; */
-            /* margin: 0 auto; */
-        }
-
         .dd-target-card {
-            /* width: 150px; */
             width: 100%;
             display: flex;
             flex-direction: column;
@@ -3665,9 +3542,6 @@ function ddIconForLabel($label)
             text-align: left;
             font-size: 15.5px;
             font-weight: 700;
-            /* color: var(--text-light); */
-            /* color: #3B2A1A; */
-            /* color: #75603F; */
             color: #3B2A1A;
             padding: 0;
             border-bottom: none;
@@ -3678,10 +3552,7 @@ function ddIconForLabel($label)
 
         .dd-socket {
             min-height: 64px;
-            /* border: 1.5px dashed var(--panel-edge); */
-            /* border-radius: 0 0 14px 14px; */
             border-radius: 14px;
-            /* background: rgba(255, 255, 255, 0.015); */
             background-color: #ffe8c2;
             display: flex;
             align-items: center;
@@ -3698,7 +3569,6 @@ function ddIconForLabel($label)
         .dd-socket-slot {
             width: 100%;
             display: flex;
-            /* flex-wrap: wrap; */
             gap: 6px;
             justify-content: center;
             border: 2px dashed #8a5a33;
@@ -3747,9 +3617,7 @@ function ddIconForLabel($label)
 
         .dd-card {
             width: 100%;
-            /* max-width: 250px; */
             max-width: 253px;
-            /* max-width: calc(100% / 3); */
             height: 64px;
             display: flex;
             align-items: center;
@@ -3765,11 +3633,8 @@ function ddIconForLabel($label)
         }
 
         .dd-card-placeholder {
-            /* width: 140px; */
             width: 100%;
-            /* max-width: 320px; */
             max-width: 250px;
-            /* height: 130px; */
             height: 82px;
             border: 2.5px dashed #dba05f;
             background: rgba(219, 160, 95, 0.12);
@@ -3805,7 +3670,6 @@ function ddIconForLabel($label)
         .dd-card.locked {
             cursor: default;
             border-color: var(--arcade-cyan);
-            /* width: 100px; */
             width: 100%;
         }
 
@@ -3862,7 +3726,6 @@ function ddIconForLabel($label)
 
         .dd-card-visual i {
             font-size: 20px;
-            /* color: var(--arcade-cyan); */
             color: #3B2A1A;
         }
 
@@ -3924,7 +3787,6 @@ function ddIconForLabel($label)
 
         .dd-results {
             max-width: 800px;
-            /* margin: 20px auto 0; */
         }
 
         .dd-results h2 {
@@ -3945,7 +3807,6 @@ function ddIconForLabel($label)
         .dd-review-section {
             width: 100%;
             max-width: 800px;
-            /* margin: 0 auto; */
         }
 
         .dd-card.placed {
@@ -3989,15 +3850,9 @@ function ddIconForLabel($label)
         }
 
         .dd-target-card.has-items .dd-socket {
-            /* border-style: solid; */
             border-width: 2px;
-            /* border-color: var(--arcade-cyan); */
-            /* border-color: #8a5a33; */
             border-style: dashed;
             border-color: #6b4423;
-            ;
-            /* background: rgba(51, 230, 255, 0.14); */
-            /* box-shadow: 0 0 14px rgba(51, 230, 255, 0.25); */
             transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
             display: flex;
             align-items: center;
@@ -4009,13 +3864,10 @@ function ddIconForLabel($label)
         }
 
         .dd-target-card .dd-socket .dd-target-label {
-            /* width: 140px; */
             width: 50%;
             font-size: 14.5px;
             margin-left: 10px;
             color: #3B2A1A;
-            /* color: #ffffff; */
-            /* color: #3B2A1A; */
             font-weight: 600;
         }
 
@@ -4033,7 +3885,6 @@ function ddIconForLabel($label)
             gap: 14px;
             cursor: grab;
             transition: none;
-            /* background: var(--panel); */
         }
 
         .arr-row.arr-drop-pulse .arr-item {
@@ -4136,7 +3987,6 @@ function ddIconForLabel($label)
         .arr-list.arr-locked .arr-circle-num {
             border-color: var(--arcade-cyan);
             background: var(--panel);
-            /* solid instead of translucent */
             color: var(--arcade-cyan);
             box-shadow: 0 0 8px rgba(51, 230, 255, .3);
             z-index: 999;
@@ -4240,8 +4090,6 @@ function ddIconForLabel($label)
         }
 
         .arr-counter {
-            /* text-align: center;
-            margin-bottom: 18px; */
             background: linear-gradient(160deg, var(--panel), #0a1230);
             border: 1px solid var(--panel-edge);
             border-radius: 20px;
@@ -4262,22 +4110,9 @@ function ddIconForLabel($label)
         }
 
         .arr-category-badge {
-            /* display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 11.5px;  
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-            padding: 6px 14px;
-            border-radius: 99px;
-            background: rgba(51, 230, 255, 0.12);
-            border: 1px solid rgba(51, 230, 255, 0.35);
-            color: var(--arcade-cyan); */
             color: #ffffff;
             font-size: 17px;
             font-weight: 600;
-            /* margin-bottom: 14px; */
         }
 
         #arr-review-section {
@@ -4686,6 +4521,247 @@ function ddIconForLabel($label)
             opacity: .35;
         }
 
+        /* ============ DRAG & DROP — CARDS ON TOP, BOX BELOW ============ */
+        .dd-puzzle-board {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            max-width: 800px;
+            margin: 10px auto 0;
+        }
+
+        /* Top row: the 3 cards side by side */
+        .dd-item-row[data-role="bank"] {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            min-height: 80px;
+        }
+
+        .dd-item-row[data-role="bank"] .dd-card,
+        .dd-item-row[data-role="bank"] .dd-card-placeholder {
+            width: 100%;
+            height: 80px;
+        }
+
+        /* The big box */
+        .dd-drop-box {
+            border-radius: 20px;
+            padding: 0 22px;
+            height: 311px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f7f0dc;
+            border: none;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(59, 42, 26, .08);
+            margin: 20px 0 0;
+        }
+
+        /* Drop slots side by side inside the box */
+        .dd-drop-box .dd-target-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .dd-target-card .dd-socket,
+        .dd-target-card.has-items .dd-socket {
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 10px;
+            min-height: 160px;
+            padding: 12px;
+            border-radius: 14px;
+        }
+
+        .dd-target-card .dd-socket {
+            background: transparent;
+            border: 2.5px dashed #8a6d4a;
+            border-radius: 6px;
+            min-height: 160px;
+            box-shadow: none;
+        }
+
+        .dd-target-card .dd-socket .dd-target-label {
+            width: 100%;
+            margin: 0;
+            text-align: center;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #3B2A1A;
+            white-space: normal;
+        }
+
+        .dd-socket-slot {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* A card that's been dropped fills its slot */
+        .dd-socket-slot .dd-card {
+            width: 100%;
+            max-width: 90%;
+            height: 70px;
+        }
+
+        .dd-socket-slot .dd-ghost {
+            width: 100%;
+            height: 70px;
+        }
+
+        .dd-nav-row {
+            max-width: 800px;
+            margin: 30px auto 0;
+        }
+
+        @media (max-width: 760px) {
+            .dd-drop-box .dd-target-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dd-drop-box .dd-target-row {
+                grid-template-columns: 1fr;
+            }
+
+            .dd-item-row[data-role="bank"] .dd-card,
+            .dd-item-row[data-role="bank"] .dd-card-placeholder {
+                flex: 1 1 100%;
+                width: 100%;
+                max-width: 100%;
+            }
+        }
+
+        .dd-page-indicator {
+            color: #ffffff;
+            font-size: 14.5px;
+            font-weight: 600;
+            display: none;
+        }
+
+        /* ============ CONNECT THE DOTS — CORKBOARD STYLE ============ */
+        .cp-board {
+            background:
+                radial-gradient(rgba(0, 0, 0, .10) 1px, transparent 1.6px) 0 0 / 14px 14px,
+                #c48c56;
+            border: 10px solid #8a5a33;
+            border-radius: 18px;
+            padding: 24px 26px 26px;
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, .25), 0 12px 30px rgba(0, 0, 0, .35);
+        }
+
+        .cp-board-title {
+            max-width: 560px;
+            margin: 0 auto 10px;
+            padding: 10px 20px;
+            text-align: center;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .35);
+            color: #3b2414;
+            font-family: "Caveat", "Comic Sans MS", cursive;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .cp-columns {
+            gap: 90px;
+            margin: 30px auto 0;
+        }
+
+        .cp-column {
+            gap: 26px;
+        }
+
+        /* The sticky notes */
+        .cp-item {
+            position: relative;
+            max-width: none;
+            min-height: 70px;
+            padding: 22px 20px 18px;
+            border: none;
+            border-radius: 6px;
+            background: var(--note-bg, #fff6e5);
+            color: #3b2a1a;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, .22);
+            transform: rotate(var(--note-tilt, 0deg));
+            user-select: none;
+        }
+
+        .cp-column[data-role="right"] .cp-item {
+            margin-left: 0;
+            justify-content: flex-start;
+            gap: 14px;
+        }
+
+        /* Tape strip on top of each note */
+        .cp-item .cp-tape {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            width: 72px;
+            height: 22px;
+            transform: translateX(-50%) rotate(-2deg);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .7);
+            pointer-events: none;
+        }
+
+        /* White push-pins */
+        .cp-item .cp-dot {
+            width: 26px;
+            height: 26px;
+            border: none;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #ffffff, #d9d9d9 55%, #9a9a9a);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, .35);
+            cursor: grab;
+        }
+
+        .cp-item.cp-linked .cp-dot,
+        .cp-item.cp-dragging-from .cp-dot {
+            transform: scale(1.15);
+        }
+
+        /* After "Ready" */
+        .cp-item.cp-confirmed {
+            outline: 3px solid var(--arcade-cyan);
+            outline-offset: 2px;
+            color: #3b2a1a;
+        }
+
+        /* Buttons sit on the corkboard */
+        .cp-board .qz-nav-row {
+            margin-top: 28px;
+        }
+
+        .cp-board .btn-qnav-prev {
+            color: #d8e6f5;
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+        }
+
+        /* No scaling on hover, so the drop box doesn't jitter under the cursor */
+        .dd-target-card.drag-over {
+            transform: none;
+        }
+
+        /* Original card stays visible as a "slot" while its copy is dragged */
+        .dd-card.dragging {
+            opacity: .35;
+        }
+
         /* ============ DRAG & DROP — WOODEN GAME BUTTONS ============ */
 
         /* Back arrow */
@@ -4797,7 +4873,6 @@ function ddIconForLabel($label)
             width: 100%;
             height: 96px;
             margin: -26px 0 0;
-            /* pulls the podium up under the robot's feet, also removes the old 20px offset */
             z-index: 1;
         }
 
@@ -5073,7 +5148,6 @@ function ddIconForLabel($label)
         .qz-overlay.open .arr-stage-section .arr-counter {
             min-height: auto;
             padding: 20px 24px;
-            /* margin-bottom: 22px; */
             margin: 10px 0 22px;
             flex-direction: column;
             gap: 6px;
@@ -5788,10 +5862,6 @@ function ddIconForLabel($label)
         }
 
         .btn-qz-menu {
-            /* position: fixed;
-            top: 40px;
-            right: 40px;
-            z-index: 100000; */
             width: 48px;
             height: 48px;
             border-radius: 14px;
@@ -6483,6 +6553,599 @@ function ddIconForLabel($label)
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+
+        /* =====================================================
+   RESPONSIVE + GAME FIXES (same as student page)
+   keep this as the LAST part of the <style> in <head>
+===================================================== */
+
+        /* ---------- images / media keep their shape ---------- */
+        .img-grid {
+            width: 100%;
+        }
+
+        .img-grid.img-grid-2 {
+            grid-template-columns: repeat(2, 1fr) !important;
+        }
+
+        .img-grid.img-grid-1 {
+            grid-template-columns: 1fr !important;
+        }
+
+        .img-grid-1 .img-item {
+            max-width: none !important;
+            width: 100%;
+            height: 400px;
+        }
+
+        .img-grid-2 .img-item {
+            max-width: none !important;
+            width: 100%;
+        }
+
+        .fc-grid {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .video-card iframe {
+            height: auto;
+            aspect-ratio: 16 / 9;
+        }
+
+        .lesson-text-card img,
+        .lesson-text-card table {
+            max-width: 100%;
+        }
+
+        .lesson-text-card table {
+            display: block;
+            overflow-x: auto;
+        }
+
+        /* ---------- drag & drop: equal boxes, long names wrap ---------- */
+        .dd-item-row[data-role="bank"] .dd-card .dd-card-label {
+            white-space: normal;
+            line-height: 1.25;
+        }
+
+        .dd-item-row[data-role="bank"] .dd-card,
+        .dd-item-row[data-role="bank"] .dd-card-placeholder {
+            height: 80px;
+        }
+
+        .dd-drop-box .dd-target-row {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            width: 100%;
+        }
+
+        .dd-drop-box .dd-target-card,
+        .dd-drop-box .dd-socket,
+        .dd-drop-box .dd-socket-slot {
+            min-width: 0;
+        }
+
+        .dd-socket-slot .dd-card {
+            width: 100%;
+            max-width: 90%;
+            height: auto;
+            min-height: 70px;
+            min-width: 0;
+            padding-top: 10px;
+            padding-bottom: 10px;
+        }
+
+        .dd-socket-slot .dd-card .dd-card-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dd-socket-slot .dd-card .dd-card-label {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            text-overflow: clip;
+            line-height: 1.25;
+            overflow: visible;
+        }
+
+        @media (max-width: 760px) {
+            .dd-drop-box .dd-target-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dd-drop-box .dd-target-row {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        /* ================= ≤ 1200px ================= */
+        @media (max-width: 1200px) {
+            .lessons-content-wrap {
+                margin: 0 40px;
+                padding: 40px 24px 35px;
+            }
+
+            .fc-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* ================= ≤ 1100px (game / quiz screens) ================= */
+        @media (max-width: 1100px) {
+
+            /* robot is hidden in preview anyway; stack the game and start at the TOP
+       so the back button is never pushed above the screen */
+            .qz-overlay .BonBon-parent {
+                display: none !important;
+            }
+
+            .qz-overlay.open {
+                flex-direction: column;
+                align-items: stretch;
+                justify-content: flex-start;
+                gap: 0;
+                padding: 24px 20px 40px;
+                overflow-x: hidden;
+            }
+
+            .qz-overlay #section-quizzes,
+            .qz-overlay #section-activity-stage,
+            .qz-overlay.open #section-activity-stage,
+            #dd-section,
+            #arr-section,
+            #cp-section,
+            #arr-review-section,
+            #cp-review,
+            .dd-review-section {
+                max-width: 760px;
+                width: 100%;
+                margin: 0 auto;
+            }
+        }
+
+        /* ================= ≤ 900px (tablets) ================= */
+        @media (max-width: 900px) {
+            .img-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .ov-hero {
+                padding: 22px 20px 26px;
+            }
+
+            .sb-lesson-list {
+                padding: 20px 16px 50px;
+            }
+
+            .ls-open-btn {
+                display: inline-flex;
+                position: static;
+                align-items: center;
+                gap: 8px;
+                padding: 9px 16px;
+                margin: 0 0 18px;
+                border-radius: 99px;
+                background: var(--neon-cyan);
+                color: #fff;
+                font-size: 13.5px;
+                font-weight: 700;
+                box-shadow: 0 6px 16px rgba(0, 119, 204, 0.3);
+                cursor: pointer;
+            }
+
+            .lessons-content-wrap {
+                margin: 0;
+                padding: 24px 20px 40px;
+            }
+
+            .lesson-main-title,
+            .video-card-title,
+            .act-hero-title,
+            .quiz-hero-title,
+            .callout-body .cb-title {
+                font-size: 20px;
+            }
+
+            .lesson-text-card-title,
+            .img-grid-header .img-grid-title {
+                font-size: 16.5px;
+            }
+
+            .img-grid-1 .img-item {
+                height: auto;
+                max-height: 360px;
+            }
+
+            .fc-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .lesson-bottom-nav {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .dd-drop-box {
+                height: auto;
+                padding: 18px 14px;
+            }
+
+            .cp-columns {
+                gap: 40px;
+            }
+
+            .cp-stage-section .cp-board {
+                padding: 22px 16px;
+            }
+        }
+
+        /* ================= ≤ 600px (phones) ================= */
+        @media (max-width: 600px) {
+            .lessons-content-wrap {
+                padding: 24px 16px 40px;
+            }
+
+            .lesson-text-card {
+                font-size: 14px;
+                line-height: 1.75;
+            }
+
+            .lesson-main-title,
+            .video-card-title,
+            .act-hero-title,
+            .quiz-hero-title,
+            .callout-body .cb-title {
+                font-size: 18px;
+            }
+
+            .img-grid.img-grid-2,
+            .img-grid {
+                grid-template-columns: 1fr !important;
+            }
+
+            .fc-item {
+                height: 140px;
+            }
+
+            .fc-text {
+                font-size: 12px;
+            }
+
+            /* lesson bottom nav: full-width buttons */
+            .lesson-bottom-nav {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .lesson-bottom-nav .ls-nav-group {
+                display: flex;
+                gap: 10px;
+            }
+
+            .lesson-bottom-nav .ls-nav-group>* {
+                flex: 1;
+                justify-content: center;
+            }
+
+            .lesson-bottom-nav .ls-pg-count {
+                text-align: center;
+                order: -1;
+            }
+
+            /* game screen shell */
+            .qz-overlay.open {
+                padding: 20px 14px 40px;
+            }
+
+            /* back arrow + menu button row */
+            .qz-overlay .section-header,
+            .qz-overlay .dd-nav-back {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 4px;
+            }
+
+            .qz-overlay .btn-exit-quiz {
+                flex-shrink: 0;
+                margin-bottom: 12px;
+            }
+
+            /* ---- QUIZ ---- */
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-counter {
+                font-size: 13px;
+                padding: 12px 14px;
+                margin: 0 0 14px;
+            }
+
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-progress-track {
+                height: 18px;
+                margin-bottom: 18px;
+            }
+
+            .qz-card,
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-card {
+                padding: 28px 18px;
+                min-height: 120px;
+            }
+
+            .qz-question-text {
+                font-size: 17px;
+            }
+
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .qz-choices {
+                gap: 12px;
+            }
+
+            .qz-choice-btn {
+                padding: 14px 14px;
+                font-size: 14px;
+                min-height: 58px;
+            }
+
+            .qz-choice-inner {
+                gap: 10px;
+                min-width: 0;
+            }
+
+            .qz-choice-text {
+                overflow-wrap: anywhere;
+            }
+
+            .qz-choice-letter {
+                width: 30px;
+                height: 30px;
+                min-width: 30px;
+                font-size: 12px;
+            }
+
+            .qz-side-panel-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            /* shared nav buttons (quiz + all games) */
+            .qz-nav-row {
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .qz-nav-row .btn-qnav-prev,
+            .qz-nav-row .btn-qnav-next {
+                white-space: nowrap;
+            }
+
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .btn-qnav-prev,
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .btn-qnav-next,
+            .dd-nav-row .btn-qnav-prev,
+            .dd-nav-row .btn-qnav-next,
+            .qz-overlay.open .cp-stage-section .qz-nav-row .btn-qnav-prev,
+            .cp-stage-section .qz-nav-row .btn-qnav-next,
+            .qz-overlay.open .arr-stage-section .qz-nav-row .btn-qnav-prev,
+            .arr-stage-section .qz-nav-row .btn-qnav-next {
+                padding: 10px 16px;
+                font-size: 12px;
+                letter-spacing: .03em;
+            }
+
+            /* ---- RESULTS PAGES ---- */
+            .qz-overlay #section-quizzes .qz-results h2,
+            .dd-stage-section .dd-results h2,
+            .dd-review-section .dd-results h2,
+            .arr-stage-section .dd-results h2,
+            .arr-review-section .dd-results h2,
+            .cp-stage-section .dd-results h2,
+            .cp-review-section .dd-results h2 {
+                font-size: 15px;
+                padding: 12px 14px;
+            }
+
+            .qz-result-card {
+                padding: 16px 14px;
+            }
+
+            .qz-accuracy-pct {
+                right: 4px;
+            }
+
+            .dd-results .dd-review-list,
+            .arr-stage-section .dd-results .dd-review-list,
+            .arr-review-section .dd-results .dd-review-list,
+            .cp-stage-section .dd-results .dd-review-list,
+            .cp-review-section .dd-results .dd-review-list,
+            .dd-stage-section .dd-results .dd-review-list,
+            .dd-review-section .dd-results .dd-review-list {
+                padding: 16px 12px 6px;
+            }
+
+            /* "Belongs at position X" note: to the RIGHT of the number line */
+            .arr-stage-section .dd-review-list>div:not(.arr-row),
+            .arr-review-section .dd-review-list>div:not(.arr-row) {
+                display: block;
+                width: fit-content;
+                max-width: calc(100% - 38px);
+                margin: -4px 0 14px 38px !important;
+            }
+
+            .arr-stage-section .dd-review-list .arr-item,
+            .arr-review-section .dd-review-list .arr-item {
+                min-height: 64px;
+            }
+
+            /* ---- DRAG & DROP ---- */
+            .dd-puzzle-board {
+                gap: 18px;
+            }
+
+            .dd-item-row[data-role="bank"] {
+                gap: 10px;
+            }
+
+            .dd-item-row[data-role="bank"] .dd-card,
+            .dd-item-row[data-role="bank"] .dd-card-placeholder {
+                flex: 1 1 100%;
+                max-width: 100%;
+                height: 68px;
+            }
+
+            .dd-card-visual {
+                width: 36px;
+                height: 36px;
+            }
+
+            .dd-card-visual i {
+                font-size: 16px;
+            }
+
+            .dd-card-label {
+                font-size: 14px;
+            }
+
+            .dd-drop-box {
+                padding: 14px 10px;
+                margin-top: 8px;
+            }
+
+            .dd-target-card .dd-socket,
+            .dd-target-card.has-items .dd-socket {
+                min-height: 110px;
+                padding: 10px;
+            }
+
+            .dd-socket-slot .dd-card {
+                min-height: 64px;
+            }
+
+            /* ---- ARRANGE THE STEPS ---- */
+            .qz-overlay.open .arr-stage-section .arr-counter {
+                padding: 14px 16px;
+                margin: 0 0 16px;
+            }
+
+            .arr-stage-section .arrange-category-text {
+                font-size: 16px;
+            }
+
+            .arr-stage-section .arr-list {
+                padding: 16px 12px 6px;
+            }
+
+            .arr-row {
+                gap: 8px;
+            }
+
+            .arr-timeline-col {
+                width: 30px;
+            }
+
+            .arr-circle-num {
+                width: 30px;
+                height: 30px;
+                min-width: 30px;
+                font-size: 12.5px;
+            }
+
+            .arr-item {
+                padding: 12px 10px;
+                gap: 8px;
+            }
+
+            .arr-stage-section .arr-item {
+                min-height: 72px;
+                margin-bottom: 12px;
+            }
+
+            .arr-stage-section .arr-item-controls {
+                flex-shrink: 0;
+            }
+
+            .arr-item-text {
+                font-size: 13.5px;
+                overflow-wrap: anywhere;
+            }
+
+            .arr-row.arr-drop-target::before {
+                left: 38px;
+            }
+
+            /* ---- CONNECT THE DOTS: every card the SAME height ---- */
+            .cp-stage-section .cp-board-title {
+                font-size: 12.5px;
+                padding: 12px 14px;
+                margin: 0 0 16px;
+            }
+
+            .cp-stage-section .cp-board {
+                padding: 16px 10px;
+            }
+
+            .cp-columns,
+            .cp-stage-section .cp-columns {
+                gap: 22px;
+                margin-top: 10px;
+            }
+
+            .cp-column,
+            .cp-stage-section .cp-column {
+                gap: 14px;
+            }
+
+            .cp-stage-section .cp-item {
+                height: 92px;
+                min-height: 92px;
+                padding: 8px 10px;
+                gap: 8px;
+                align-items: center;
+                overflow: hidden;
+                overflow-wrap: anywhere;
+                font-size: 12.5px;
+                line-height: 1.3;
+            }
+
+            .cp-stage-section .cp-item .cp-dot {
+                width: 20px;
+                height: 20px;
+                flex-shrink: 0;
+            }
+
+            /* ---- back / menu buttons ---- */
+            .qz-overlay :is(#section-quizzes, #section-activity-stage) .btn-exit-quiz,
+            .dd-stage-section .btn-exit-quiz,
+            .dd-review-section .btn-exit-quiz,
+            .arr-stage-section .btn-exit-quiz,
+            .arr-review-section .btn-exit-quiz,
+            .cp-stage-section .btn-exit-quiz,
+            .cp-review-section .btn-exit-quiz,
+            .btn-qz-menu {
+                width: 42px;
+                height: 42px;
+                font-size: 14px;
+            }
+        }
+
+        /* ================= ≤ 380px (small phones) ================= */
+        @media (max-width: 380px) {
+            .fc-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .cp-columns,
+            .cp-stage-section .cp-columns {
+                gap: 14px;
+            }
+
+            .cp-stage-section .cp-item {
+                height: 100px;
+                min-height: 100px;
+                font-size: 11.5px;
+                padding: 8px;
+            }
+
+            .qz-question-text {
+                font-size: 15.5px;
+            }
+        }
     </style>
 </head>
 
@@ -6591,7 +7254,6 @@ function ddIconForLabel($label)
         $bonbonQuizMessage = "Take your time and answer honestly — it's the best way to see what's clicking and what could use another look. Tap \"Take the Quiz\" below when you're ready.";
     }
 
-    // ADD THE TWO NEW LINES RIGHT HERE:
     $bonbonActivityGreeting = "Hi{$bonbonGreetName}! I'm BonBon, your activity buddy. Time to put what you've learned into practice!";
     $bonbonActivityMessage = "Answer each question one at a time — tap \"Take the Activity\" below when you're ready.";
 
@@ -6644,156 +7306,12 @@ function ddIconForLabel($label)
         </div>
     </div>
 
-    <div class="lessons-shell view-lesson shell-visible" id="lessonsShell">
+    <div class="lessons-shell shell-visible" id="lessonsShell">
 
 
-        <aside class="lessons-sidebar">
-
-            <div class="ov-hero">
-                <div class="ov-text">
-                    <a class="ov-hero-back"
-                        href="<?= htmlspecialchars($pvBackUrl) ?>">
-                        <i class="fa fa-arrow-left"></i>
-                        Back to Modules
-                    </a>
-                    <div class="ov-hero-top">
-                        <div class="ov-hero-parent">
-                            <div class="ov-hero-icon">
-                                <i class="fa fa-book-open"></i>
-                            </div>
-                            <div>
-                                <div class="ov-hero-tag">
-                                    <?= htmlspecialchars($module['subject_name'] ?? $subject) ?>
-                                </div>
-                                <div class="ov-hero-title">
-                                    <?= htmlspecialchars($module['title'] ?? '') ?>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="ov-hero-sub">
-                        <?= $completedCount ?> of
-                        <?= $totalLessons ?> lessons completed
-                    </div>
-                    <div class="ov-hero-track">
-                        <div class="ov-hero-fill" style="width:<?= $progressPct ?>%"></div>
-                    </div>
-                </div>
-                <div class="ov-image">
-                    <div class="speech-bubble bubble-2">
-                        <strong>BonBon</strong>
-
-                        <p id="bonbonMessage2"></p>
-
-                    </div>
-                    <img src="../images/robot-ai9.png" alt="">
-                </div>
-            </div>
-
-            <div class="sb-lesson-list">
-
-                <div class="sb-nav-group-label">Lessons</div>
-                <?php foreach ($lessons as $i => $l):
-                    $isActive = ($l['id'] == $lessonId);
-                    $isDone = $lessonCompletion[$l['id']] ?? false;
-                    $rawTitle = preg_replace('/^Lesson\s*\d+\s*:\s*/i', '', $l['title']);
-                    $dotClass = $isActive ? 'active-dot' : ($isDone ? 'done' : 'pending');
-                    $itemClass = $isActive ? 'active' : '';
-                    ?>
-                    <a class="sb-nav-item <?= $itemClass ?><?= $isDone ? ' sb-nav-done' : '' ?>"
-                        href="<?= lUrl($subject, $moduleId, $l['id']) ?>" style="animation-delay: <?= $i * 0.06 ?>s;">
-                        <div class="sb-nav-icon icon-type-lesson <?= $dotClass ?>">
-                            <?php if ($isDone): ?>
-                                <i class="fa fa-check"></i>
-                            <?php else: ?>
-                                <i class="fa fa-book-open"></i>
-                            <?php endif; ?>
-                        </div>
-                        <div class="sb-nav-info">
-                            <div class="sb-nav-title">
-                                Lesson <?= $i + 1 ?>: <?= htmlspecialchars($rawTitle) ?>
-                                <?php if ($isDone): ?>
-                                    <span class="sb-nav-done-badge"><i class="fa fa-check"></i> Done</span>
-                                <?php endif; ?>
-                            </div>
-                            <div class="sb-nav-meta"><?= $isDone ? 'Completed' : 'Not started' ?></div>
-                        </div>
-                        <span class="sb-nav-chevron">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                                <path d="M9 6l6 6-6 6" />
-                            </svg>
-                        </span>
-                    </a>
-                <?php endforeach; ?>
-
-
-
-            </div><!-- /sb-lesson-list -->
-
-            <div class="sb-footer">
-                <div class="sb-user">
-                    <div class="sb-avatar">
-                        <?php
-                        $initials = 'MA';
-                        if (!empty($studentName)) {
-                            $parts = explode(' ', trim($studentName));
-                            $initials = strtoupper(substr($parts[0], 0, 1) . (isset($parts[1]) ? substr($parts[1], 0, 1) : ''));
-                        }
-                        echo htmlspecialchars($initials);
-                        ?>
-                    </div>
-                    <div>
-                        <div class="sb-user-name"><?= htmlspecialchars($studentName ?? 'Student') ?></div>
-                        <div class="sb-user-id"><?= htmlspecialchars($studentLrn ?? '') ?></div>
-                    </div>
-                </div>
-            </div>
-        </aside>
+        <?php include("../components/lesson_sidebar.php"); ?>
 
         <div class="lessons-main">
-
-            <?php if ($lesson):
-                $heroCleanTitle = preg_replace('/^Lesson\s*\d+\s*:\s*/i', '', $lesson['title']);
-                ?>
-                <div class="ov-hero lesson-hero">
-                    <div class="lesson-hero-text">
-                        <a class="ov-hero-back" href="<?= htmlspecialchars($pvBackUrl) ?>">
-                            <i class="fa fa-arrow-left"></i>
-                            Back to Modules
-                            <span class="pv-badge"><i class="fa fa-eye"></i> <?= htmlspecialchars($pvRoleLabel ?? '') ?> Preview</span>
-                        </a>
-                        <div class="ov-hero-top">
-                            <div class="ov-parent-lesson">
-                                <div class="ov-hero-icon">
-                                    <i class="fa fa-book-open"></i>
-                                </div>
-                                <div>
-                                    <div class="ov-hero-tag">Lesson
-                                        <?= $currentIndex ?> ·
-                                        <?= htmlspecialchars($module['title'] ?? '') ?>
-                                    </div>
-                                    <div class="ov-hero-title">
-                                        <?= htmlspecialchars($heroCleanTitle) ?>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <?php if (!empty($module['description'])): ?>
-                            <div class="ov-hero-sub">
-                                <?= htmlspecialchars($module['description']) ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="robot-page">
-                        <div class="speech-bubble bubble-3">
-                            <strong>BonBon</strong>
-                            <p id="bonbonMessage3"></p>
-                        </div>
-                        <img src="../images/robot-ai10.png" alt="">
-                    </div>
-                </div>
-            <?php endif; ?>
 
             <div class="lessons-content-wrap">
 
@@ -6867,6 +7385,8 @@ function ddIconForLabel($label)
 
                     <div class="lesson-body" id="lessonBody">
 
+                        <label for="lsSideToggle" class="ls-open-btn"><i class="fa fa-bars"></i> Lessons</label>
+
                         <div class="lesson-title-row">
                             <span class="lesson-num-badge">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11"
@@ -6874,7 +7394,12 @@ function ddIconForLabel($label)
                                     <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                                     <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
                                 </svg>
-                                Lesson <?= $currentIndex ?>
+                                Lesson
+                                <?= $currentIndex ?>
+                            </span>
+                            <span class="lesson-num-badge" style="background:#fff7e6;color:#a35a00;">
+                                <i class="fa fa-eye"></i>
+                                <?= htmlspecialchars($pvRoleLabel ?? '') ?> Preview
                             </span>
                             <h3 class="lesson-main-title" id="lesson-title">
                                 <?= htmlspecialchars($lesson['topic']) ?>
@@ -6915,7 +7440,7 @@ function ddIconForLabel($label)
                                             $inImgGrid = false;
                                         }
                                         ?>
-                                        <div class="lesson-text-card">
+                                        <div class="lesson-text-card ls-page" id="block-<?= (int) $block['id'] ?>">
                                             <?php if (trim($block['title'] ?? '') !== ''): ?>
                                                 <h4 class="lesson-text-card-title"><?= htmlspecialchars($block['title']) ?></h4>
                                             <?php endif; ?>
@@ -6924,15 +7449,8 @@ function ddIconForLabel($label)
                                                     <?= $block['body'] ?>
                                                 <?php endif; ?>
                                             </div>
-
                                             <?php if (!empty($block['key_idea'])): ?>
                                                 <div class="callout-idea info d-flex align-items-center">
-                                                    <div class="callout-icon">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                            <circle cx="12" cy="12" r="10" />
-                                                            <path d="M12 16v-4M12 8h.01" />
-                                                        </svg>
-                                                    </div>
                                                     <div class="callout-body">
                                                         <p class="m-0"><strong>Key idea:</strong>
                                                             <?= nl2br(htmlspecialchars($block['key_idea'])) ?>
@@ -6940,23 +7458,21 @@ function ddIconForLabel($label)
                                                     </div>
                                                 </div>
                                             <?php endif; ?>
+                                        </div>
 
-                                        <?php elseif ($block['type'] === 'image'):
+                                    <?php elseif ($block['type'] === 'image'):
                                         if (!$inImgGrid) {
                                             $groupTitle = trim($block['title'] ?? '');
                                             $groupSize = $imgGroupSize[$idx] ?? 1;
-
                                             $gridClass = 'img-grid';
                                             $gridStyle = '';
                                             if ($groupSize === 1) {
                                                 $gridClass .= ' img-grid-1';
-                                                $gridStyle = ' style="grid-template-columns:minmax(0,480px);"';
                                             } elseif ($groupSize === 2) {
                                                 $gridClass .= ' img-grid-2';
-                                                $gridStyle = ' style="grid-template-columns:repeat(2,minmax(0,300px));"';
+                                                $gridStyle = ' style="grid-template-columns:repeat(2, 1fr);"';
                                             }
-
-                                            echo '<div class="img-grid-wrap">';
+                                            echo '<div class="img-grid-wrap ls-page" id="block-' . (int) $block['id'] . '">';
                                             if ($groupTitle !== '') {
                                                 echo '<div class="img-grid-header">';
                                                 echo '<h3 class="img-grid-title">' . htmlspecialchars($groupTitle) . '</h3>';
@@ -6967,23 +7483,22 @@ function ddIconForLabel($label)
                                             $inImgGrid = true;
                                         }
                                         ?>
-                                            <div class="img-item" onclick="dbLightbox('<?= htmlspecialchars($block['file_path']) ?>')">
-                                                <img src="<?= htmlspecialchars($block['file_path']) ?>"
-                                                    alt="<?= htmlspecialchars($block['title'] ?? '') ?>" loading="lazy">
-                                            </div>
+                                        <div class="img-item" onclick="dbLightbox('<?= htmlspecialchars($block['file_path']) ?>')">
+                                            <img src="<?= htmlspecialchars($block['file_path']) ?>"
+                                                alt="<?= htmlspecialchars($block['title'] ?? '') ?>" loading="lazy">
+                                        </div>
 
-                                        <?php elseif ($block['type'] === 'video' && !empty($block['file_path'])):
+                                    <?php elseif ($block['type'] === 'video' && !empty($block['file_path'])):
                                         if ($inImgGrid) {
                                             echo '</div></div>';
                                             $inImgGrid = false;
                                         }
                                         $embedUrl = youtubeEmbed($block['file_path']);
                                         if (!empty($embedUrl)): ?>
+                                            <div class="ls-page" id="block-<?= (int) $block['id'] ?>">
                                                 <?php if (!empty($block['title'])): ?>
                                                     <div class="video-card-info">
-                                                        <span class="video-card-title">
-                                                            <?= htmlspecialchars($block['title']) ?>
-                                                        </span>
+                                                        <span class="video-card-title"><?= htmlspecialchars($block['title']) ?></span>
                                                     </div>
                                                 <?php endif; ?>
                                                 <div class="video-card">
@@ -6992,248 +7507,119 @@ function ddIconForLabel($label)
                                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture">
                                                     </iframe>
                                                 </div>
-                                            <?php endif;
+                                            </div>
+                                        <?php endif;
                                     endif; ?>
 
-                                    <?php endforeach; ?>
+                                <?php endforeach; ?>
 
-                                    <?php if ($inImgGrid) {
-                                        echo '</div></div>';
-                                        $inImgGrid = false;
-                                    } ?>
+                                <?php if ($inImgGrid) {
+                                    echo '</div></div>';
+                                    $inImgGrid = false;
+                                } ?>
 
-                                    <?php if (!empty($quizData)): ?>
+                                <?php if (!empty($quizData)): ?>
+                                    <div class="ls-page ls-page-quiz">
                                         <div class="quiz-hero-card">
                                             <div class="quiz-hero-inner">
-                                                <div class="quiz-hero-tag">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                                        width="11" height="11">
-                                                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                                                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                                                    </svg>
-                                                    Quiz
-                                                </div>
-                                                <div class="quiz-hero-title"><?= htmlspecialchars($firstQz['title']) ?></div>
+                                                <div class="quiz-hero-tag">Quiz</div>
+                                                <div class="quiz-hero-title"><?= htmlspecialchars($firstQz['title'] ?? '') ?></div>
                                                 <?php if (!empty($firstQz['instructions'])): ?>
                                                     <div class="quiz-hero-desc"><?= htmlspecialchars($firstQz['instructions']) ?></div>
                                                 <?php endif; ?>
-                                                <div class="quiz-stats-strip">
-                                                    <div class="quiz-stat">
-                                                        <div class="qs-val"><?= $grandTotal ?></div>
-                                                        <div class="qs-lbl">Questions</div>
-                                                    </div>
-                                                    <div class="quiz-stat">
-                                                        <div class="qs-val"><?= (int) $firstQz['passing_score'] ?></div>
-                                                        <div class="qs-lbl">Passing Score</div>
-                                                    </div>
-                                                    <div class="quiz-stat">
-                                                        <div class="qs-val"><?= $totalPages ?></div>
-                                                        <div class="qs-lbl">Pages</div>
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
-                                        <div class="content-quiz-cta" id="quizCta">
-                                            <img src="../images/robot-ai5.png" alt="">
-                                            <div class="speech-bubble bubble-quiz">
-                                                <strong>BonBon</strong>
-                                                <div id="bonbonQuizGreetingStage" <?= $quizAlreadyDone ? ' style="display:none;"' : '' ?>>
-                                                    <p id="bonbonMessage-quiz-greeting"></p>
-                                                    <span class="bb-skip-typing" id="skipGreetingTyping"
-                                                        onclick="skipBonbonGreeting()">Skip »</span>
-                                                    <button type="button" class="btn-quiz-continue" id="btnQuizContinue">
-                                                        Continue
-                                                    </button>
-                                                </div>
-                                                <div id="bonbonQuizMessageStage" <?= $quizAlreadyDone ? '' : ' style="display:none;"' ?>>
-                                                    <p id="bonbonMessage-quiz"></p>
-                                                    <span class="bb-skip-typing" id="skipQuizMsgTyping"
-                                                        onclick="skipBonbonQuizMsg()">Skip »</span>
-                                                    <button type="button" class="btn-take-quiz" onclick="openQuizStage()">
-                                                        <i class="fa fa-bolt"></i>
-                                                        <?= (isset($firstQzDoneEarly) && $firstQzDoneEarly) ? 'Review the Quiz' : 'Take the Quiz' ?>
-                                                    </button>
-                                                </div>
-                                            </div>
+                                        <div class="pv-open-bar" id="quizCta">
+                                            <button type="button" class="btn-take-quiz" onclick="openQuizStage()"><i
+                                                    class="fa fa-eye"></i> View the Quiz</button>
                                         </div>
-                                    <?php endif; ?>
-                                </div>
-                            <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div><!-- /section-content -->
+                        <?php endif; ?><!-- /contentBlocks -->
 
-                            <?php
-                            if (!empty($flashcards)): ?>
-                                <div class="ls-section" id="section-flashcards">
-                                    <div class="ls-section-head">
-                                        <div class="ls-section-icon icon-flash">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <rect x="2" y="5" width="20" height="14" rx="2" />
-                                                <path d="M2 10h20" />
-                                            </svg>
-                                        </div>
-                                        <span class="ls-section-title">Flashcards</span>
-                                        <div class="ls-section-divider"></div>
-                                        <span class="ls-section-count"><?= count($flashcards) ?> cards</span>
+                        <?php
+                        if (!empty($flashcards)): ?>
+                            <div class="ls-section ls-page" id="section-flashcards">
+                                <div class="ls-section-head">
+                                    <div class="ls-section-icon icon-flash">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                                            <path d="M2 10h20" />
+                                        </svg>
                                     </div>
-                                    <div class="callout info">
-                                        <div class="callout-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <circle cx="12" cy="12" r="10" />
-                                                <path d="M12 16v-4M12 8h.01" />
-                                            </svg>
-                                        </div>
-                                        <div class="callout-body">
-                                            <div class="flash-hero-tag">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                                    width="11" height="11">
-                                                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                                                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                                                </svg>
-                                                Flashcards
-                                            </div>
-                                            <div class="cb-title">How to Use Flashcards</div>
-                                            <p>Click any card to flip it and reveal the answer. Click again to go back to the
-                                                question.
-                                            </p>
-                                        </div>
+                                    <span class="ls-section-title">Flashcards</span>
+                                    <div class="ls-section-divider"></div>
+                                    <span class="ls-section-count"><?= count($flashcards) ?> cards</span>
+                                </div>
+                                <div class="callout info">
+                                    <div class="callout-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <path d="M12 16v-4M12 8h.01" />
+                                        </svg>
                                     </div>
-                                    <div class="fc-grid">
-                                        <?php foreach ($flashcards as $fc): ?>
-                                            <div class="fc-item" onclick="this.classList.toggle('flipped')">
-                                                <div class="fc-inner">
-                                                    <div class="fc-front">
-                                                        <span class="fc-label">Question</span>
-                                                        <span class="fc-text"><?= htmlspecialchars($fc['card_front']) ?></span>
-                                                        <span class="fc-hint">Tap to reveal →</span>
-                                                    </div>
-                                                    <div class="fc-back">
-                                                        <span class="fc-label">Answer</span>
-                                                        <span class="fc-text"><?= htmlspecialchars($fc['card_back']) ?></span>
-                                                        <span class="fc-hint">← Tap to go back</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        <?php endforeach; ?>
+                                    <div class="callout-body">
+                                        <div class="flash-hero-tag">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                                width="11" height="11">
+                                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                                            </svg>
+                                            Flashcards
+                                        </div>
+                                        <div class="cb-title">How to Use Flashcards</div>
+                                        <p>Click any card to flip it and reveal the answer. Click again to go back to the
+                                            question.
+                                        </p>
                                     </div>
                                 </div>
-
-                            <?php endif; ?>
-
-
-
-                            <?php if (!empty($activityData)): ?>
-                                <div class="ls-section" id="section-activities">
-                                    <div class="ls-section-head">
-                                        <div class="ls-section-icon icon-activity">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                            </svg>
+                                <div class="fc-grid">
+                                    <?php foreach ($flashcards as $fc): ?>
+                                        <div class="fc-item" onclick="this.classList.toggle('flipped')">
+                                            <div class="fc-inner">
+                                                <div class="fc-front">
+                                                    <span class="fc-label">Question</span>
+                                                    <span class="fc-text"><?= htmlspecialchars($fc['card_front']) ?></span>
+                                                    <span class="fc-hint">Tap to reveal →</span>
+                                                </div>
+                                                <div class="fc-back">
+                                                    <span class="fc-label">Answer</span>
+                                                    <span class="fc-text"><?= htmlspecialchars($fc['card_back']) ?></span>
+                                                    <span class="fc-hint">← Tap to go back</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <span class="ls-section-title">Activities</span>
-                                        <div class="ls-section-divider"></div>
-                                        <span class="ls-section-count"><?= count($activityData) ?></span>
-                                    </div>
-
-                                    <?php foreach ($activityData as $actId => $data):
-                                        $act = $data['activity'];
-                                        $questions = $data['questions'];
-                                        $isSubmitted = ($data['submission'] !== null);
-                                        if (!$isSubmitted)
-                                            continue; // handled by the activity stage below
-                                        ?>
-                                        <div class="activity-block">
-                                            <div class="activity-hero-card">
-                                                <div class="act-hero-tag">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                                        width="11" height="11">
-                                                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                                                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                                                    </svg>
-                                                    Hands-On Activity
-                                                </div>
-                                                <div class="act-hero-title"><?= htmlspecialchars($act['title']) ?></div>
-                                                <?php if (!empty($act['instructions'])): ?>
-                                                    <div class="act-hero-desc">
-                                                        <?= nl2br(htmlspecialchars($act['instructions'])) ?>
-                                                    </div>
-                                                <?php endif; ?>
-                                                <div class="act-meta-pills">
-                                                    <span class="meta-pill pill-white"><?= count($questions) ?> Questions</span>
-                                                    <span class="meta-pill pill-white">⭐ <?= (int) $act['total_points'] ?>
-                                                        pts</span>
-                                                    <span class="meta-pill pill-white">✓ Submitted</span>
-                                                </div>
-                                            </div>
-
-                                            <div class="submitted-notice">
-                                                <div class="submitted-check">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                                        <path d="M22 4L12 14.01l-3-3" />
-                                                    </svg>
-                                                </div>
-                                                <div class="submitted-notice-text">
-                                                    <div class="sn-title">Activity Submitted</div>
-                                                    <div class="sn-sub">You have already completed this activity. Review your
-                                                        answers
-                                                        below.
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <?php foreach ($questions as $qi => $q): ?>
-                                                <div class="question-card">
-                                                    <div class="q-num-label">Question <?= $qi + 1 ?></div>
-                                                    <div class="q-text"><?= htmlspecialchars($q['question']) ?></div>
-                                                    <?php if ($q['question_type'] === 'multiple_choice'):
-                                                        $ltrs = ['A', 'B', 'C', 'D'];
-                                                        $ch = ['a' => $q['choice_a'], 'b' => $q['choice_b'], 'c' => $q['choice_c'], 'd' => $q['choice_d']];
-                                                        $li = 0;
-                                                        foreach ($ch as $key => $val):
-                                                            if ($val === null)
-                                                                continue;
-                                                            $isCorrect = strtolower($key) === strtolower($q['correct_ans'] ?? '');
-                                                            ?>
-                                                            <div class="review-choice"
-                                                                style="<?= $isCorrect ? 'border-color:#22c55e;background:rgba(34,197,94,0.06);' : '' ?>">
-                                                                <span class="mc-letter"
-                                                                    style="<?= $isCorrect ? 'background:#22c55e;color:#fff;border-color:#22c55e;' : '' ?>"><?= $ltrs[$li++] ?></span>
-                                                                <?= htmlspecialchars($val) ?>
-                                                                <?php if ($isCorrect): ?>
-                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"
-                                                                        width="14" height="14" style="margin-left:auto">
-                                                                        <path d="M20 6L9 17l-5-5" />
-                                                                    </svg>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                        <?php endforeach; ?>
-                                                    <?php else: ?>
-                                                        <div
-                                                            style="background:var(--page-surface);border:1.5px solid var(--page-border);border-radius:9px;padding:12px 14px;font-size:13.5px;color:var(--page-muted);font-style:italic;">
-                                                            Essay question — written response recorded
-                                                        </div>
-                                                        <?php if (!empty($q['model_answer'])): ?>
-                                                            <div class="callout success" style="margin-top:8px;">
-                                                                <div class="callout-icon">
-                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                                        <path
-                                                                            d="M9 18h6M10 22h4M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17H8v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" />
-                                                                    </svg>
-                                                                </div>
-                                                                <div class="callout-body">
-                                                                    <div class="cb-title">Model Answer</div>
-                                                                    <p><?= nl2br(htmlspecialchars($q['model_answer'])) ?></p>
-                                                                </div>
-                                                            </div>
-                                                        <?php endif; ?>
-                                                    <?php endif; ?>
-                                                </div>
-                                            <?php endforeach; ?>
-
-                                        </div><!-- /activity-block -->
                                     <?php endforeach; ?>
+                                </div>
+                            </div>
 
-                                    <?php if ($anyPendingActivity): ?>
+                        <?php endif; ?>
+
+
+
+                        <?php if (!empty($activityData)): ?>
+                            <div class="ls-section ls-page" id="section-activities">
+                                <div class="ls-section-head">
+                                    <div class="ls-section-icon icon-activity">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                            <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                        </svg>
+                                    </div>
+                                    <span class="ls-section-title">Activities</span>
+                                    <div class="ls-section-divider"></div>
+                                    <span class="ls-section-count"><?= count($activityData) ?></span>
+                                </div>
+
+                                <?php foreach ($activityData as $actId => $data):
+                                    $act = $data['activity'];
+                                    $questions = $data['questions'];
+                                    $isSubmitted = ($data['submission'] !== null);
+                                    if (!$isSubmitted)
+                                        continue; // handled by the activity stage below
+                                    ?>
+                                    <div class="activity-block">
                                         <div class="activity-hero-card">
                                             <div class="act-hero-tag">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -7243,649 +7629,296 @@ function ddIconForLabel($label)
                                                 </svg>
                                                 Hands-On Activity
                                             </div>
-                                            <div class="act-hero-title">Ready to practice?</div>
-                                            <div class="act-hero-desc"><?= $actGrandTotal ?>
-                                                question<?= $actGrandTotal === 1 ? '' : 's' ?> waiting for you below.</div>
+                                            <div class="act-hero-title"><?= htmlspecialchars($act['title']) ?></div>
+                                            <?php if (!empty($act['instructions'])): ?>
+                                                <div class="act-hero-desc">
+                                                    <?= nl2br(htmlspecialchars($act['instructions'])) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                            <div class="act-meta-pills">
+                                                <span class="meta-pill pill-white"><?= count($questions) ?> Questions</span>
+                                                <span class="meta-pill pill-white">⭐ <?= (int) $act['total_points'] ?>
+                                                    pts</span>
+                                                <span class="meta-pill pill-white">✓ Submitted</span>
+                                            </div>
                                         </div>
 
-                                        <div class="content-quiz-cta" id="activityCta">
-                                            <img src="../images/robot-ai5.png" alt="">
-                                            <div class="speech-bubble bubble-quiz">
-                                                <strong>BonBon</strong>
-                                                <div id="bonbonActivityGreetingStage">
-                                                    <p id="bonbonMessage-activity-greeting"></p>
-                                                    <span class="bb-skip-typing" id="skipActivityGreetingTyping"
-                                                        onclick="skipBonbonActivityGreeting()">Skip »</span>
-                                                    <button type="button" class="btn-quiz-continue" id="btnActivityContinue">
-                                                        Continue
-                                                    </button>
-                                                </div>
-                                                <div id="bonbonActivityMessageStage" style="display:none;">
-                                                    <p id="bonbonMessage-activity"></p>
-                                                    <span class="bb-skip-typing" id="skipActivityMsgTyping"
-                                                        onclick="skipBonbonActivityMsg()">Skip »</span>
-                                                    <button type="button" class="btn-take-quiz" onclick="openActivityStage()">
-                                                        <i class="fa fa-pencil"></i>
-                                                        Take the Activity
-                                                    </button>
+                                        <div class="submitted-notice">
+                                            <div class="submitted-check">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                                    <path d="M22 4L12 14.01l-3-3" />
+                                                </svg>
+                                            </div>
+                                            <div class="submitted-notice-text">
+                                                <div class="sn-title">Activity Submitted</div>
+                                                <div class="sn-sub">You have already completed this activity. Review your
+                                                    answers
+                                                    below.
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div class="ls-section" id="section-activity-stage" style="display:none;">
-                                            <button type="button" class="btn-exit-quiz" onclick="closeActivityStage()">
-                                                <i class="fa fa-arrow-left"></i>
-                                            </button>
-                                            <div class="qz-stage" id="actStage">
-                                                <div class="qz-counter" id="actCounter">Question 1 of <?= $actGrandTotal ?></div>
-                                                <div class="qz-progress-track">
-                                                    <div class="qz-progress-fill" id="actProgressFill"
-                                                        style="width: <?= $actGrandTotal ? round(100 / $actGrandTotal) : 0 ?>%">
-                                                    </div>
-                                                </div>
-
-                                                <?php foreach ($pendingActivityQuestions as $qi => $item):
-                                                    $pq = $item['q'];
-                                                    $pActId = $item['actId'];
-                                                    $isMc = ($pq['question_type'] === 'multiple_choice');
-                                                    $pch = ['a' => $pq['choice_a'], 'b' => $pq['choice_b'], 'c' => $pq['choice_c'], 'd' => $pq['choice_d']];
-                                                    ?>
-                                                    <div class="qz-question-block act-question-block" data-qi="<?= $qi ?>"
-                                                        data-act-id="<?= $pActId ?>" style="<?= $qi > 0 ? 'display:none;' : '' ?>">
-                                                        <div class="qz-card">
-                                                            <div class="qz-question-text"><?= htmlspecialchars($pq['question']) ?></div>
+                                        <?php foreach ($questions as $qi => $q): ?>
+                                            <div class="question-card">
+                                                <div class="q-num-label">Question <?= $qi + 1 ?></div>
+                                                <div class="q-text"><?= htmlspecialchars($q['question']) ?></div>
+                                                <?php if ($q['question_type'] === 'multiple_choice'):
+                                                    $ltrs = ['A', 'B', 'C', 'D'];
+                                                    $ch = ['a' => $q['choice_a'], 'b' => $q['choice_b'], 'c' => $q['choice_c'], 'd' => $q['choice_d']];
+                                                    $li = 0;
+                                                    foreach ($ch as $key => $val):
+                                                        if ($val === null)
+                                                            continue;
+                                                        $isCorrect = strtolower($key) === strtolower($q['correct_ans'] ?? '');
+                                                        ?>
+                                                        <div class="review-choice"
+                                                            style="<?= $isCorrect ? 'border-color:#22c55e;background:rgba(34,197,94,0.06);' : '' ?>">
+                                                            <span class="mc-letter"
+                                                                style="<?= $isCorrect ? 'background:#22c55e;color:#fff;border-color:#22c55e;' : '' ?>"><?= $ltrs[$li++] ?></span>
+                                                            <?= htmlspecialchars($val) ?>
+                                                            <?php if ($isCorrect): ?>
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" width="14"
+                                                                    height="14" style="margin-left:auto">
+                                                                    <path d="M20 6L9 17l-5-5" />
+                                                                </svg>
+                                                            <?php endif; ?>
                                                         </div>
-                                                        <?php if ($isMc):
-                                                            $pLtrs = ['A', 'B', 'C', 'D'];
-                                                            $pci = 0;
-                                                            ?>
-                                                            <div class="qz-choices">
-                                                                <?php foreach ($pch as $pkey => $pval):
-                                                                    if ($pval === null)
-                                                                        continue;
-                                                                    ?>
-                                                                    <div class="qz-choice-btn" data-color="<?= $pci ?>"
-                                                                        data-qid="<?= (int) $pq['id'] ?>" data-act-id="<?= $pActId ?>"
-                                                                        data-key="<?= $pkey ?>" onclick="pickMC(this)">
-                                                                        <span class="qz-choice-inner">
-                                                                            <span class="qz-choice-letter"><?= $pLtrs[$pci] ?></span>
-                                                                            <span class="qz-choice-text"><?= htmlspecialchars($pval) ?></span>
-                                                                        </span>
-                                                                    </div>
-                                                                    <?php $pci++; endforeach; ?>
+                                                    <?php endforeach; ?>
+                                                <?php else: ?>
+                                                    <div
+                                                        style="background:var(--page-surface);border:1.5px solid var(--page-border);border-radius:9px;padding:12px 14px;font-size:13.5px;color:var(--page-muted);font-style:italic;">
+                                                        Essay question — written response recorded
+                                                    </div>
+                                                    <?php if (!empty($q['model_answer'])): ?>
+                                                        <div class="callout success" style="margin-top:8px;">
+                                                            <div class="callout-icon">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                    <path
+                                                                        d="M9 18h6M10 22h4M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17H8v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" />
+                                                                </svg>
                                                             </div>
-                                                        <?php else: ?>
-                                                            <div class="qz-fill-blank">
-                                                                <textarea class="activity-answer qz-activity-textarea"
+                                                            <div class="callout-body">
+                                                                <div class="cb-title">Model Answer</div>
+                                                                <p><?= nl2br(htmlspecialchars($q['model_answer'])) ?></p>
+                                                            </div>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endforeach; ?>
+
+                                    </div><!-- /activity-block -->
+                                <?php endforeach; ?>
+
+                                <?php if ($anyPendingActivity): ?>
+                                    <div class="activity-hero-card">
+                                        <div class="act-hero-tag">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11"
+                                                height="11">
+                                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                                            </svg>
+                                            Hands-On Activity
+                                        </div>
+                                        <div class="act-hero-title">Ready to practice?</div>
+                                        <div class="act-hero-desc"><?= $actGrandTotal ?>
+                                            question<?= $actGrandTotal === 1 ? '' : 's' ?> waiting for you below.</div>
+                                    </div>
+
+                                    <div class="content-quiz-cta" id="activityCta">
+                                        <img src="../images/robot-ai5.png" alt="">
+                                        <div class="speech-bubble bubble-quiz">
+                                            <strong>BonBon</strong>
+                                            <div id="bonbonActivityGreetingStage">
+                                                <p id="bonbonMessage-activity-greeting"></p>
+                                                <span class="bb-skip-typing" id="skipActivityGreetingTyping"
+                                                    onclick="skipBonbonActivityGreeting()">Skip »</span>
+                                                <button type="button" class="btn-quiz-continue" id="btnActivityContinue">
+                                                    Continue
+                                                </button>
+                                            </div>
+                                            <div id="bonbonActivityMessageStage" style="display:none;">
+                                                <p id="bonbonMessage-activity"></p>
+                                                <span class="bb-skip-typing" id="skipActivityMsgTyping"
+                                                    onclick="skipBonbonActivityMsg()">Skip »</span>
+                                                <button type="button" class="btn-take-quiz" onclick="openActivityStage()">
+                                                    <i class="fa fa-pencil"></i>
+                                                    Take the Activity
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="ls-section" id="section-activity-stage" style="display:none;">
+                                        <button type="button" class="btn-exit-quiz" onclick="closeActivityStage()">
+                                            <i class="fa fa-arrow-left"></i>
+                                        </button>
+                                        <div class="qz-stage" id="actStage">
+                                            <div class="qz-counter" id="actCounter">Question 1 of <?= $actGrandTotal ?></div>
+                                            <div class="qz-progress-track">
+                                                <div class="qz-progress-fill" id="actProgressFill"
+                                                    style="width: <?= $actGrandTotal ? round(100 / $actGrandTotal) : 0 ?>%">
+                                                </div>
+                                            </div>
+
+                                            <?php foreach ($pendingActivityQuestions as $qi => $item):
+                                                $pq = $item['q'];
+                                                $pActId = $item['actId'];
+                                                $isMc = ($pq['question_type'] === 'multiple_choice');
+                                                $pch = ['a' => $pq['choice_a'], 'b' => $pq['choice_b'], 'c' => $pq['choice_c'], 'd' => $pq['choice_d']];
+                                                ?>
+                                                <div class="qz-question-block act-question-block" data-qi="<?= $qi ?>"
+                                                    data-act-id="<?= $pActId ?>" style="<?= $qi > 0 ? 'display:none;' : '' ?>">
+                                                    <div class="qz-card">
+                                                        <div class="qz-question-text"><?= htmlspecialchars($pq['question']) ?></div>
+                                                    </div>
+                                                    <?php if ($isMc):
+                                                        $pLtrs = ['A', 'B', 'C', 'D'];
+                                                        $pci = 0;
+                                                        ?>
+                                                        <div class="qz-choices">
+                                                            <?php foreach ($pch as $pkey => $pval):
+                                                                if ($pval === null)
+                                                                    continue;
+                                                                ?>
+                                                                <div class="qz-choice-btn" data-color="<?= $pci ?>"
                                                                     data-qid="<?= (int) $pq['id'] ?>" data-act-id="<?= $pActId ?>"
-                                                                    placeholder="Type your answer here…" rows="4"></textarea>
-                                                            </div>
-                                                        <?php endif; ?>
-                                                    </div>
-                                                <?php endforeach; ?>
-
-                                                <div class="qz-nav-row">
-                                                    <button class="btn-qnav-prev" id="actPrevBtn" style="visibility:hidden;"
-                                                        onclick="actNav(-1)">
-                                                        <i class="fa fa-chevron-left"></i>
-                                                        Prev
-                                                    </button>
-                                                    <button class="btn-qnav-next" id="actNextBtn" onclick="actNav(1)" disabled>
-                                                        Next
-                                                        <i class="fa fa-chevron-right"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    <?php endif; ?>
-                                </div>
-                            <?php endif; ?>
-
-                            <?php
-                            $pendingArrangeSteps = [];
-                            foreach ($arrangeStepsData as $arTitle => $arInfo) {
-                                if ($arInfo['submission'] === null)
-                                    $pendingArrangeSteps[$arTitle] = $arInfo;
-                            }
-                            ?>
-
-                            <?php if (!empty($arrangeStepsData)): ?>
-                                <div class="ls-section" id="section-arrangesteps">
-
-                                    <?php foreach ($arrangeStepsData as $arTitle => $arInfo):
-                                        if ($arInfo['submission'] === null)
-                                            continue;
-                                        $arOrder = $arInfo['submission']['order'] ?? [];
-                                        $arCorrectness = $arInfo['submission']['correctness'] ?? [];
-                                        $arCorrectCount = 0;
-                                        foreach ($arCorrectness as $v) {
-                                            if ($v)
-                                                $arCorrectCount++;
-                                        }
-                                        $arTotal = count($arInfo['steps']);
-                                        $arAccuracy = $arTotal > 0 ? round(($arCorrectCount / $arTotal) * 100) : 0;
-                                        $arIncorrect = $arTotal - $arCorrectCount;
-                                        ?>
-                                        <div class="content-quiz-cta">
-                                            <img src="../images/robot-ai5.png" alt="">
-                                            <div class="speech-bubble bubble-quiz">
-                                                <strong>BonBon</strong>
-                                                <p>Nice work — you've already completed "<?= htmlspecialchars($arTitle) ?>"! Want to
-                                                    see how you did?</p>
-                                                <button type="button" class="btn-take-quiz btn-visible"
-                                                    onclick="openArrangeReviewStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
-                                                    <i class="fa fa-list-check"></i> Review the Activity
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div class="ls-section arr-review-section" id="arr-review-section"
-                                            data-game-title="<?= htmlspecialchars($arTitle) ?>"
-                                            data-accuracy="<?= (int) $arAccuracy ?>" style="display:none;">
-                                            <button type="button" class="btn-exit-quiz"
-                                                onclick="closeArrangeReviewStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
-                                                <i class="fa fa-arrow-left"></i>
-                                            </button>
-                                            <div class="dd-results" style="display:block;">
-                                                <h2>Arrangement Results</h2>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-label">Accuracy</div>
-                                                    <div class="qz-accuracy-row">
-                                                        <div class="qz-accuracy-track">
-                                                            <div class="qz-accuracy-fill" style="width:<?= $arAccuracy ?>%"></div>
-                                                        </div>
-                                                        <span class="qz-accuracy-pct"><?= $arAccuracy ?>%</span>
-                                                    </div>
-                                                </div>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-row">
-                                                        <div class="qz-result-label">Performance Stats</div>
-                                                        <span class="qz-result-count"><?= $arTotal ?> steps</span>
-                                                    </div>
-                                                    <div class="qz-stat-pills">
-                                                        <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i>
-                                                            <?= $arCorrectCount ?> Correct</span>
-                                                        <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i>
-                                                            <?= $arIncorrect ?> Incorrect</span>
-                                                    </div>
-                                                </div>
-                                                <div class="dd-review-list">
-                                                    <?php
-                                                    $arCorrectPositionByText = [];
-                                                    foreach (array_values($arInfo['steps']) as $arIdx => $arStepDef) {
-                                                        $arCorrectPositionByText[$arStepDef['text']] = $arIdx + 1;
-                                                    }
-
-                                                    $arOrderCount = count($arOrder);
-                                                    foreach ($arOrder as $pos => $stepText):
-                                                        $isCorrect = !empty($arCorrectness[$stepText]);
-                                                        $arColor = $isCorrect ? 'var(--neon-green)' : '#ff4d6d';
-                                                        $isLastRow = ($pos === $arOrderCount - 1);
-                                                        ?>
-                                                        <div class="arr-row" style="cursor:default;">
-                                                            <div class="arr-timeline-col">
-                                                                <div class="arr-circle-num"
-                                                                    style="border-color:<?= $arColor ?>;color:<?= $arColor ?>;">
-                                                                    <?= $pos + 1 ?>
+                                                                    data-key="<?= $pkey ?>" onclick="pickMC(this)">
+                                                                    <span class="qz-choice-inner">
+                                                                        <span class="qz-choice-letter"><?= $pLtrs[$pci] ?></span>
+                                                                        <span class="qz-choice-text"><?= htmlspecialchars($pval) ?></span>
+                                                                    </span>
                                                                 </div>
-                                                                <?php if (!$isLastRow): ?>
-                                                                    <div class="arr-connector-line"></div>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                            <div class="arr-item" style="border-color:<?= $arColor ?>;cursor:default;">
-                                                                <span class="arr-item-text"
-                                                                    style="color:<?= $arColor ?>;"><?= htmlspecialchars($stepText) ?></span>
-                                                            </div>
+                                                                <?php $pci++; endforeach; ?>
                                                         </div>
-                                                        <?php if (!$isCorrect && isset($arCorrectPositionByText[$stepText])): ?>
-                                                            <div
-                                                                style="font-size:12px;color:#ff4d6d;margin:-8px 0 12px 54px;font-weight:600;">
-                                                                Belongs at position <?= $arCorrectPositionByText[$stepText] ?>, not
-                                                                <?= $pos + 1 ?>.
-                                                            </div>
-                                                        <?php endif; ?>
-                                                    <?php endforeach; ?>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
-
-                                    <?php foreach ($pendingArrangeSteps as $arTitle => $arInfo): ?>
-                                        <div class="activity-hero-card">
-                                            <div class="act-hero-tag">Arrange the Steps</div>
-                                            <div class="act-hero-title"><?= htmlspecialchars($arTitle) ?></div>
-                                            <?php if (!empty($arInfo['game']['instructions'])): ?>
-                                                <div class="act-hero-desc">
-                                                    <?= nl2br(htmlspecialchars($arInfo['game']['instructions'])) ?>
-                                                </div>
-                                            <?php else: ?>
-                                                <div class="act-hero-desc"><?= count($arInfo['steps']) ?> steps to arrange in the
-                                                    correct order.</div>
-                                            <?php endif; ?>
-                                        </div>
-
-                                        <div class="content-quiz-cta">
-                                            <img src="../images/robot-ai5.png" alt="">
-                                            <div class="speech-bubble bubble-quiz">
-                                                <strong>BonBon</strong>
-                                                <div class="bonbon-arr-greeting-stage">
-                                                    <p class="bonbon-arr-greeting-text"
-                                                        data-msg="<?= htmlspecialchars("Hi{$bonbonGreetName}! I'm BonBon, your ordering buddy. Let's see if you can put these steps in the right order!") ?>">
-                                                    </p>
-                                                    <span class="bb-skip-typing skip-arr-greeting">Skip »</span>
-                                                    <button type="button"
-                                                        class="btn-quiz-continue btn-arr-continue">Continue</button>
-                                                </div>
-                                                <div class="bonbon-arr-message-stage" style="display:none;">
-                                                    <p class="bonbon-arr-message-text"
-                                                        data-msg="<?= htmlspecialchars('Drag each step\'s card into order, or use the up/down arrows to move a step. Tap "Start the Activity" below when you\'re ready.') ?>">
-                                                    </p>
-                                                    <span class="bb-skip-typing skip-arr-msg">Skip »</span>
-                                                    <button type="button" class="btn-take-quiz"
-                                                        onclick="openArrangeStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
-                                                        <i class="fa fa-arrows-up-down"></i> Start the Activity
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <?php
-                                        $arStepsForJs = array_map(function ($s) {
-                                            return ['text' => $s['text']];
-                                        }, array_values($arInfo['steps']));
-                                        $arShuffled = $arStepsForJs;
-                                        shuffle($arShuffled);
-                                        ?>
-                                        <div class="ls-section arr-stage-section" id="arr-section"
-                                            data-game-title="<?= htmlspecialchars($arTitle) ?>" style="display:none;">
-                                            <div class="dd-nav-back">
-                                                <button type="button" class="btn-exit-quiz"
-                                                    onclick="closeArrangeStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
-                                                    <i class="fa fa-arrow-left"></i>
-                                                </button>
-                                            </div>
-
-                                            <div class="arr-board" data-game-title="<?= htmlspecialchars($arTitle) ?>"
-                                                data-steps='<?= htmlspecialchars(json_encode($arShuffled), ENT_QUOTES) ?>'
-                                                data-correct-order='<?= htmlspecialchars(json_encode($arStepsForJs), ENT_QUOTES) ?>'>
-
-                                                <!-- <div class="qz-counter arr-counter">Arrange all <?= count($arInfo['steps']) ?> steps
-                                                    in order</div> -->
-
-                                                <div class="qz-counter arr-counter">
-                                                    <h5>Category</h5>
-                                                    <div class="arrange-category-text">
-                                                        <?= htmlspecialchars($arInfo['game']['category']) ?>
-                                                    </div>
-                                                </div>
-
-                                                <!-- <?php if (!empty($arInfo['game']['category'])): ?>
-                                                    <div class="arr-category-badge">
-                                                        <i class="fa fa-tag"></i> <?= htmlspecialchars($arInfo['game']['category']) ?>
-                                                    </div>
-                                                    <div class="arr-category-badge">
-                                                        <?= htmlspecialchars($arInfo['game']['category']) ?>
-                                                    </div>
-                                                <?php endif; ?> -->
-
-                                                <div class="arr-list" data-role="arr-list"></div>
-
-                                                <div class="qz-nav-row">
-                                                    <button type="button" class="btn-qnav-prev arr-edit-btn"
-                                                        style="visibility:hidden;"
-                                                        onclick="arrEdit('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
-                                                        <i class="fa fa-pen"></i> Edit
-                                                    </button>
-                                                    <button type="button" class="btn-qnav-next arr-ready-btn"
-                                                        onclick="arrReady('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
-                                                        Ready <i class="fa fa-check"></i>
-                                                    </button>
-                                                    <button type="button" class="btn-qnav-next arr-finish-btn" style="display:none;"
-                                                        onclick="arrSubmit('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
-                                                        Finish <i class="fa fa-check"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div class="dd-results" style="display:none;">
-                                                <h2>Arrangement Results</h2>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-label">Accuracy</div>
-                                                    <div class="qz-accuracy-row">
-                                                        <div class="qz-accuracy-track">
-                                                            <div class="qz-accuracy-fill" style="width:0%"></div>
+                                                    <?php else: ?>
+                                                        <div class="qz-fill-blank">
+                                                            <textarea class="activity-answer qz-activity-textarea"
+                                                                data-qid="<?= (int) $pq['id'] ?>" data-act-id="<?= $pActId ?>"
+                                                                placeholder="Type your answer here…" rows="4"></textarea>
                                                         </div>
-                                                        <span class="qz-accuracy-pct">0%</span>
-                                                    </div>
+                                                    <?php endif; ?>
                                                 </div>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-row">
-                                                        <div class="qz-result-label">Performance Stats</div>
-                                                        <span class="qz-result-count">0 steps</span>
-                                                    </div>
-                                                    <div class="qz-stat-pills">
-                                                        <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i> 0
-                                                            Correct</span>
-                                                        <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i> 0
-                                                            Incorrect</span>
-                                                    </div>
-                                                </div>
-                                                <div class="dd-review-list"></div>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
-
-                            <?php
-                            $pendingConnectPairs = [];
-                            foreach ($connectPairsData as $cpTitle => $cpInfo) {
-                                if ($cpInfo['submission'] === null)
-                                    $pendingConnectPairs[$cpTitle] = $cpInfo;
-                            }
-                            ?>
-
-                            <?php if (!empty($connectPairsData)): ?>
-                                <div class="ls-section" id="section-connectpairs">
-
-                                    <?php foreach ($connectPairsData as $cpTitle => $cpInfo):
-                                        if ($cpInfo['submission'] === null)
-                                            continue;
-                                        $cpAnswers = $cpInfo['submission']['answers'] ?? [];
-                                        $cpCorrectness = $cpInfo['submission']['correctness'] ?? [];
-                                        $cpTotal = count($cpInfo['pairs']);
-                                        $cpCorrectCount = 0;
-                                        foreach ($cpCorrectness as $v) {
-                                            if ($v)
-                                                $cpCorrectCount++;
-                                        }
-                                        $cpAccuracy = $cpTotal > 0 ? round(($cpCorrectCount / $cpTotal) * 100) : 0;
-                                        $cpIncorrect = $cpTotal - $cpCorrectCount;
-                                        ?>
-                                        <div class="content-quiz-cta">
-                                            <img src="../images/robot-ai5.png" alt="">
-                                            <div class="speech-bubble bubble-quiz">
-                                                <strong>BonBon</strong>
-                                                <p>Nice work — you've already completed "
-                                                    <?= htmlspecialchars($cpTitle) ?>"! Want to see how you did?
-                                                </p>
-                                                <button type="button" class="btn-take-quiz btn-visible"
-                                                    onclick="openConnectPairsReviewStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
-                                                    <i class="fa fa-link"></i> Review the Activity
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div class="ls-section cp-review-section"
-                                            data-game-title="<?= htmlspecialchars($cpTitle) ?>"
-                                            data-accuracy="<?= (int) $cpAccuracy ?>" id="cp-review" style="display:none;">
-                                            <button type="button" class="btn-exit-quiz"
-                                                onclick="closeConnectPairsReviewStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
-                                                <i class="fa fa-arrow-left"></i>
-                                            </button>
-                                            <div class="dd-results" style="display:block;">
-                                                <h2>Matching Results</h2>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-label">Accuracy</div>
-                                                    <div class="qz-accuracy-row">
-                                                        <div class="qz-accuracy-track">
-                                                            <div class="qz-accuracy-fill" style="width:<?= $cpAccuracy ?>%"></div>
-                                                        </div>
-                                                        <span class="qz-accuracy-pct">
-                                                            <?= $cpAccuracy ?>%
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-row">
-                                                        <div class="qz-result-label">Performance Stats</div>
-                                                        <span class="qz-result-count">
-                                                            <?= $cpTotal ?> pairs
-                                                        </span>
-                                                    </div>
-                                                    <div class="qz-stat-pills">
-                                                        <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i>
-                                                            <?= $cpCorrectCount ?> Correct
-                                                        </span>
-                                                        <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i>
-                                                            <?= $cpIncorrect ?> Incorrect
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div class="dd-review-list">
-                                                    <?php foreach ($cpInfo['pairs'] as $p):
-                                                        $given = $cpAnswers[$p['left']] ?? null;
-                                                        $isCorrect = !empty($cpCorrectness[$p['left']]);
-                                                        $cpColor = $isCorrect ? 'var(--neon-green)' : '#ff4d6d';
-                                                        ?>
-                                                        <div class="arr-item" style="border-color:<?= $cpColor ?>;cursor:default;">
-                                                            <span class="arr-item-text" style="color:<?= $cpColor ?>;">
-                                                                <?= htmlspecialchars($p['left']) ?> →
-                                                                <?= htmlspecialchars($given ?? '—') ?>
-                                                            </span>
-                                                        </div>
-                                                        <?php if (!$isCorrect): ?>
-                                                            <div
-                                                                style="font-size:12px;color:#ff4d6d;margin:-8px 0 12px 4px;font-weight:600;">
-                                                                Correct match: <?= htmlspecialchars($p['right']) ?>
-                                                            </div>
-                                                        <?php endif; ?>
-                                                    <?php endforeach; ?>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
-
-                                    <?php foreach ($pendingConnectPairs as $cpTitle => $cpInfo): ?>
-                                        <div class="activity-hero-card">
-                                            <div class="act-hero-tag">Connect the Dots</div>
-                                            <div class="act-hero-title">
-                                                <?= htmlspecialchars($cpTitle) ?>
-                                            </div>
-                                            <?php if (!empty($cpInfo['game']['instructions'])): ?>
-                                                <div class="act-hero-desc">
-                                                    <?= nl2br(htmlspecialchars($cpInfo['game']['instructions'])) ?>
-                                                </div>
-                                            <?php else: ?>
-                                                <div class="act-hero-desc">
-                                                    <?= count($cpInfo['pairs']) ?> pairs to match correctly.
-                                                </div>
-                                            <?php endif; ?>
-                                        </div>
-
-                                        <div class="content-quiz-cta">
-                                            <img src="../images/robot-ai5.png" alt="">
-                                            <div class="speech-bubble bubble-quiz">
-                                                <strong>BonBon</strong>
-                                                <div class="bonbon-cp-greeting-stage">
-                                                    <p class="bonbon-cp-greeting-text"
-                                                        data-msg="<?= htmlspecialchars("Hi{$bonbonGreetName}! I'm BonBon, your matching buddy. Let's see if you can connect each item to its correct pair!") ?>">
-                                                    </p>
-                                                    <span class="bb-skip-typing skip-cp-greeting">Skip »</span>
-                                                    <button type="button"
-                                                        class="btn-quiz-continue btn-cp-continue">Continue</button>
-                                                </div>
-                                                <div class="bonbon-cp-message-stage" style="display:none;">
-                                                    <p class="bonbon-cp-message-text"
-                                                        data-msg="<?= htmlspecialchars('Tap an item on the left, then tap its matching item on the right to connect them. Tap "Take the Activity" below when you\'re ready.') ?>">
-                                                    </p>
-                                                    <span class="bb-skip-typing skip-cp-msg">Skip »</span>
-                                                    <button type="button" class="btn-take-quiz"
-                                                        onclick="openConnectPairsStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
-                                                        <i class="fa fa-link"></i> Take the Activity
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <?php
-                                        $cpPairsForJs = array_map(fn($p) => ['left' => $p['left'], 'right' => $p['right']], $cpInfo['pairs']);
-                                        $cpRightShuffled = array_column($cpPairsForJs, 'right');
-                                        shuffle($cpRightShuffled);
-                                        ?>
-                                        <div class="ls-section cp-stage-section" id="cp-section"
-                                            data-game-title="<?= htmlspecialchars($cpTitle) ?>" style="display:none;">
-                                            <div class="dd-nav-back">
-                                                <button type="button" class="btn-exit-quiz"
-                                                    onclick="closeConnectPairsStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
-                                                    <i class="fa fa-arrow-left"></i>
-                                                </button>
-                                            </div>
-
-                                            <div class="cp-board-title">Drag a pin to the pin on its matching note!</div>
-
-                                            <div class="cp-board" data-game-title="<?= htmlspecialchars($cpTitle) ?>"
-                                                data-pairs='<?= htmlspecialchars(json_encode($cpPairsForJs), ENT_QUOTES) ?>'
-                                                data-right-shuffled='<?= htmlspecialchars(json_encode($cpRightShuffled), ENT_QUOTES) ?>'>
-
-                                                <div class="cp-columns">
-                                                    <div class="cp-column" data-role="left"></div>
-                                                    <svg class="cp-lines-svg"></svg>
-                                                    <div class="cp-column" data-role="right"></div>
-                                                </div>
-                                            </div>
+                                            <?php endforeach; ?>
 
                                             <div class="qz-nav-row">
-                                                <button type="button" class="btn-qnav-prev cp-edit-btn" style="visibility:hidden;"
-                                                    onclick="cpEdit('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
-                                                    <i class="fa fa-pen"></i> Edit
+                                                <button class="btn-qnav-prev" id="actPrevBtn" style="visibility:hidden;"
+                                                    onclick="actNav(-1)">
+                                                    <i class="fa fa-chevron-left"></i>
+                                                    Prev
                                                 </button>
-                                                <button type="button" class="btn-qnav-next cp-ready-btn" disabled
-                                                    style="display:none;"
-                                                    onclick="cpReady('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
-                                                    Ready <i class="fa fa-check"></i>
+                                                <button class="btn-qnav-next" id="actNextBtn" onclick="actNav(1)" disabled>
+                                                    Next
+                                                    <i class="fa fa-chevron-right"></i>
                                                 </button>
-                                                <button type="button" class="btn-qnav-next cp-finish-btn" style="display:none;"
-                                                    onclick="cpSubmit('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
-                                                    Finish <i class="fa fa-check"></i>
-                                                </button>
-                                            </div>
-
-                                            <div class="dd-results" style="display:none;">
-                                                <h2>Matching Results</h2>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-label">Accuracy</div>
-                                                    <div class="qz-accuracy-row">
-                                                        <div class="qz-accuracy-track">
-                                                            <div class="qz-accuracy-fill" style="width:0%"></div>
-                                                        </div>
-                                                        <span class="qz-accuracy-pct">0%</span>
-                                                    </div>
-                                                </div>
-                                                <div class="qz-result-card">
-                                                    <div class="qz-result-row">
-                                                        <div class="qz-result-label">Performance Stats</div>
-                                                        <span class="qz-result-count">0 pairs</span>
-                                                    </div>
-                                                    <div class="qz-stat-pills">
-                                                        <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i> 0
-                                                            Correct</span>
-                                                        <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i> 0
-                                                            Incorrect</span>
-                                                    </div>
-                                                </div>
-                                                <div class="dd-review-list"></div>
                                             </div>
                                         </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
-
-                        </div><!-- /lesson-body -->
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
 
                         <?php
-                        $pendingDragDrops = [];
-                        foreach ($dragDropData as $ddTitle => $ddInfo) {
-                            if ($ddInfo['submission'] === null)
-                                $pendingDragDrops[$ddTitle] = $ddInfo;
+                        $pendingArrangeSteps = [];
+                        foreach ($arrangeStepsData as $arTitle => $arInfo) {
+                            if ($arInfo['submission'] === null)
+                                $pendingArrangeSteps[$arTitle] = $arInfo;
                         }
                         ?>
 
-                        <?php if (!empty($dragDropData)): ?>
-                            <div class="ls-section" id="section-dragdrop">
+                        <?php if (!empty($arrangeStepsData)): ?>
+                            <div class="ls-section ls-page" id="section-arrangesteps">
 
-                                <?php foreach ($dragDropData as $ddTitle => $ddInfo):
-                                    if ($ddInfo['submission'] === null)
+                                <?php foreach ($arrangeStepsData as $arTitle => $arInfo):
+                                    if ($arInfo['submission'] === null)
                                         continue;
-                                    $ddAnswers = $ddInfo['submission']['answers'] ?? [];
-                                    $ddCorrectness = $ddInfo['submission']['correctness'] ?? [];
-                                    $ddTotal = count($ddInfo['items']);
-                                    $ddCorrectCount = 0;
-                                    foreach ($ddCorrectness as $v) {
+                                    $arOrder = $arInfo['submission']['order'] ?? [];
+                                    $arCorrectness = $arInfo['submission']['correctness'] ?? [];
+                                    $arCorrectCount = 0;
+                                    foreach ($arCorrectness as $v) {
                                         if ($v)
-                                            $ddCorrectCount++;
+                                            $arCorrectCount++;
                                     }
-                                    $ddAccuracy = $ddTotal > 0 ? round(($ddCorrectCount / $ddTotal) * 100) : 0;
-                                    $ddIncorrect = $ddTotal - $ddCorrectCount;
+                                    $arTotal = count($arInfo['steps']);
+                                    $arAccuracy = $arTotal > 0 ? round(($arCorrectCount / $arTotal) * 100) : 0;
+                                    $arIncorrect = $arTotal - $arCorrectCount;
                                     ?>
                                     <div class="content-quiz-cta">
                                         <img src="../images/robot-ai5.png" alt="">
                                         <div class="speech-bubble bubble-quiz">
                                             <strong>BonBon</strong>
-                                            <p>Nice work — you've already completed "
-                                                <?= htmlspecialchars($ddTitle) ?>"! Want to see how you
-                                                did?
-                                            </p>
+                                            <p>Nice work — you've already completed "<?= htmlspecialchars($arTitle) ?>"! Want to
+                                                see how you did?</p>
                                             <button type="button" class="btn-take-quiz btn-visible"
-                                                onclick="openDragDropReviewStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
-                                                <i class="fa fa-shuffle"></i> Review the Activity
+                                                onclick="openArrangeReviewStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
+                                                <i class="fa fa-list-check"></i> Review the Activity
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div class="ls-section dd-review-section" data-game-title="<?= htmlspecialchars($ddTitle) ?>"
-                                        data-accuracy="<?= (int) $ddAccuracy ?>" style="display:none;">
+                                    <div class="ls-section arr-review-section" id="arr-review-section"
+                                        data-game-title="<?= htmlspecialchars($arTitle) ?>" data-accuracy="<?= (int) $arAccuracy ?>"
+                                        style="display:none;">
                                         <button type="button" class="btn-exit-quiz"
-                                            onclick="closeDragDropReviewStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
+                                            onclick="closeArrangeReviewStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
                                             <i class="fa fa-arrow-left"></i>
                                         </button>
                                         <div class="dd-results" style="display:block;">
-                                            <h2>Matching Results</h2>
+                                            <h2>Arrangement Results</h2>
                                             <div class="qz-result-card">
                                                 <div class="qz-result-label">Accuracy</div>
                                                 <div class="qz-accuracy-row">
                                                     <div class="qz-accuracy-track">
-                                                        <div class="qz-accuracy-fill" style="width:<?= $ddAccuracy ?>%"></div>
+                                                        <div class="qz-accuracy-fill" style="width:<?= $arAccuracy ?>%"></div>
                                                     </div>
-                                                    <span class="qz-accuracy-pct">
-                                                        <?= $ddAccuracy ?>%
-                                                    </span>
+                                                    <span class="qz-accuracy-pct"><?= $arAccuracy ?>%</span>
                                                 </div>
                                             </div>
                                             <div class="qz-result-card">
                                                 <div class="qz-result-row">
                                                     <div class="qz-result-label">Performance Stats</div>
-                                                    <span class="qz-result-count">
-                                                        <?= $ddTotal ?> items
-                                                    </span>
+                                                    <span class="qz-result-count"><?= $arTotal ?> steps</span>
                                                 </div>
                                                 <div class="qz-stat-pills">
                                                     <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i>
-                                                        <?= $ddCorrectCount ?> Correct
-                                                    </span>
+                                                        <?= $arCorrectCount ?> Correct</span>
                                                     <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i>
-                                                        <?= $ddIncorrect ?> Incorrect
-                                                    </span>
+                                                        <?= $arIncorrect ?> Incorrect</span>
                                                 </div>
                                             </div>
                                             <div class="dd-review-list">
-                                                <?php foreach ($ddInfo['items'] as $item):
-                                                    $given = $ddAnswers[$item['label']] ?? null;
-                                                    $isCorrect = !empty($ddCorrectness[$item['label']]);
+                                                <?php
+                                                $arCorrectPositionByText = [];
+                                                foreach (array_values($arInfo['steps']) as $arIdx => $arStepDef) {
+                                                    $arCorrectPositionByText[$arStepDef['text']] = $arIdx + 1;
+                                                }
+
+                                                $arOrderCount = count($arOrder);
+                                                foreach ($arOrder as $pos => $stepText):
+                                                    $isCorrect = !empty($arCorrectness[$stepText]);
+                                                    $arColor = $isCorrect ? 'var(--neon-green)' : '#ff4d6d';
+                                                    $isLastRow = ($pos === $arOrderCount - 1);
                                                     ?>
-                                                    <div
-                                                        class="arr-item dd-res-item <?= $isCorrect ? 'dd-res-correct' : 'dd-res-wrong' ?>">
-                                                        <span class="arr-item-text">
-                                                            <?= htmlspecialchars($item['label']) ?> →
-                                                            <?= htmlspecialchars($given ?? '—') ?>
-                                                            <?php if (!empty($item['subtitle'])): ?>
-                                                                <span class="dd-res-sub"><?= htmlspecialchars($item['subtitle']) ?></span>
+                                                    <div class="arr-row" style="cursor:default;">
+                                                        <div class="arr-timeline-col">
+                                                            <div class="arr-circle-num"
+                                                                style="border-color:<?= $arColor ?>;color:<?= $arColor ?>;">
+                                                                <?= $pos + 1 ?>
+                                                            </div>
+                                                            <?php if (!$isLastRow): ?>
+                                                                <div class="arr-connector-line"></div>
                                                             <?php endif; ?>
-                                                        </span>
+                                                        </div>
+                                                        <div class="arr-item" style="border-color:<?= $arColor ?>;cursor:default;">
+                                                            <span class="arr-item-text"
+                                                                style="color:<?= $arColor ?>;"><?= htmlspecialchars($stepText) ?></span>
+                                                        </div>
                                                     </div>
-                                                    <?php if (!$isCorrect): ?>
-                                                        <div class="dd-res-note">Correct category:
-                                                            <?= htmlspecialchars($item['category']) ?>
+                                                    <?php if (!$isCorrect && isset($arCorrectPositionByText[$stepText])): ?>
+                                                        <div style="font-size:12px;color:#ff4d6d;margin:-8px 0 12px 54px;font-weight:600;">
+                                                            Belongs at position <?= $arCorrectPositionByText[$stepText] ?>, not
+                                                            <?= $pos + 1 ?>.
                                                         </div>
                                                     <?php endif; ?>
                                                 <?php endforeach; ?>
@@ -7894,20 +7927,229 @@ function ddIconForLabel($label)
                                     </div>
                                 <?php endforeach; ?>
 
-                                <?php foreach ($pendingDragDrops as $ddTitle => $ddInfo): ?>
+                                <?php foreach ($pendingArrangeSteps as $arTitle => $arInfo): ?>
                                     <div class="activity-hero-card">
-                                        <div class="act-hero-tag">Drag and Drop</div>
-                                        <div class="act-hero-title">
-                                            <?= htmlspecialchars($ddTitle) ?>
-                                        </div>
-                                        <?php if (!empty($ddInfo['game']['instructions'])): ?>
+                                        <div class="act-hero-tag">Arrange the Steps</div>
+                                        <div class="act-hero-title"><?= htmlspecialchars($arTitle) ?></div>
+                                        <?php if (!empty($arInfo['game']['instructions'])): ?>
                                             <div class="act-hero-desc">
-                                                <?= nl2br(htmlspecialchars($ddInfo['game']['instructions'])) ?>
+                                                <?= nl2br(htmlspecialchars($arInfo['game']['instructions'])) ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="act-hero-desc"><?= count($arInfo['steps']) ?> steps to arrange in the
+                                                correct order.</div>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <div class="content-quiz-cta">
+                                        <img src="../images/robot-ai5.png" alt="">
+                                        <div class="speech-bubble bubble-quiz">
+                                            <strong>BonBon</strong>
+                                            <div class="bonbon-arr-greeting-stage">
+                                                <p class="bonbon-arr-greeting-text"
+                                                    data-msg="<?= htmlspecialchars("Hi{$bonbonGreetName}! I'm BonBon, your ordering buddy. Let's see if you can put these steps in the right order!") ?>">
+                                                </p>
+                                                <span class="bb-skip-typing skip-arr-greeting">Skip »</span>
+                                                <button type="button" class="btn-quiz-continue btn-arr-continue">Continue</button>
+                                            </div>
+                                            <div class="bonbon-arr-message-stage" style="display:none;">
+                                                <p class="bonbon-arr-message-text"
+                                                    data-msg="<?= htmlspecialchars('Drag each step\'s card into order, or use the up/down arrows to move a step. Tap "Start the Activity" below when you\'re ready.') ?>">
+                                                </p>
+                                                <span class="bb-skip-typing skip-arr-msg">Skip »</span>
+                                                <button type="button" class="btn-take-quiz"
+                                                    onclick="openArrangeStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
+                                                    <i class="fa fa-arrows-up-down"></i> Start the Activity
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <?php
+                                    $arStepsForJs = array_map(function ($s) {
+                                        return ['text' => $s['text']];
+                                    }, array_values($arInfo['steps']));
+                                    $arShuffled = $arStepsForJs;
+                                    shuffle($arShuffled);
+                                    ?>
+                                    <div class="ls-section arr-stage-section" id="arr-section"
+                                        data-game-title="<?= htmlspecialchars($arTitle) ?>" style="display:none;">
+                                        <div class="dd-nav-back">
+                                            <button type="button" class="btn-exit-quiz"
+                                                onclick="closeArrangeStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
+                                                <i class="fa fa-arrow-left"></i>
+                                            </button>
+                                        </div>
+
+                                        <div class="arr-board" data-game-title="<?= htmlspecialchars($arTitle) ?>"
+                                            data-steps='<?= htmlspecialchars(json_encode($arShuffled), ENT_QUOTES) ?>'
+                                            data-correct-order='<?= htmlspecialchars(json_encode($arStepsForJs), ENT_QUOTES) ?>'>
+
+                                            <div class="qz-counter arr-counter">
+                                                <h5>Category</h5>
+                                                <div class="arrange-category-text">
+                                                    <?= htmlspecialchars($arInfo['game']['category']) ?>
+                                                </div>
+                                            </div>
+
+                                            <div class="arr-list" data-role="arr-list"></div>
+
+                                            <div class="qz-nav-row">
+                                                <button type="button" class="btn-qnav-prev arr-edit-btn" style="visibility:hidden;"
+                                                    onclick="arrEdit('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
+                                                    <i class="fa fa-pen"></i> Edit
+                                                </button>
+                                                <button type="button" class="btn-qnav-next arr-ready-btn"
+                                                    onclick="arrReady('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
+                                                    Ready <i class="fa fa-check"></i>
+                                                </button>
+                                                <button type="button" class="btn-qnav-next arr-finish-btn" style="display:none;"
+                                                    onclick="arrSubmit('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
+                                                    Finish <i class="fa fa-check"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="dd-results" style="display:none;">
+                                            <h2>Arrangement Results</h2>
+                                            <div class="qz-result-card">
+                                                <div class="qz-result-label">Accuracy</div>
+                                                <div class="qz-accuracy-row">
+                                                    <div class="qz-accuracy-track">
+                                                        <div class="qz-accuracy-fill" style="width:0%"></div>
+                                                    </div>
+                                                    <span class="qz-accuracy-pct">0%</span>
+                                                </div>
+                                            </div>
+                                            <div class="qz-result-card">
+                                                <div class="qz-result-row">
+                                                    <div class="qz-result-label">Performance Stats</div>
+                                                    <span class="qz-result-count">0 steps</span>
+                                                </div>
+                                                <div class="qz-stat-pills">
+                                                    <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i> 0
+                                                        Correct</span>
+                                                    <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i> 0
+                                                        Incorrect</span>
+                                                </div>
+                                            </div>
+                                            <div class="dd-review-list"></div>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php
+                        $pendingConnectPairs = [];
+                        foreach ($connectPairsData as $cpTitle => $cpInfo) {
+                            if ($cpInfo['submission'] === null)
+                                $pendingConnectPairs[$cpTitle] = $cpInfo;
+                        }
+                        ?>
+
+                        <?php if (!empty($connectPairsData)): ?>
+                            <div class="ls-section ls-page" id="section-connectpairs">
+
+                                <?php foreach ($connectPairsData as $cpTitle => $cpInfo):
+                                    if ($cpInfo['submission'] === null)
+                                        continue;
+                                    $cpAnswers = $cpInfo['submission']['answers'] ?? [];
+                                    $cpCorrectness = $cpInfo['submission']['correctness'] ?? [];
+                                    $cpTotal = count($cpInfo['pairs']);
+                                    $cpCorrectCount = 0;
+                                    foreach ($cpCorrectness as $v) {
+                                        if ($v)
+                                            $cpCorrectCount++;
+                                    }
+                                    $cpAccuracy = $cpTotal > 0 ? round(($cpCorrectCount / $cpTotal) * 100) : 0;
+                                    $cpIncorrect = $cpTotal - $cpCorrectCount;
+                                    ?>
+                                    <div class="content-quiz-cta">
+                                        <img src="../images/robot-ai5.png" alt="">
+                                        <div class="speech-bubble bubble-quiz">
+                                            <strong>BonBon</strong>
+                                            <p>Nice work — you've already completed "
+                                                <?= htmlspecialchars($cpTitle) ?>"! Want to see how you did?
+                                            </p>
+                                            <button type="button" class="btn-take-quiz btn-visible"
+                                                onclick="openConnectPairsReviewStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
+                                                <i class="fa fa-link"></i> Review the Activity
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="ls-section cp-review-section" data-game-title="<?= htmlspecialchars($cpTitle) ?>"
+                                        data-accuracy="<?= (int) $cpAccuracy ?>" id="cp-review" style="display:none;">
+                                        <button type="button" class="btn-exit-quiz"
+                                            onclick="closeConnectPairsReviewStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
+                                            <i class="fa fa-arrow-left"></i>
+                                        </button>
+                                        <div class="dd-results" style="display:block;">
+                                            <h2>Matching Results</h2>
+                                            <div class="qz-result-card">
+                                                <div class="qz-result-label">Accuracy</div>
+                                                <div class="qz-accuracy-row">
+                                                    <div class="qz-accuracy-track">
+                                                        <div class="qz-accuracy-fill" style="width:<?= $cpAccuracy ?>%"></div>
+                                                    </div>
+                                                    <span class="qz-accuracy-pct">
+                                                        <?= $cpAccuracy ?>%
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="qz-result-card">
+                                                <div class="qz-result-row">
+                                                    <div class="qz-result-label">Performance Stats</div>
+                                                    <span class="qz-result-count">
+                                                        <?= $cpTotal ?> pairs
+                                                    </span>
+                                                </div>
+                                                <div class="qz-stat-pills">
+                                                    <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i>
+                                                        <?= $cpCorrectCount ?> Correct
+                                                    </span>
+                                                    <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i>
+                                                        <?= $cpIncorrect ?> Incorrect
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="dd-review-list">
+                                                <?php foreach ($cpInfo['pairs'] as $p):
+                                                    $given = $cpAnswers[$p['left']] ?? null;
+                                                    $isCorrect = !empty($cpCorrectness[$p['left']]);
+                                                    $cpColor = $isCorrect ? 'var(--neon-green)' : '#ff4d6d';
+                                                    ?>
+                                                    <div class="arr-item" style="border-color:<?= $cpColor ?>;cursor:default;">
+                                                        <span class="arr-item-text" style="color:<?= $cpColor ?>;">
+                                                            <?= htmlspecialchars($p['left']) ?> →
+                                                            <?= htmlspecialchars($given ?? '—') ?>
+                                                        </span>
+                                                    </div>
+                                                    <?php if (!$isCorrect): ?>
+                                                        <div style="font-size:12px;color:#ff4d6d;margin:-8px 0 12px 4px;font-weight:600;">
+                                                            Correct match: <?= htmlspecialchars($p['right']) ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+
+                                <?php foreach ($pendingConnectPairs as $cpTitle => $cpInfo): ?>
+                                    <div class="activity-hero-card">
+                                        <div class="act-hero-tag">Connect the Dots</div>
+                                        <div class="act-hero-title">
+                                            <?= htmlspecialchars($cpTitle) ?>
+                                        </div>
+                                        <?php if (!empty($cpInfo['game']['instructions'])): ?>
+                                            <div class="act-hero-desc">
+                                                <?= nl2br(htmlspecialchars($cpInfo['game']['instructions'])) ?>
                                             </div>
                                         <?php else: ?>
                                             <div class="act-hero-desc">
-                                                <?= count($ddInfo['items']) ?> items to sort into
-                                                <?= count($ddInfo['categories']) ?> categories.
+                                                <?= count($cpInfo['pairs']) ?> pairs to match correctly.
                                             </div>
                                         <?php endif; ?>
                                     </div>
@@ -7916,112 +8158,66 @@ function ddIconForLabel($label)
                                         <img src="../images/robot-ai5.png" alt="">
                                         <div class="speech-bubble bubble-quiz">
                                             <strong>BonBon</strong>
-                                            <div class="bonbon-dd-greeting-stage">
-                                                <p class="bonbon-dd-greeting-text"
-                                                    data-msg="<?= htmlspecialchars($bonbonDragDropGreeting) ?>"></p>
-                                                <span class="bb-skip-typing skip-dd-greeting">Skip »</span>
-                                                <button type="button" class="btn-quiz-continue btn-dd-continue">Continue</button>
+                                            <div class="bonbon-cp-greeting-stage">
+                                                <p class="bonbon-cp-greeting-text"
+                                                    data-msg="<?= htmlspecialchars("Hi{$bonbonGreetName}! I'm BonBon, your matching buddy. Let's see if you can connect each item to its correct pair!") ?>">
+                                                </p>
+                                                <span class="bb-skip-typing skip-cp-greeting">Skip »</span>
+                                                <button type="button" class="btn-quiz-continue btn-cp-continue">Continue</button>
                                             </div>
-                                            <div class="bonbon-dd-message-stage" style="display:none;">
-                                                <p class="bonbon-dd-message-text"
-                                                    data-msg="<?= htmlspecialchars($bonbonDragDropMessage) ?>"></p>
-                                                <span class="bb-skip-typing skip-dd-msg">Skip »</span>
+                                            <div class="bonbon-cp-message-stage" style="display:none;">
+                                                <p class="bonbon-cp-message-text"
+                                                    data-msg="<?= htmlspecialchars('Tap an item on the left, then tap its matching item on the right to connect them. Tap "Take the Activity" below when you\'re ready.') ?>">
+                                                </p>
+                                                <span class="bb-skip-typing skip-cp-msg">Skip »</span>
                                                 <button type="button" class="btn-take-quiz"
-                                                    onclick="openDragDropStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
-                                                    <i class="fa fa-arrows-alt"></i> Take the Activity
+                                                    onclick="openConnectPairsStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
+                                                    <i class="fa fa-link"></i> Take the Activity
                                                 </button>
                                             </div>
                                         </div>
                                     </div>
 
                                     <?php
-                                    $ddCategoryHints = $ddInfo['category_hints'] ?? [];
-                                    $ddItemsForJs = array_map(function ($it) {
-                                        return [
-                                            'label' => $it['label'],
-                                            'category' => $it['category'],
-                                            'subtitle' => $it['subtitle'] ?? null,
-                                            'image' => $it['image'] ?? null,
-                                        ];
-                                    }, $ddInfo['items']);
-                                    $ddShuffledItems = $ddItemsForJs;
-                                    shuffle($ddShuffledItems);
+                                    $cpPairsForJs = array_map(fn($p) => ['left' => $p['left'], 'right' => $p['right']], $cpInfo['pairs']);
+                                    $cpRightShuffled = array_column($cpPairsForJs, 'right');
+                                    shuffle($cpRightShuffled);
                                     ?>
-                                    <div class="ls-section dd-stage-section" id="dd-section"
-                                        data-game-title="<?= htmlspecialchars($ddTitle) ?>" style="display:none;">
+                                    <div class="ls-section cp-stage-section" id="cp-section"
+                                        data-game-title="<?= htmlspecialchars($cpTitle) ?>" style="display:none;">
                                         <div class="dd-nav-back">
                                             <button type="button" class="btn-exit-quiz"
-                                                onclick="closeDragDropStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
+                                                onclick="closeConnectPairsStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
                                                 <i class="fa fa-arrow-left"></i>
                                             </button>
                                         </div>
 
-                                        <div class="dd-board" data-game-title="<?= htmlspecialchars($ddTitle) ?>"
-                                            data-items='<?= htmlspecialchars(json_encode($ddShuffledItems), ENT_QUOTES) ?>'
-                                            data-category-hints='<?= htmlspecialchars(json_encode($ddCategoryHints), ENT_QUOTES) ?>'>
+                                        <div class="cp-board-title">Drag a pin to the pin on its matching note!</div>
 
-                                            <!-- <div class="cp-board-title">Drag each note into the box it belongs to!</div> -->
+                                        <div class="cp-board" data-game-title="<?= htmlspecialchars($cpTitle) ?>"
+                                            data-pairs='<?= htmlspecialchars(json_encode($cpPairsForJs), ENT_QUOTES) ?>'
+                                            data-right-shuffled='<?= htmlspecialchars(json_encode($cpRightShuffled), ENT_QUOTES) ?>'>
 
-                                            <div class="dd-puzzle-board">
-
-                                                <!-- TOP: the 3 cards for the current page -->
-                                                <div class="dd-item-row" data-role="bank">
-                                                    <?php foreach ($ddShuffledItems as $item): ?>
-                                                        <div class="dd-card" draggable="true"
-                                                            data-item="<?= htmlspecialchars($item['label']) ?>">
-                                                            <div class="dd-card-visual">
-                                                                <?php if (!empty($item['image'])): ?>
-                                                                    <img src="<?= htmlspecialchars($item['image']) ?>" alt="">
-                                                                <?php else: ?>
-                                                                    <i class="fa <?= ddIconForLabel($item['label']) ?>"></i>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                            <div class="dd-card-text">
-                                                                <div class="dd-card-label"><?= htmlspecialchars($item['label']) ?></div>
-                                                                <?php if (!empty($item['subtitle'])): ?>
-                                                                    <div class="dd-card-subtitle"><?= htmlspecialchars($item['subtitle']) ?>
-                                                                    </div>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                        </div>
-                                                    <?php endforeach; ?>
-                                                </div>
-
-                                                <!-- BOTTOM: the big box with the drop slots -->
-                                                <div class="dd-drop-box">
-                                                    <div class="dd-target-row">
-                                                        <?php foreach ($ddInfo['categories'] as $cat): ?>
-                                                            <div class="dd-target-card">
-                                                                <div class="dd-socket" data-category="<?= htmlspecialchars($cat) ?>">
-                                                                    <div class="dd-target-label"><?= htmlspecialchars($cat) ?></div>
-                                                                    <div class="dd-socket-slot" data-placeholder="Drop here"></div>
-                                                                </div>
-                                                            </div>
-                                                        <?php endforeach; ?>
-                                                    </div>
-                                                </div>
+                                            <div class="cp-columns">
+                                                <div class="cp-column" data-role="left"></div>
+                                                <svg class="cp-lines-svg"></svg>
+                                                <div class="cp-column" data-role="right"></div>
                                             </div>
+                                        </div>
 
-                                            <?php $ddJsTitle = htmlspecialchars(addslashes($ddTitle), ENT_QUOTES); ?>
-                                            <div class="qz-nav-row dd-nav-row">
-                                                <button type="button" class="btn-qnav-prev dd-prev-btn" style="visibility:hidden;"
-                                                    onclick="ddPageNav('<?= $ddJsTitle ?>', -1)">
-                                                    <i class="fa fa-chevron-left"></i> Prev
-                                                </button>
-
-                                                <span class="dd-page-indicator">Page 1 of
-                                                    <?= max(1, (int) ceil(count($ddInfo['items']) / 3)) ?></span>
-
-                                                <button type="button" class="btn-qnav-next dd-next-btn is-locked"
-                                                    onclick="ddPageNav('<?= $ddJsTitle ?>', 1)">
-                                                    Next <i class="fa fa-chevron-right"></i>
-                                                </button>
-
-                                                <button type="button" class="btn-qnav-next dd-finish-btn" disabled
-                                                    style="display:none;" onclick="ddSubmit('<?= $ddJsTitle ?>')">
-                                                    Finish <i class="fa fa-check"></i>
-                                                </button>
-                                            </div>
+                                        <div class="qz-nav-row">
+                                            <button type="button" class="btn-qnav-prev cp-edit-btn" style="visibility:hidden;"
+                                                onclick="cpEdit('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
+                                                <i class="fa fa-pen"></i> Edit
+                                            </button>
+                                            <button type="button" class="btn-qnav-next cp-ready-btn" disabled style="display:none;"
+                                                onclick="cpReady('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
+                                                Ready <i class="fa fa-check"></i>
+                                            </button>
+                                            <button type="button" class="btn-qnav-next cp-finish-btn" style="display:none;"
+                                                onclick="cpSubmit('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
+                                                Finish <i class="fa fa-check"></i>
+                                            </button>
                                         </div>
 
                                         <div class="dd-results" style="display:none;">
@@ -8038,7 +8234,7 @@ function ddIconForLabel($label)
                                             <div class="qz-result-card">
                                                 <div class="qz-result-row">
                                                     <div class="qz-result-label">Performance Stats</div>
-                                                    <span class="qz-result-count">0 items</span>
+                                                    <span class="qz-result-count">0 pairs</span>
                                                 </div>
                                                 <div class="qz-stat-pills">
                                                     <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i> 0
@@ -8054,912 +8250,1153 @@ function ddIconForLabel($label)
                             </div>
                         <?php endif; ?>
 
-                        <?php if (!empty($quizData)): ?>
-                            <?php
-                            $allQzQuestions = [];
-                            $firstQzDone = true;
-                            foreach ($quizData as $qzId => $data) {
-                                if (!$data['result'])
-                                    $firstQzDone = false;
-                                foreach ($data['questions'] as $q) {
-                                    $allQzQuestions[] = [
-                                        'q' => $q,
-                                        'qzId' => (int) $qzId,
-                                        'passing_score' => (int) $data['quiz']['passing_score'],
-                                        'result' => $data['result'],
-                                        'quiz' => $data['quiz'],
-                                    ];
+                    </div><!-- /lesson-body -->
+
+                    <?php
+                    $pendingDragDrops = [];
+                    foreach ($dragDropData as $ddTitle => $ddInfo) {
+                        if ($ddInfo['submission'] === null)
+                            $pendingDragDrops[$ddTitle] = $ddInfo;
+                    }
+                    ?>
+
+                    <?php if (!empty($dragDropData)): ?>
+                        <div class="ls-section ls-page" id="section-dragdrop">
+
+                            <?php foreach ($dragDropData as $ddTitle => $ddInfo):
+                                if ($ddInfo['submission'] === null)
+                                    continue;
+                                $ddAnswers = $ddInfo['submission']['answers'] ?? [];
+                                $ddCorrectness = $ddInfo['submission']['correctness'] ?? [];
+                                $ddTotal = count($ddInfo['items']);
+                                $ddCorrectCount = 0;
+                                foreach ($ddCorrectness as $v) {
+                                    if ($v)
+                                        $ddCorrectCount++;
                                 }
-                            }
-                            $grandTotal = count($allQzQuestions);
-                            $firstData = reset($quizData);
-                            $firstQz = $firstData['quiz'];
-                            $questionsPerPage = 5;
-                            $totalPages = $grandTotal > 0 ? (int) ceil($grandTotal / $questionsPerPage) : 1;
-                            ?>
-
-                            <div class="ls-section" id="section-quizzes" style="display:none;">
-                                <div class="section-header">
-                                    <button type="button" class="btn-exit-quiz" onclick="closeQuizStage()">
-                                        <i class="fa fa-arrow-left"></i>
-
-                                    </button>
-                                    <button type="button" class="btn-qz-menu" id="qzMenuBtn" onclick="toggleQzMenu()"
-                                        title="All Questions" <?= $firstQzDone ? '' : 'style="display:none;"' ?>>
-                                        <i class="fa fa-bars"></i>
-                                    </button>
-                                </div>
-                                <div class="ls-section-head">
-                                    <div class="ls-section-icon icon-quiz">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M9 11l3 3L22 4" />
-                                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                                        </svg>
-                                    </div>
-                                    <span class="ls-section-title">Quiz</span>
-                                    <div class="ls-section-divider"></div>
-                                    <span class="ls-section-count"><?= $grandTotal ?> questions</span>
-                                </div>
-
-                                <?php if ($firstQzDone): ?>
-
-                                    <?php
-                                    $allQzReviewQuestions = [];
-                                    foreach ($quizData as $qzId => $data) {
-                                        if (!$data['result'])
-                                            continue;
-                                        $studentAnswers = $data['result']['answers'] ?? [];
-                                        foreach ($data['questions'] as $q) {
-                                            $allQzReviewQuestions[] = [
-                                                'q' => $q,
-                                                'qzId' => (int) $qzId,
-                                                'studentAnswer' => strtolower($studentAnswers[$q['id']] ?? ''),
-                                            ];
-                                        }
-                                    }
-                                    $reviewGrandTotal = count($allQzReviewQuestions);
-
-                                    $reviewCorrect = 0;
-                                    foreach ($allQzReviewQuestions as $reviewItem) {
-                                        $reviewCorrectAns = strtolower($reviewItem['q']['correct_ans'] ?? '');
-                                        if ($reviewItem['studentAnswer'] === $reviewCorrectAns) {
-                                            $reviewCorrect++;
-                                        }
-                                    }
-                                    $reviewIncorrect = $reviewGrandTotal - $reviewCorrect;
-                                    $reviewAccuracy = $reviewGrandTotal > 0 ? round(($reviewCorrect / $reviewGrandTotal) * 100) : 0;
-                                    ?>
-
-
-
-                                    <div class="qz-stage" id="qzReviewStage">
-                                        <div class="qz-counter" id="qzReviewCounter">Question 1 of <?= $reviewGrandTotal ?></div>
-                                        <div class="qz-progress-track">
-                                            <div class="qz-progress-fill" id="qzReviewProgressFill"
-                                                style="width: <?= $reviewGrandTotal ? round(100 / $reviewGrandTotal) : 0 ?>%"></div>
-                                        </div>
-
-                                        <?php foreach ($allQzReviewQuestions as $qi => $item):
-                                            $q = $item['q'];
-                                            $ch = ['a' => $q['choice_a'], 'b' => $q['choice_b'], 'c' => $q['choice_c'], 'd' => $q['choice_d']];
-                                            $correctAns = strtolower($q['correct_ans']);
-                                            $studentPicked = $item['studentAnswer'];
-                                            ?>
-                                            <div class="qz-question-block qz-review-block" data-qi="<?= $qi ?>"
-                                                style="<?= $qi > 0 ? 'display:none;' : '' ?>">
-                                                <div class="qz-card">
-                                                    <div class="qz-question-text"><?= htmlspecialchars($q['question']) ?></div>
-                                                </div>
-                                                <div class="qz-choices">
-                                                    <?php $ci = 0;
-                                                    $qzLetters = ['A', 'B', 'C', 'D'];
-                                                    foreach ($ch as $key => $val):
-                                                        if ($val === null)
-                                                            continue;
-                                                        $isCorrect = ($key === $correctAns);
-                                                        $isPicked = ($key === $studentPicked);
-                                                        $isWrong = ($isPicked && !$isCorrect);
-                                                        $stateClass = $isCorrect ? 'qz-correct' : ($isWrong ? 'qz-wrong' : '');
-                                                        ?>
-                                                        <div class="qz-choice-btn qz-review-choice <?= $stateClass ?>"
-                                                            data-color="<?= $ci ?>">
-                                                            <span class="qz-choice-inner">
-                                                                <span class="qz-choice-letter"><?= $qzLetters[$ci] ?></span>
-                                                                <span class="qz-choice-text"><?= htmlspecialchars($val) ?></span>
-                                                            </span>
-                                                            <?php if ($isCorrect): ?>
-                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                                                    width="16" height="16">
-                                                                    <path d="M20 6L9 17l-5-5" />
-                                                                </svg>
-                                                            <?php elseif ($isWrong): ?>
-                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                                                    width="16" height="16">
-                                                                    <path d="M18 6L6 18M6 6l12 12" />
-                                                                </svg>
-                                                            <?php endif; ?>
-                                                        </div>
-                                                        <?php $ci++; endforeach; ?>
-                                                </div>
-                                            </div>
-                                        <?php endforeach; ?>
-
-                                        <div class="qz-nav-row">
-                                            <button class="btn-qnav-prev" id="qzReviewPrevBtn" style="visibility:hidden;"
-                                                onclick="qzReviewNav(-1)">
-                                                <i class="fa fa-chevron-left"></i>
-                                                Prev
-                                            </button>
-                                            <button class="btn-qnav-next" id="qzReviewNextBtn" onclick="qzReviewNav(1)">
-                                                Next
-                                                <i class="fa fa-chevron-right"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="qz-results" id="qzReviewResults" style="display:none;"
-                                        data-correct="<?= (int) $reviewCorrect ?>" data-total="<?= (int) $reviewGrandTotal ?>">
-                                        <h2>Quiz Results</h2>
-                                        <div class="qz-result-card">
-                                            <div class="qz-result-label">Accuracy</div>
-                                            <div class="qz-accuracy-row">
-                                                <div class="qz-accuracy-track">
-                                                    <div class="qz-accuracy-fill" style="width:<?= $reviewAccuracy ?>%"></div>
-                                                </div>
-                                                <span class="qz-accuracy-pct"><?= $reviewAccuracy ?>%</span>
-                                            </div>
-                                        </div>
-                                        <div class="qz-result-card">
-                                            <div class="qz-result-row">
-                                                <div class="qz-result-label">Performance Stats</div>
-                                                <span class="qz-result-count"><?= $reviewGrandTotal ?> questions</span>
-                                            </div>
-                                            <div class="qz-stat-pills">
-                                                <span class="qz-stat-pill pill-correct">
-                                                    <i class="fa fa-check"></i> <?= $reviewCorrect ?> Correct
-                                                </span>
-                                                <span class="qz-stat-pill pill-incorrect">
-                                                    <i class="fa fa-times"></i> <?= $reviewIncorrect ?> Incorrect
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div class="qz-results-actions">
-                                            <button type="button" class="btn-qnav-next" id="qzReviewResultsBackBtn">
-                                                <i class="fa fa-arrow-left"></i> Back to Quiz Review
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                <?php else: ?>
-
-
-                                    <div class="qz-stage" id="qzStage">
-                                        <div class="qz-counter" id="qzCounter">Question 1 of <?= $grandTotal ?></div>
-                                        <div class="qz-progress-track">
-                                            <div class="qz-progress-fill" id="qzProgressFill"
-                                                style="width: <?= $grandTotal ? round(100 / $grandTotal) : 0 ?>%"></div>
-                                        </div>
-
-                                        <?php foreach ($allQzQuestions as $qi => $item):
-                                            $q = $item['q'];
-                                            $ch = ['a' => $q['choice_a'], 'b' => $q['choice_b'], 'c' => $q['choice_c'], 'd' => $q['choice_d']];
-                                            ?>
-                                            <div class="qz-question-block" data-qi="<?= $qi ?>" data-qzid="<?= $item['qzId'] ?>"
-                                                style="<?= $qi > 0 ? 'display:none;' : '' ?>">
-                                                <div class="qz-card">
-                                                    <div class="qz-question-text"><?= htmlspecialchars($q['question']) ?></div>
-                                                </div>
-                                                <div class="qz-choices">
-                                                    <?php $ci = 0;
-                                                    $qzLetters = ['A', 'B', 'C', 'D'];
-                                                    foreach ($ch as $key => $val):
-                                                        if ($val === null)
-                                                            continue;
-                                                        ?>
-                                                        <div class="qz-choice-btn" data-color="<?= $ci ?>" data-qid="<?= (int) $q['id'] ?>"
-                                                            data-key="<?= $key ?>" data-qzid="<?= $item['qzId'] ?>"
-                                                            data-correct="<?= ($key === strtolower($q['correct_ans'] ?? '')) ? '1' : '0' ?>"
-                                                            onclick="qzPick(this)">
-                                                            <span class="qz-choice-inner">
-                                                                <span class="qz-choice-letter"><?= $qzLetters[$ci] ?></span>
-                                                                <span class="qz-choice-text"><?= htmlspecialchars($val) ?></span>
-                                                            </span>
-                                                        </div>
-                                                        <?php $ci++; endforeach; ?>
-                                                </div>
-                                            </div>
-                                        <?php endforeach; ?>
-
-                                        <div class="qz-nav-row">
-                                            <button class="btn-qnav-prev" id="qzPrevBtn" style="visibility:hidden;"
-                                                onclick="qzNav(-1)">
-                                                <i class="fa fa-chevron-left"></i>
-                                                Prev
-                                            </button>
-                                            <button class="btn-qnav-next" id="qzNextBtn" onclick="qzNav(1)" disabled>
-                                                Next
-                                                <i class="fa fa-chevron-right"></i>
-                                            </button>
-                                        </div>
-
-                                        <div class="quiz-status" id="unified_status" style="text-align:center;margin-top:10px;">
-                                            0 / <?= $grandTotal ?> answered</div>
-                                    </div>
-
-                                    <div class="qz-results" id="qzResults" style="display:none;">
-                                        <h2>Quiz Results</h2>
-                                        <div class="qz-result-card">
-                                            <div class="qz-result-label">Accuracy</div>
-                                            <div class="qz-accuracy-row">
-                                                <div class="qz-accuracy-track">
-                                                    <div class="qz-accuracy-fill" id="qzAccuracyFill" style="width:0%"></div>
-                                                </div>
-                                                <span class="qz-accuracy-pct" id="qzAccuracyPct">0%</span>
-                                            </div>
-                                        </div>
-                                        <div class="qz-result-card">
-                                            <div class="qz-result-row">
-                                                <div class="qz-result-label">Performance Stats</div>
-                                                <span class="qz-result-count" id="qzResultCount">0 questions</span>
-                                            </div>
-                                            <div class="qz-stat-pills">
-                                                <span class="qz-stat-pill pill-correct" id="qzPillCorrect">
-                                                    <i class="fa fa-check"></i> 0 Correct
-                                                </span>
-                                                <span class="qz-stat-pill pill-incorrect" id="qzPillIncorrect">
-                                                    <i class="fa fa-times"></i> 0 Incorrect
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div class="qz-results-actions qz-results-actions-split">
-                                            <button type="button" class="btn-qnav-prev" id="qzResultsBackBtn">
-                                                <i class="fa fa-arrow-left"></i> Back to Quiz Review
-                                            </button>
-                                            <!-- <button type="button" class="btn-qnav-next" id="qzResultsContinueBtn">
-                                                Continue <i class="fa fa-arrow-right"></i>
-                                            </button> -->
-                                        </div>
-                                    </div>
-                                <?php endif; ?>
-
-                                <div class="qz-side-panel-backdrop" id="qzSidePanelBackdrop" onclick="closeQzMenu()"></div>
-                                <div class="qz-side-panel" id="qzSidePanel">
-                                    <div class="qz-side-panel-header">
-                                        <span>All Questions</span>
-                                        <button type="button" class="qz-side-panel-close" onclick="closeQzMenu()">
-                                            <i class="fa fa-times"></i>
+                                $ddAccuracy = $ddTotal > 0 ? round(($ddCorrectCount / $ddTotal) * 100) : 0;
+                                $ddIncorrect = $ddTotal - $ddCorrectCount;
+                                ?>
+                                <div class="content-quiz-cta">
+                                    <img src="../images/robot-ai5.png" alt="">
+                                    <div class="speech-bubble bubble-quiz">
+                                        <strong>BonBon</strong>
+                                        <p>Nice work — you've already completed "
+                                            <?= htmlspecialchars($ddTitle) ?>"! Want to see how you
+                                            did?
+                                        </p>
+                                        <button type="button" class="btn-take-quiz btn-visible"
+                                            onclick="openDragDropReviewStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
+                                            <i class="fa fa-shuffle"></i> Review the Activity
                                         </button>
                                     </div>
-                                    <div class="qz-side-panel-sub" id="qzSidePanelSub"></div>
-                                    <div class="qz-side-panel-legend" id="qzSidePanelLegend"></div>
-                                    <div class="qz-side-panel-grid" id="qzSidePanelGrid"></div>
                                 </div>
-                            </div>
-                        <?php endif; ?>
 
-                    <?php endif; /* end $lesson check */ ?>
-
-                    <?php if ($lesson): ?>
-                        <div class="lesson-bottom-nav">
-                            <?php if ($prevLessonId): ?>
-                                <a class="topbar-nav-btn btn-prev-top" href="<?= lUrl($subject, $moduleId, $prevLessonId) ?>"
-                                    id="prevBtn">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="20"
-                                        height="20">
-                                        <path d="M19 12H5M11 6l-6 6 6 6" />
-                                    </svg>
-                                    Prev
-                                </a>
-                            <?php else: ?>
-                                <span></span>
-                            <?php endif; ?>
-
-                            <?php if ($nextLessonId): ?>
-                                <a class="topbar-nav-btn btn-next-top" href="<?= lUrl($subject, $moduleId, $nextLessonId) ?>"
-                                    id="nextBtn">
-                                    Next
-                                    <i class="fa fa-arrow-right"></i>
-                                </a>
-                            <?php else: ?>
-                                <?php $lastLessonDone = $isCurrentLessonDone ?? ($lessonCompletion[$lessonId] ?? false); ?>
-                                <?php if ($lastLessonDone): ?>
-                                    <span class="topbar-nav-btn btn-completed-top" id="nextBtn">
-                                        Completed
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14"
-                                            height="14">
-                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                            <path d="M22 4L12 14.01l-3-3" />
-                                        </svg>
-                                    </span>
-                                <?php else: ?>
-                                    <button class="topbar-nav-btn btn-next-top" id="nextBtn" type="button">
-                                        Finish
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14"
-                                            height="14">
-                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                            <path d="M22 4L12 14.01l-3-3" />
-                                        </svg>
+                                <div class="ls-section dd-review-section" data-game-title="<?= htmlspecialchars($ddTitle) ?>"
+                                    data-accuracy="<?= (int) $ddAccuracy ?>" style="display:none;">
+                                    <button type="button" class="btn-exit-quiz"
+                                        onclick="closeDragDropReviewStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
+                                        <i class="fa fa-arrow-left"></i>
                                     </button>
-                                <?php endif; ?>
-                            <?php endif; ?>
+                                    <div class="dd-results" style="display:block;">
+                                        <h2>Matching Results</h2>
+                                        <div class="qz-result-card">
+                                            <div class="qz-result-label">Accuracy</div>
+                                            <div class="qz-accuracy-row">
+                                                <div class="qz-accuracy-track">
+                                                    <div class="qz-accuracy-fill" style="width:<?= $ddAccuracy ?>%"></div>
+                                                </div>
+                                                <span class="qz-accuracy-pct">
+                                                    <?= $ddAccuracy ?>%
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="qz-result-card">
+                                            <div class="qz-result-row">
+                                                <div class="qz-result-label">Performance Stats</div>
+                                                <span class="qz-result-count">
+                                                    <?= $ddTotal ?> items
+                                                </span>
+                                            </div>
+                                            <div class="qz-stat-pills">
+                                                <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i>
+                                                    <?= $ddCorrectCount ?> Correct
+                                                </span>
+                                                <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i>
+                                                    <?= $ddIncorrect ?> Incorrect
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="dd-review-list">
+                                            <?php foreach ($ddInfo['items'] as $item):
+                                                $given = $ddAnswers[$item['label']] ?? null;
+                                                $isCorrect = !empty($ddCorrectness[$item['label']]);
+                                                ?>
+                                                <div class="arr-item dd-res-item <?= $isCorrect ? 'dd-res-correct' : 'dd-res-wrong' ?>">
+                                                    <span class="arr-item-text">
+                                                        <?= htmlspecialchars($item['label']) ?> →
+                                                        <?= htmlspecialchars($given ?? '—') ?>
+                                                        <?php if (!empty($item['subtitle'])): ?>
+                                                            <span class="dd-res-sub"><?= htmlspecialchars($item['subtitle']) ?></span>
+                                                        <?php endif; ?>
+                                                    </span>
+                                                </div>
+                                                <?php if (!$isCorrect): ?>
+                                                    <div class="dd-res-note">Correct category:
+                                                        <?= htmlspecialchars($item['category']) ?>
+                                                    </div>
+                                                <?php endif; ?>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+
+                            <?php foreach ($pendingDragDrops as $ddTitle => $ddInfo): ?>
+                                <div class="activity-hero-card">
+                                    <div class="act-hero-tag">Drag and Drop</div>
+                                    <div class="act-hero-title">
+                                        <?= htmlspecialchars($ddTitle) ?>
+                                    </div>
+                                    <?php if (!empty($ddInfo['game']['instructions'])): ?>
+                                        <div class="act-hero-desc">
+                                            <?= nl2br(htmlspecialchars($ddInfo['game']['instructions'])) ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <div class="act-hero-desc">
+                                            <?= count($ddInfo['items']) ?> items to sort into
+                                            <?= count($ddInfo['categories']) ?> categories.
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="content-quiz-cta">
+                                    <img src="../images/robot-ai5.png" alt="">
+                                    <div class="speech-bubble bubble-quiz">
+                                        <strong>BonBon</strong>
+                                        <div class="bonbon-dd-greeting-stage">
+                                            <p class="bonbon-dd-greeting-text"
+                                                data-msg="<?= htmlspecialchars($bonbonDragDropGreeting) ?>"></p>
+                                            <span class="bb-skip-typing skip-dd-greeting">Skip »</span>
+                                            <button type="button" class="btn-quiz-continue btn-dd-continue">Continue</button>
+                                        </div>
+                                        <div class="bonbon-dd-message-stage" style="display:none;">
+                                            <p class="bonbon-dd-message-text"
+                                                data-msg="<?= htmlspecialchars($bonbonDragDropMessage) ?>"></p>
+                                            <span class="bb-skip-typing skip-dd-msg">Skip »</span>
+                                            <button type="button" class="btn-take-quiz"
+                                                onclick="openDragDropStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
+                                                <i class="fa fa-arrows-alt"></i> Take the Activity
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <?php
+                                $ddCategoryHints = $ddInfo['category_hints'] ?? [];
+                                $ddItemsForJs = array_map(function ($it) {
+                                    return [
+                                        'label' => $it['label'],
+                                        'category' => $it['category'],
+                                        'subtitle' => $it['subtitle'] ?? null,
+                                        'image' => $it['image'] ?? null,
+                                    ];
+                                }, $ddInfo['items']);
+                                $ddShuffledItems = $ddItemsForJs;
+                                shuffle($ddShuffledItems);
+                                ?>
+                                <div class="ls-section dd-stage-section" id="dd-section"
+                                    data-game-title="<?= htmlspecialchars($ddTitle) ?>" style="display:none;">
+                                    <div class="dd-nav-back">
+                                        <button type="button" class="btn-exit-quiz"
+                                            onclick="closeDragDropStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
+                                            <i class="fa fa-arrow-left"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="dd-board" data-game-title="<?= htmlspecialchars($ddTitle) ?>"
+                                        data-items='<?= htmlspecialchars(json_encode($ddShuffledItems), ENT_QUOTES) ?>'
+                                        data-category-hints='<?= htmlspecialchars(json_encode($ddCategoryHints), ENT_QUOTES) ?>'>
+
+                                        <div class="dd-puzzle-board">
+
+                                            <!-- TOP: the 3 cards for the current page -->
+                                            <div class="dd-item-row" data-role="bank">
+                                                <?php foreach ($ddShuffledItems as $item): ?>
+                                                    <div class="dd-card" draggable="true"
+                                                        data-item="<?= htmlspecialchars($item['label']) ?>">
+                                                        <div class="dd-card-visual">
+                                                            <?php if (!empty($item['image'])): ?>
+                                                                <img src="<?= htmlspecialchars($item['image']) ?>" alt="">
+                                                            <?php else: ?>
+                                                                <i class="fa <?= ddIconForLabel($item['label']) ?>"></i>
+                                                            <?php endif; ?>
+                                                        </div>
+                                                        <div class="dd-card-text">
+                                                            <div class="dd-card-label"><?= htmlspecialchars($item['label']) ?></div>
+                                                            <?php if (!empty($item['subtitle'])): ?>
+                                                                <div class="dd-card-subtitle"><?= htmlspecialchars($item['subtitle']) ?>
+                                                                </div>
+                                                            <?php endif; ?>
+                                                        </div>
+                                                    </div>
+                                                <?php endforeach; ?>
+                                            </div>
+
+                                            <!-- BOTTOM: the big box with the drop slots -->
+                                            <div class="dd-drop-box">
+                                                <div class="dd-target-row">
+                                                    <?php foreach ($ddInfo['categories'] as $cat): ?>
+                                                        <div class="dd-target-card">
+                                                            <div class="dd-socket" data-category="<?= htmlspecialchars($cat) ?>">
+                                                                <div class="dd-target-label"><?= htmlspecialchars($cat) ?></div>
+                                                                <div class="dd-socket-slot" data-placeholder="Drop here"></div>
+                                                            </div>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <?php $ddJsTitle = htmlspecialchars(addslashes($ddTitle), ENT_QUOTES); ?>
+                                        <div class="qz-nav-row dd-nav-row">
+                                            <button type="button" class="btn-qnav-prev dd-prev-btn" style="visibility:hidden;"
+                                                onclick="ddPageNav('<?= $ddJsTitle ?>', -1)">
+                                                <i class="fa fa-chevron-left"></i> Prev
+                                            </button>
+
+                                            <span class="dd-page-indicator">Page 1 of
+                                                <?= max(1, (int) ceil(count($ddInfo['items']) / 3)) ?></span>
+
+                                            <button type="button" class="btn-qnav-next dd-next-btn is-locked"
+                                                onclick="ddPageNav('<?= $ddJsTitle ?>', 1)">
+                                                Next <i class="fa fa-chevron-right"></i>
+                                            </button>
+
+                                            <button type="button" class="btn-qnav-next dd-finish-btn" disabled style="display:none;"
+                                                onclick="ddSubmit('<?= $ddJsTitle ?>')">
+                                                Finish <i class="fa fa-check"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="dd-results" style="display:none;">
+                                        <h2>Matching Results</h2>
+                                        <div class="qz-result-card">
+                                            <div class="qz-result-label">Accuracy</div>
+                                            <div class="qz-accuracy-row">
+                                                <div class="qz-accuracy-track">
+                                                    <div class="qz-accuracy-fill" style="width:0%"></div>
+                                                </div>
+                                                <span class="qz-accuracy-pct">0%</span>
+                                            </div>
+                                        </div>
+                                        <div class="qz-result-card">
+                                            <div class="qz-result-row">
+                                                <div class="qz-result-label">Performance Stats</div>
+                                                <span class="qz-result-count">0 items</span>
+                                            </div>
+                                            <div class="qz-stat-pills">
+                                                <span class="qz-stat-pill pill-correct"><i class="fa fa-check"></i> 0
+                                                    Correct</span>
+                                                <span class="qz-stat-pill pill-incorrect"><i class="fa fa-times"></i> 0
+                                                    Incorrect</span>
+                                            </div>
+                                        </div>
+                                        <div class="dd-review-list"></div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
 
-                </div><!-- /lessons-content-wrap -->
-
-            </div><!-- /lessons-main -->
-        </div><!-- /lessons-shell -->
-
-        <div class="qz-overlay" id="qzOverlay">
-            <div class="BonBon-parent" id="qzBonBon" style="display:none;">
-                <img src="../images/robot-ai10.png" alt="" id="qzOverlayBot">
-                <div class="bonbon-pole-wrap">
-                    <div class="bonbon-pole"></div>
-                </div>
-                <div class="speech-bubble drop-drag">
-                    <strong>BonBon</strong>
-                    <p id="qzOverlayMessage"></p>
-                </div>
-            </div>
-        </div>
-
-        <div class="qz-overlay" id="actOverlay">
-            <!-- <div class="BonBon-parent">
-                <img src="../images/robot-ai10.png" alt="">
-                <div class="bonbon-pole-wrap">
-                    <div class="bonbon-pole"></div>
-                </div>
-                <div class="speech-bubble drop-drag">
-                    <strong>BonBon</strong>
-                    <p id="actOverlayMessage">
-                        <?= htmlspecialchars($bonbonActivityGreeting ?? "Let's put what you've learned into practice!") ?>
-                    </p>
-                </div>
-            </div> -->
-        </div>
-
-        <div class="qz-overlay" id="ddOverlay">
-            <div class="BonBon-parent">
-                <img src="../images/robot-ai10.png" alt="">
-                <div class="bonbon-pole-wrap">
-                    <div class="bonbon-pole"></div>
-                </div>
-                <div class="speech-bubble drop-drag">
-                    <strong>BonBon</strong>
-                    <p id="ddOverlayMessage">
-                        <?= htmlspecialchars($bonbonDragDropGreeting ?? "Let's match these up!") ?>
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="qz-overlay" id="arrOverlay">
-            <div class="BonBon-parent" id="BonBonOverlay">
-                <img src="../images/robot-ai10.png" alt="" id="arrOverlayBot">
-                <div class="bonbon-pole-wrap">
-                    <div class="bonbon-pole"></div>
-                </div>
-                <div class="speech-bubble drop-drag">
-                    <strong>BonBon</strong>
-                    <p id="arrOverlayMessage">Let's put these in order!</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="qz-overlay" id="cpOverlay">
-            <div class="BonBon-parent">
-                <img src="../images/robot-ai10.png" alt="">
-                <div class="bonbon-pole-wrap">
-                    <div class="bonbon-pole"></div>
-                </div>
-                <div class="speech-bubble drop-drag">
-                    <strong>BonBon</strong>
-                    <p id="cpOverlayMessage">Let's connect these!</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="db-lightbox" id="dbLightbox" onclick="dbLightboxClose()">
-            <button class="db-lightbox-close" onclick="dbLightboxClose()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
-                    <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
-            </button>
-            <img id="dbLightboxImg" src="" alt="">
-        </div>
-
-        <noscript>
-            <style>
-                .module-splash {
-                    display: none;
-                }
-
-                .lessons-shell {
-                    opacity: 1;
-                }
-
-                .lessons-shell.shell-scroll-lock {
-                    overflow: hidden;
-                }
-            </style>
-        </noscript>
-
-        <script>
-            function openQuizStage() {
-                var quizSection = document.getElementById('section-quizzes');
-                var overlay = document.getElementById('qzOverlay');
-                if (!quizSection || !overlay) return;
-
-                if (overlay.parentElement !== document.body) {
-                    document.body.appendChild(overlay);
-                }
-
-                if (!document.getElementById('qzHomeMarker')) {
-                    var marker = document.createElement('div');
-                    marker.id = 'qzHomeMarker';
-                    marker.style.display = 'none';
-                    quizSection.parentNode.insertBefore(marker, quizSection);
-                }
-
-                overlay.appendChild(quizSection);
-                quizSection.style.display = 'block';
-                overlay.classList.remove('qz-closing');
-                overlay.classList.add('open');
-                overlay.scrollTop = 0;
-
-                document.body.dataset.prevOverflow = document.body.style.overflow || '';
-                document.body.style.overflow = 'hidden';
-
-                var shell = document.getElementById('lessonsShell');
-                if (shell) shell.classList.add('shell-scroll-lock');
-
-                if (typeof qzSyncBonBon === 'function') qzSyncBonBon();
-
-                if (typeof adjustBonBonPosition === 'function') adjustBonBonPosition('#qzOverlay', 450);
-
-                if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
-                    sessionStorage.setItem('quiz_open_lesson_' + LESSON_DATA.lessonId, '1');
-                }
-            }
-
-            (function () {
-                if (typeof LESSON_DATA === 'undefined' || !LESSON_DATA.lessonId) return;
-                var flagKey = 'quiz_open_lesson_' + LESSON_DATA.lessonId;
-
-                if (sessionStorage.getItem(flagKey) === '1') {
-                    document.addEventListener('DOMContentLoaded', function () {
-                        if (document.getElementById('section-quizzes')) {
-                            openQuizStage();
+                    <?php if (!empty($quizData)): ?>
+                        <?php
+                        $allQzQuestions = [];
+                        $firstQzDone = true;
+                        foreach ($quizData as $qzId => $data) {
+                            if (!$data['result'])
+                                $firstQzDone = false;
+                            foreach ($data['questions'] as $q) {
+                                $allQzQuestions[] = [
+                                    'q' => $q,
+                                    'qzId' => (int) $qzId,
+                                    'passing_score' => (int) $data['quiz']['passing_score'],
+                                    'result' => $data['result'],
+                                    'quiz' => $data['quiz'],
+                                ];
+                            }
                         }
-                    });
-                }
-            })();
+                        $grandTotal = count($allQzQuestions);
+                        $firstData = reset($quizData);
+                        $firstQz = $firstData['quiz'];
+                        $questionsPerPage = 5;
+                        $totalPages = $grandTotal > 0 ? (int) ceil($grandTotal / $questionsPerPage) : 1;
+                        ?>
 
-            function closeQuizStage() {
-                var quizSection = document.getElementById('section-quizzes');
-                var overlay = document.getElementById('qzOverlay');
-                var marker = document.getElementById('qzHomeMarker');
-                if (!quizSection || !overlay) return;
+                        <div class="ls-section" id="section-quizzes" style="display:none;">
+                            <div class="section-header">
+                                <button type="button" class="btn-exit-quiz" onclick="closeQuizStage()">
+                                    <i class="fa fa-arrow-left"></i>
 
-                if (QUIZ_JUST_COMPLETED) {
-                    // Just finished — reload so the page re-renders from the server
-                    // with "Review the Quiz" instead of the stale "Take the Quiz" CTA.
-                    if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
-                        sessionStorage.removeItem('quiz_open_lesson_' + LESSON_DATA.lessonId);
-                    }
-                    window.location.reload();
-                    return;
-                }
+                                </button>
+                                <button type="button" class="btn-qz-menu" id="qzMenuBtn" onclick="toggleQzMenu()"
+                                    title="All Questions" <?= $firstQzDone ? '' : 'style="display:none;"' ?>>
+                                    <i class="fa fa-bars"></i>
+                                </button>
+                            </div>
+                            <div class="ls-section-head">
+                                <div class="ls-section-icon icon-quiz">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M9 11l3 3L22 4" />
+                                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                                    </svg>
+                                </div>
+                                <span class="ls-section-title">Quiz</span>
+                                <div class="ls-section-divider"></div>
+                                <span class="ls-section-count"><?= $grandTotal ?> questions</span>
+                            </div>
 
-                overlay.classList.add('qz-closing');
+                            <?php if ($firstQzDone): ?>
 
-                setTimeout(function () {
-                    if (marker && marker.parentNode) {
-                        marker.parentNode.insertBefore(quizSection, marker);
-                    }
+                                <?php
+                                $allQzReviewQuestions = [];
+                                foreach ($quizData as $qzId => $data) {
+                                    if (!$data['result'])
+                                        continue;
+                                    $studentAnswers = $data['result']['answers'] ?? [];
+                                    foreach ($data['questions'] as $q) {
+                                        $allQzReviewQuestions[] = [
+                                            'q' => $q,
+                                            'qzId' => (int) $qzId,
+                                            'studentAnswer' => strtolower($studentAnswers[$q['id']] ?? ''),
+                                        ];
+                                    }
+                                }
+                                $reviewGrandTotal = count($allQzReviewQuestions);
 
-                    if (typeof qzBonBonHide === 'function') qzBonBonHide();
+                                $reviewCorrect = 0;
+                                foreach ($allQzReviewQuestions as $reviewItem) {
+                                    $reviewCorrectAns = strtolower($reviewItem['q']['correct_ans'] ?? '');
+                                    if ($reviewItem['studentAnswer'] === $reviewCorrectAns) {
+                                        $reviewCorrect++;
+                                    }
+                                }
+                                $reviewIncorrect = $reviewGrandTotal - $reviewCorrect;
+                                $reviewAccuracy = $reviewGrandTotal > 0 ? round(($reviewCorrect / $reviewGrandTotal) * 100) : 0;
+                                ?>
 
-                    quizSection.style.display = 'none';
-                    overlay.classList.remove('open', 'qz-closing');
+                                <div class="qz-stage" id="qzReviewStage">
+                                    <div class="qz-counter" id="qzReviewCounter">Question 1 of <?= $reviewGrandTotal ?></div>
+                                    <div class="qz-progress-track">
+                                        <div class="qz-progress-fill" id="qzReviewProgressFill"
+                                            style="width: <?= $reviewGrandTotal ? round(100 / $reviewGrandTotal) : 0 ?>%"></div>
+                                    </div>
 
-                    document.body.style.overflow = document.body.dataset.prevOverflow || '';
+                                    <?php foreach ($allQzReviewQuestions as $qi => $item):
+                                        $q = $item['q'];
+                                        $ch = ['a' => $q['choice_a'], 'b' => $q['choice_b'], 'c' => $q['choice_c'], 'd' => $q['choice_d']];
+                                        $correctAns = strtolower($q['correct_ans']);
+                                        $studentPicked = $item['studentAnswer'];
+                                        ?>
+                                        <div class="qz-question-block qz-review-block" data-qi="<?= $qi ?>"
+                                            style="<?= $qi > 0 ? 'display:none;' : '' ?>">
+                                            <div class="qz-card">
+                                                <div class="qz-question-text"><?= htmlspecialchars($q['question']) ?></div>
+                                            </div>
+                                            <div class="qz-choices">
+                                                <?php $ci = 0;
+                                                $qzLetters = ['A', 'B', 'C', 'D'];
+                                                foreach ($ch as $key => $val):
+                                                    if ($val === null)
+                                                        continue;
+                                                    $isCorrect = ($key === $correctAns);
+                                                    $isPicked = ($key === $studentPicked);
+                                                    $isWrong = ($isPicked && !$isCorrect);
+                                                    $stateClass = $isCorrect ? 'qz-correct' : ($isWrong ? 'qz-wrong' : '');
+                                                    ?>
+                                                    <div class="qz-choice-btn qz-review-choice <?= $stateClass ?>" data-color="<?= $ci ?>">
+                                                        <span class="qz-choice-inner">
+                                                            <span class="qz-choice-letter"><?= $qzLetters[$ci] ?></span>
+                                                            <span class="qz-choice-text"><?= htmlspecialchars($val) ?></span>
+                                                        </span>
+                                                        <?php if ($isCorrect): ?>
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                                                width="16" height="16">
+                                                                <path d="M20 6L9 17l-5-5" />
+                                                            </svg>
+                                                        <?php elseif ($isWrong): ?>
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                                                width="16" height="16">
+                                                                <path d="M18 6L6 18M6 6l12 12" />
+                                                            </svg>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                    <?php $ci++; endforeach; ?>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
 
-                    var shell = document.getElementById('lessonsShell');
-                    if (shell) shell.classList.remove('shell-scroll-lock');
+                                    <div class="qz-nav-row">
+                                        <button class="btn-qnav-prev" id="qzReviewPrevBtn" style="visibility:hidden;"
+                                            onclick="qzReviewNav(-1)">
+                                            <i class="fa fa-chevron-left"></i>
+                                            Prev
+                                        </button>
+                                        <button class="btn-qnav-next" id="qzReviewNextBtn" onclick="qzReviewNav(1)">
+                                            Next
+                                            <i class="fa fa-chevron-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
 
-                    if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
-                        sessionStorage.removeItem('quiz_open_lesson_' + LESSON_DATA.lessonId);
-                    }
-                    scrollToSection('quizCta');
-                }, 280);
+                                <div class="qz-results" id="qzReviewResults" style="display:none;"
+                                    data-correct="<?= (int) $reviewCorrect ?>" data-total="<?= (int) $reviewGrandTotal ?>">
+                                    <h2>Quiz Results</h2>
+                                    <div class="qz-result-card">
+                                        <div class="qz-result-label">Accuracy</div>
+                                        <div class="qz-accuracy-row">
+                                            <div class="qz-accuracy-track">
+                                                <div class="qz-accuracy-fill" style="width:<?= $reviewAccuracy ?>%"></div>
+                                            </div>
+                                            <span class="qz-accuracy-pct"><?= $reviewAccuracy ?>%</span>
+                                        </div>
+                                    </div>
+                                    <div class="qz-result-card">
+                                        <div class="qz-result-row">
+                                            <div class="qz-result-label">Performance Stats</div>
+                                            <span class="qz-result-count"><?= $reviewGrandTotal ?> questions</span>
+                                        </div>
+                                        <div class="qz-stat-pills">
+                                            <span class="qz-stat-pill pill-correct">
+                                                <i class="fa fa-check"></i> <?= $reviewCorrect ?> Correct
+                                            </span>
+                                            <span class="qz-stat-pill pill-incorrect">
+                                                <i class="fa fa-times"></i> <?= $reviewIncorrect ?> Incorrect
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="qz-results-actions">
+                                        <button type="button" class="btn-qnav-next" id="qzReviewResultsBackBtn">
+                                            <i class="fa fa-arrow-left"></i> Back to Quiz Review
+                                        </button>
+                                    </div>
+                                </div>
+
+                            <?php else: ?>
+
+
+                                <div class="qz-stage" id="qzStage">
+                                    <div class="qz-counter" id="qzCounter">Question 1 of <?= $grandTotal ?></div>
+                                    <div class="qz-progress-track">
+                                        <div class="qz-progress-fill" id="qzProgressFill"
+                                            style="width: <?= $grandTotal ? round(100 / $grandTotal) : 0 ?>%"></div>
+                                    </div>
+
+                                    <?php foreach ($allQzQuestions as $qi => $item):
+                                        $q = $item['q'];
+                                        $ch = ['a' => $q['choice_a'], 'b' => $q['choice_b'], 'c' => $q['choice_c'], 'd' => $q['choice_d']];
+                                        ?>
+                                        <div class="qz-question-block" data-qi="<?= $qi ?>" data-qzid="<?= $item['qzId'] ?>"
+                                            style="<?= $qi > 0 ? 'display:none;' : '' ?>">
+                                            <div class="qz-card">
+                                                <div class="qz-question-text"><?= htmlspecialchars($q['question']) ?></div>
+                                            </div>
+                                            <div class="qz-choices">
+                                                <?php $ci = 0;
+                                                $qzLetters = ['A', 'B', 'C', 'D'];
+                                                foreach ($ch as $key => $val):
+                                                    if ($val === null)
+                                                        continue;
+                                                    ?>
+                                                    <div class="qz-choice-btn" data-color="<?= $ci ?>" data-qid="<?= (int) $q['id'] ?>"
+                                                        data-key="<?= $key ?>" data-qzid="<?= $item['qzId'] ?>"
+                                                        data-correct="<?= ($key === strtolower($q['correct_ans'] ?? '')) ? '1' : '0' ?>"
+                                                        onclick="qzPick(this)">
+                                                        <span class="qz-choice-inner">
+                                                            <span class="qz-choice-letter"><?= $qzLetters[$ci] ?></span>
+                                                            <span class="qz-choice-text"><?= htmlspecialchars($val) ?></span>
+                                                        </span>
+                                                    </div>
+                                                    <?php $ci++; endforeach; ?>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+
+                                    <div class="qz-nav-row">
+                                        <button class="btn-qnav-prev" id="qzPrevBtn" style="visibility:hidden;" onclick="qzNav(-1)">
+                                            <i class="fa fa-chevron-left"></i>
+                                            Prev
+                                        </button>
+                                        <button class="btn-qnav-next" id="qzNextBtn" onclick="qzNav(1)" disabled>
+                                            Next
+                                            <i class="fa fa-chevron-right"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="quiz-status" id="unified_status" style="text-align:center;margin-top:10px;">
+                                        0 / <?= $grandTotal ?> answered</div>
+                                </div>
+
+                                <div class="qz-results" id="qzResults" style="display:none;">
+                                    <h2>Quiz Results</h2>
+                                    <div class="qz-result-card">
+                                        <div class="qz-result-label">Accuracy</div>
+                                        <div class="qz-accuracy-row">
+                                            <div class="qz-accuracy-track">
+                                                <div class="qz-accuracy-fill" id="qzAccuracyFill" style="width:0%"></div>
+                                            </div>
+                                            <span class="qz-accuracy-pct" id="qzAccuracyPct">0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="qz-result-card">
+                                        <div class="qz-result-row">
+                                            <div class="qz-result-label">Performance Stats</div>
+                                            <span class="qz-result-count" id="qzResultCount">0 questions</span>
+                                        </div>
+                                        <div class="qz-stat-pills">
+                                            <span class="qz-stat-pill pill-correct" id="qzPillCorrect">
+                                                <i class="fa fa-check"></i> 0 Correct
+                                            </span>
+                                            <span class="qz-stat-pill pill-incorrect" id="qzPillIncorrect">
+                                                <i class="fa fa-times"></i> 0 Incorrect
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="qz-results-actions qz-results-actions-split">
+                                        <button type="button" class="btn-qnav-prev" id="qzResultsBackBtn">
+                                            <i class="fa fa-arrow-left"></i> Back to Quiz Review
+                                        </button>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <div class="qz-side-panel-backdrop" id="qzSidePanelBackdrop" onclick="closeQzMenu()"></div>
+                            <div class="qz-side-panel" id="qzSidePanel">
+                                <div class="qz-side-panel-header">
+                                    <span>All Questions</span>
+                                    <button type="button" class="qz-side-panel-close" onclick="closeQzMenu()">
+                                        <i class="fa fa-times"></i>
+                                    </button>
+                                </div>
+                                <div class="qz-side-panel-sub" id="qzSidePanelSub"></div>
+                                <div class="qz-side-panel-legend" id="qzSidePanelLegend"></div>
+                                <div class="qz-side-panel-grid" id="qzSidePanelGrid"></div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                <?php endif; /* end $lesson check */ ?>
+
+                <?php if ($lesson): ?>
+                    <div class="lesson-bottom-nav">
+                        <?php if ($prevLessonId): ?>
+                            <a class="topbar-nav-btn btn-prev-top" href="<?= lUrl($subject, $moduleId, $prevLessonId) ?>"
+                                id="prevBtn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="20"
+                                    height="20">
+                                    <path d="M19 12H5M11 6l-6 6 6 6" />
+                                </svg>
+                                Prev
+                            </a>
+                        <?php else: ?>
+                            <span></span>
+                        <?php endif; ?>
+
+                        <?php if ($nextLessonId): ?>
+                            <a class="topbar-nav-btn btn-next-top" href="<?= lUrl($subject, $moduleId, $nextLessonId) ?>"
+                                id="nextBtn">
+                                Next
+                                <i class="fa fa-arrow-right"></i>
+                            </a>
+                        <?php else: ?>
+                            <?php $lastLessonDone = $isCurrentLessonDone ?? ($lessonCompletion[$lessonId] ?? false); ?>
+                            <?php if ($lastLessonDone): ?>
+                                <span class="topbar-nav-btn btn-completed-top" id="nextBtn">
+                                    Completed
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14"
+                                        height="14">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                        <path d="M22 4L12 14.01l-3-3" />
+                                    </svg>
+                                </span>
+                            <?php else: ?>
+                                <button class="topbar-nav-btn btn-next-top" id="nextBtn" type="button">
+                                    Finish
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14"
+                                        height="14">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                        <path d="M22 4L12 14.01l-3-3" />
+                                    </svg>
+                                </button>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+            </div><!-- /lessons-content-wrap -->
+
+        </div><!-- /lessons-main -->
+    </div><!-- /lessons-shell -->
+
+    <div class="qz-overlay" id="qzOverlay">
+        <div class="BonBon-parent" id="qzBonBon" style="display:none;">
+            <img src="../images/robot-ai10.png" alt="" id="qzOverlayBot">
+            <div class="bonbon-pole-wrap">
+                <div class="bonbon-pole"></div>
+            </div>
+            <div class="speech-bubble drop-drag">
+                <strong>BonBon</strong>
+                <p id="qzOverlayMessage"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="qz-overlay" id="actOverlay">
+    </div>
+
+    <div class="qz-overlay" id="ddOverlay">
+        <div class="BonBon-parent">
+            <img src="../images/robot-ai10.png" alt="">
+            <div class="bonbon-pole-wrap">
+                <div class="bonbon-pole"></div>
+            </div>
+            <div class="speech-bubble drop-drag">
+                <strong>BonBon</strong>
+                <p id="ddOverlayMessage">
+                    <?= htmlspecialchars($bonbonDragDropGreeting ?? "Let's match these up!") ?>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="qz-overlay" id="arrOverlay">
+        <div class="BonBon-parent" id="BonBonOverlay">
+            <img src="../images/robot-ai10.png" alt="" id="arrOverlayBot">
+            <div class="bonbon-pole-wrap">
+                <div class="bonbon-pole"></div>
+            </div>
+            <div class="speech-bubble drop-drag">
+                <strong>BonBon</strong>
+                <p id="arrOverlayMessage">Let's put these in order!</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="qz-overlay" id="cpOverlay">
+        <div class="BonBon-parent">
+            <img src="../images/robot-ai10.png" alt="">
+            <div class="bonbon-pole-wrap">
+                <div class="bonbon-pole"></div>
+            </div>
+            <div class="speech-bubble drop-drag">
+                <strong>BonBon</strong>
+                <p id="cpOverlayMessage">Let's connect these!</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="db-lightbox" id="dbLightbox" onclick="dbLightboxClose()">
+        <button class="db-lightbox-close" onclick="dbLightboxClose()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+                <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+        </button>
+        <img id="dbLightboxImg" src="" alt="">
+    </div>
+
+    <noscript>
+        <style>
+            .module-splash {
+                display: none;
             }
-        </script>
 
-        <script>
-            function openActivityStage() {
-                var stage = document.getElementById('section-activity-stage');
-                var overlay = document.getElementById('actOverlay');
-                if (!stage || !overlay) return;
+            .lessons-shell {
+                opacity: 1;
+            }
 
-                if (overlay.parentElement !== document.body) {
-                    document.body.appendChild(overlay);
+            .lessons-shell.shell-scroll-lock {
+                overflow: hidden;
+            }
+        </style>
+    </noscript>
+
+    <script>
+        function openQuizStage() {
+            var quizSection = document.getElementById('section-quizzes');
+            var overlay = document.getElementById('qzOverlay');
+            if (!quizSection || !overlay) return;
+
+            if (overlay.parentElement !== document.body) {
+                document.body.appendChild(overlay);
+            }
+
+            if (!document.getElementById('qzHomeMarker')) {
+                var marker = document.createElement('div');
+                marker.id = 'qzHomeMarker';
+                marker.style.display = 'none';
+                quizSection.parentNode.insertBefore(marker, quizSection);
+            }
+
+            overlay.appendChild(quizSection);
+            quizSection.style.display = 'block';
+            overlay.classList.remove('qz-closing');
+            overlay.classList.add('open');
+            overlay.scrollTop = 0;
+
+            document.body.dataset.prevOverflow = document.body.style.overflow || '';
+            document.body.style.overflow = 'hidden';
+
+            var shell = document.getElementById('lessonsShell');
+            if (shell) shell.classList.add('shell-scroll-lock');
+
+            if (typeof qzSyncBonBon === 'function') qzSyncBonBon();
+
+            if (typeof adjustBonBonPosition === 'function') adjustBonBonPosition('#qzOverlay', 450);
+
+            if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
+                sessionStorage.setItem('quiz_open_lesson_' + LESSON_DATA.lessonId, '1');
+            }
+        }
+
+        (function () {
+            if (typeof LESSON_DATA === 'undefined' || !LESSON_DATA.lessonId) return;
+            var flagKey = 'quiz_open_lesson_' + LESSON_DATA.lessonId;
+
+            if (sessionStorage.getItem(flagKey) === '1') {
+                document.addEventListener('DOMContentLoaded', function () {
+                    if (document.getElementById('section-quizzes')) {
+                        openQuizStage();
+                    }
+                });
+            }
+        })();
+
+        function closeQuizStage() {
+            var quizSection = document.getElementById('section-quizzes');
+            var overlay = document.getElementById('qzOverlay');
+            var marker = document.getElementById('qzHomeMarker');
+            if (!quizSection || !overlay) return;
+
+            if (QUIZ_JUST_COMPLETED) {
+                // Just finished — reload so the page re-renders from the server
+                // with "Review the Quiz" instead of the stale "Take the Quiz" CTA.
+                if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
+                    sessionStorage.removeItem('quiz_open_lesson_' + LESSON_DATA.lessonId);
+                }
+                window.location.reload();
+                return;
+            }
+
+            overlay.classList.add('qz-closing');
+
+            setTimeout(function () {
+                if (marker && marker.parentNode) {
+                    marker.parentNode.insertBefore(quizSection, marker);
                 }
 
-                if (!document.getElementById('actHomeMarker')) {
-                    var marker = document.createElement('div');
-                    marker.id = 'actHomeMarker';
-                    marker.style.display = 'none';
-                    stage.parentNode.insertBefore(marker, stage);
-                }
+                if (typeof qzBonBonHide === 'function') qzBonBonHide();
 
-                overlay.appendChild(stage);
-                stage.style.display = 'block';
-                overlay.classList.remove('qz-closing');
-                overlay.classList.add('open');
-                overlay.scrollTop = 0;
+                quizSection.style.display = 'none';
+                overlay.classList.remove('open', 'qz-closing');
 
-                document.body.dataset.prevOverflow = document.body.style.overflow || '';
-                document.body.style.overflow = 'hidden';
+                document.body.style.overflow = document.body.dataset.prevOverflow || '';
 
                 var shell = document.getElementById('lessonsShell');
-                if (shell) shell.classList.add('shell-scroll-lock');
+                if (shell) shell.classList.remove('shell-scroll-lock');
 
-                if (typeof actUpdateNav === 'function') actUpdateNav();
-                if (typeof adjustBonBonPosition === 'function') adjustBonBonPosition('#actOverlay', 450);
-
-                // NEW: remember that the activity stage is open, so a reload can restore it
                 if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
-                    sessionStorage.setItem('activity_open_lesson_' + LESSON_DATA.lessonId, '1');
+                    sessionStorage.removeItem('quiz_open_lesson_' + LESSON_DATA.lessonId);
+                }
+                scrollToSection('quizCta');
+            }, 280);
+        }
+    </script>
+
+    <script>
+        function openActivityStage() {
+            var stage = document.getElementById('section-activity-stage');
+            var overlay = document.getElementById('actOverlay');
+            if (!stage || !overlay) return;
+
+            if (overlay.parentElement !== document.body) {
+                document.body.appendChild(overlay);
+            }
+
+            if (!document.getElementById('actHomeMarker')) {
+                var marker = document.createElement('div');
+                marker.id = 'actHomeMarker';
+                marker.style.display = 'none';
+                stage.parentNode.insertBefore(marker, stage);
+            }
+
+            overlay.appendChild(stage);
+            stage.style.display = 'block';
+            overlay.classList.remove('qz-closing');
+            overlay.classList.add('open');
+            overlay.scrollTop = 0;
+
+            document.body.dataset.prevOverflow = document.body.style.overflow || '';
+            document.body.style.overflow = 'hidden';
+
+            var shell = document.getElementById('lessonsShell');
+            if (shell) shell.classList.add('shell-scroll-lock');
+
+            if (typeof actUpdateNav === 'function') actUpdateNav();
+            if (typeof adjustBonBonPosition === 'function') adjustBonBonPosition('#actOverlay', 450);
+
+            // remember that the activity stage is open, so a reload can restore it
+            if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
+                sessionStorage.setItem('activity_open_lesson_' + LESSON_DATA.lessonId, '1');
+            }
+        }
+
+        function closeActivityStage() {
+            var stage = document.getElementById('section-activity-stage');
+            var overlay = document.getElementById('actOverlay');
+            var marker = document.getElementById('actHomeMarker');
+            if (!stage || !overlay) return;
+
+            overlay.classList.add('qz-closing');
+
+            setTimeout(function () {
+                if (marker && marker.parentNode) {
+                    marker.parentNode.insertBefore(stage, marker);
+                }
+                stage.style.display = 'none';
+                overlay.classList.remove('open', 'qz-closing');
+
+                document.body.style.overflow = document.body.dataset.prevOverflow || '';
+
+                var shell = document.getElementById('lessonsShell');
+                if (shell) shell.classList.remove('shell-scroll-lock');
+
+                // clear the flag once the user actually leaves the stage
+                if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
+                    sessionStorage.removeItem('activity_open_lesson_' + LESSON_DATA.lessonId);
+                }
+
+                scrollToSection('activityCta');
+            }, 280);
+        }
+    </script>
+
+    <script>
+        function startBonbonBubble3Typewriter() {
+            const el = document.getElementById('bonbonMessage3');
+            if (!el || el.dataset.typed) return;
+            el.dataset.typed = '1';
+
+            const message = <?= json_encode($bonbonLessonMessage) ?>;
+            const speed = 28;
+            let i = 0;
+
+            const cursor = document.createElement('span');
+            cursor.className = 'typing-cursor';
+            el.appendChild(cursor);
+
+            function type() {
+                if (i < message.length) {
+                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(() => cursor.remove(), 1200);
                 }
             }
+            type();
+        }
 
-            function closeActivityStage() {
-                var stage = document.getElementById('section-activity-stage');
-                var overlay = document.getElementById('actOverlay');
-                var marker = document.getElementById('actHomeMarker');
-                if (!stage || !overlay) return;
+        onDomReady(startBonbonBubble3Typewriter);
+    </script>
 
-                overlay.classList.add('qz-closing');
+    <script>
+        var _bbQuizGreetingFinish = null;
+        var _bbQuizMsgFinish = null;
 
-                setTimeout(function () {
-                    if (marker && marker.parentNode) {
-                        marker.parentNode.insertBefore(stage, marker);
-                    }
-                    stage.style.display = 'none';
-                    overlay.classList.remove('open', 'qz-closing');
+        function startBonbonQuizGreetingTypewriter() {
+            const el = document.getElementById('bonbonMessage-quiz-greeting');
+            if (!el || el.dataset.typed) return;
+            el.dataset.typed = '1';
 
-                    document.body.style.overflow = document.body.dataset.prevOverflow || '';
+            const message = <?= json_encode($bonbonQuizGreeting ?? '') ?>;
+            const speed = 28;
+            let i = 0;
+            let done = false;
 
-                    var shell = document.getElementById('lessonsShell');
-                    if (shell) shell.classList.remove('shell-scroll-lock');
+            const cursor = document.createElement('span');
+            cursor.className = 'typing-cursor';
+            el.appendChild(cursor);
 
-                    // NEW: clear the flag once the user actually leaves the stage
-                    if (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) {
-                        sessionStorage.removeItem('activity_open_lesson_' + LESSON_DATA.lessonId);
-                    }
+            const skipEl = document.getElementById('skipGreetingTyping');
+            if (skipEl) skipEl.style.display = 'flex';
 
-                    scrollToSection('activityCta');
-                }, 280);
+            function finish() {
+                if (done) return;
+                done = true;
+                cursor.remove();
+                el.textContent = message;
+                if (skipEl) skipEl.style.display = 'none';
+                const btn = document.getElementById('btnQuizContinue');
+                if (btn) btn.classList.add('btn-visible');
             }
-        </script>
+            _bbQuizGreetingFinish = finish;
 
-        <script>
-            function startBonbonBubble3Typewriter() {
-                const el = document.getElementById('bonbonMessage3');
-                if (!el || el.dataset.typed) return;
-                el.dataset.typed = '1';
-
-                const message = <?= json_encode($bonbonLessonMessage) ?>;
-                const speed = 28;
-                let i = 0;
-
-                const cursor = document.createElement('span');
-                cursor.className = 'typing-cursor';
-                el.appendChild(cursor);
-
-                function type() {
-                    if (i < message.length) {
-                        cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                        i++;
-                        setTimeout(type, speed);
-                    } else {
-                        setTimeout(() => cursor.remove(), 1200);
-                    }
+            function type() {
+                if (done) return;
+                if (i < message.length) {
+                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(finish, 200);
                 }
-                type();
             }
+            type();
+        }
 
-            onDomReady(startBonbonBubble3Typewriter);
-        </script>
+        function skipBonbonGreeting() {
+            if (_bbQuizGreetingFinish) _bbQuizGreetingFinish();
+        }
 
-        <script>
-            var _bbQuizGreetingFinish = null;
-            var _bbQuizMsgFinish = null;
+        function typeQuizMessage() {
+            const el = document.getElementById('bonbonMessage-quiz');
+            if (!el || el.dataset.typed) return;
+            el.dataset.typed = '1';
 
-            function startBonbonQuizGreetingTypewriter() {
-                const el = document.getElementById('bonbonMessage-quiz-greeting');
-                if (!el || el.dataset.typed) return;
-                el.dataset.typed = '1';
+            const message = <?= json_encode($bonbonQuizMessage ?? '') ?>;
+            const speed = 28;
+            let i = 0;
+            let done = false;
 
-                const message = <?= json_encode($bonbonQuizGreeting ?? '') ?>;
-                const speed = 28;
-                let i = 0;
-                let done = false;
+            const cursor = document.createElement('span');
+            cursor.className = 'typing-cursor';
+            el.appendChild(cursor);
 
-                const cursor = document.createElement('span');
-                cursor.className = 'typing-cursor';
-                el.appendChild(cursor);
+            const skipEl = document.getElementById('skipQuizMsgTyping');
+            if (skipEl) skipEl.style.display = 'flex';
 
-                const skipEl = document.getElementById('skipGreetingTyping');
-                if (skipEl) skipEl.style.display = 'flex';
+            function finish() {
+                if (done) return;
+                done = true;
+                cursor.remove();
+                el.textContent = message;
+                if (skipEl) skipEl.style.display = 'none';
+                const btn = document.querySelector('#bonbonQuizMessageStage .btn-take-quiz');
+                if (btn) btn.classList.add('btn-visible');
+            }
+            _bbQuizMsgFinish = finish;
 
-                function finish() {
-                    if (done) return;
-                    done = true;
-                    cursor.remove();
-                    el.textContent = message;
-                    if (skipEl) skipEl.style.display = 'none';
-                    const btn = document.getElementById('btnQuizContinue');
-                    if (btn) btn.classList.add('btn-visible');
+            function type() {
+                if (done) return;
+                if (i < message.length) {
+                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(finish, 200);
                 }
-                _bbQuizGreetingFinish = finish;
+            }
+            type();
+        }
 
-                function type() {
-                    if (done) return;
-                    if (i < message.length) {
-                        cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                        i++;
-                        setTimeout(type, speed);
-                    } else {
-                        setTimeout(finish, 200);
-                    }
-                }
-                type();
+        function skipBonbonQuizMsg() {
+            if (_bbQuizMsgFinish) _bbQuizMsgFinish();
+        }
+
+        // Entry point kept so the existing call from the splash-exit handler
+        // still works, and it also fires correctly on skip-splash reloads.
+        function startBonbonQuizTypewriter() {
+            <?php if ($quizAlreadyDone): ?>
+                typeQuizMessage();
+            <?php else: ?>
+                startBonbonQuizGreetingTypewriter();
+            <?php endif; ?>
+        }
+
+        onDomReady(function () {
+            if (!document.getElementById('quizCta')) return;
+
+            if (document.documentElement.classList.contains('skip-splash')) {
+                startBonbonQuizTypewriter();
             }
 
-            function skipBonbonGreeting() {
-                if (_bbQuizGreetingFinish) _bbQuizGreetingFinish();
-            }
-
-            function typeQuizMessage() {
-                const el = document.getElementById('bonbonMessage-quiz');
-                if (!el || el.dataset.typed) return;
-                el.dataset.typed = '1';
-
-                const message = <?= json_encode($bonbonQuizMessage ?? '') ?>;
-                const speed = 28;
-                let i = 0;
-                let done = false;
-
-                const cursor = document.createElement('span');
-                cursor.className = 'typing-cursor';
-                el.appendChild(cursor);
-
-                const skipEl = document.getElementById('skipQuizMsgTyping');
-                if (skipEl) skipEl.style.display = 'flex';
-
-                function finish() {
-                    if (done) return;
-                    done = true;
-                    cursor.remove();
-                    el.textContent = message;
-                    if (skipEl) skipEl.style.display = 'none';
-                    const btn = document.querySelector('#bonbonQuizMessageStage .btn-take-quiz');
-                    if (btn) btn.classList.add('btn-visible');
-                }
-                _bbQuizMsgFinish = finish;
-
-                function type() {
-                    if (done) return;
-                    if (i < message.length) {
-                        cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                        i++;
-                        setTimeout(type, speed);
-                    } else {
-                        setTimeout(finish, 200);
-                    }
-                }
-                type();
-            }
-
-            function skipBonbonQuizMsg() {
-                if (_bbQuizMsgFinish) _bbQuizMsgFinish();
-            }
-
-            // Entry point kept so the existing call from the splash-exit handler
-            // still works, and it also fires correctly on skip-splash reloads.
-            function startBonbonQuizTypewriter() {
-                <?php if ($quizAlreadyDone): ?>
+            const continueBtn = document.getElementById('btnQuizContinue');
+            if (continueBtn) {
+                continueBtn.addEventListener('click', function () {
+                    const greetingStage = document.getElementById('bonbonQuizGreetingStage');
+                    const messageStage = document.getElementById('bonbonQuizMessageStage');
+                    if (greetingStage) greetingStage.style.display = 'none';
+                    if (messageStage) messageStage.style.display = 'block';
                     typeQuizMessage();
-                <?php else: ?>
-                    startBonbonQuizGreetingTypewriter();
-                <?php endif; ?>
+                });
             }
+        });
+    </script>
 
-            onDomReady(function () {
-                if (!document.getElementById('quizCta')) return;
+    <script>
+        var _bbActGreetingFinish = null;
+        var _bbActMsgFinish = null;
 
-                if (document.documentElement.classList.contains('skip-splash')) {
-                    startBonbonQuizTypewriter();
-                }
+        function startBonbonActivityGreetingTypewriter() {
+            const el = document.getElementById('bonbonMessage-activity-greeting');
+            if (!el || el.dataset.typed) return;
+            el.dataset.typed = '1';
 
-                const continueBtn = document.getElementById('btnQuizContinue');
-                if (continueBtn) {
-                    continueBtn.addEventListener('click', function () {
-                        const greetingStage = document.getElementById('bonbonQuizGreetingStage');
-                        const messageStage = document.getElementById('bonbonQuizMessageStage');
-                        if (greetingStage) greetingStage.style.display = 'none';
-                        if (messageStage) messageStage.style.display = 'block';
-                        typeQuizMessage();
-                    });
-                }
-            });
-        </script>
+            const message = <?= json_encode($bonbonActivityGreeting ?? '') ?>;
+            const speed = 28;
+            let i = 0;
+            let done = false;
 
-        <script>
-            var _bbActGreetingFinish = null;
-            var _bbActMsgFinish = null;
+            const cursor = document.createElement('span');
+            cursor.className = 'typing-cursor';
+            el.appendChild(cursor);
 
-            function startBonbonActivityGreetingTypewriter() {
-                const el = document.getElementById('bonbonMessage-activity-greeting');
-                if (!el || el.dataset.typed) return;
-                el.dataset.typed = '1';
+            const skipEl = document.getElementById('skipActivityGreetingTyping');
+            if (skipEl) skipEl.style.display = 'flex';
 
-                const message = <?= json_encode($bonbonActivityGreeting ?? '') ?>;
-                const speed = 28;
-                let i = 0;
-                let done = false;
-
-                const cursor = document.createElement('span');
-                cursor.className = 'typing-cursor';
-                el.appendChild(cursor);
-
-                const skipEl = document.getElementById('skipActivityGreetingTyping');
-                if (skipEl) skipEl.style.display = 'flex';
-
-                function finish() {
-                    if (done) return;
-                    done = true;
-                    cursor.remove();
-                    el.textContent = message;
-                    if (skipEl) skipEl.style.display = 'none';
-                    const btn = document.getElementById('btnActivityContinue');
-                    if (btn) btn.classList.add('btn-visible');
-                }
-                _bbActGreetingFinish = finish;
-
-                function type() {
-                    if (done) return;
-                    if (i < message.length) {
-                        cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                        i++;
-                        setTimeout(type, speed);
-                    } else {
-                        setTimeout(finish, 200);
-                    }
-                }
-                type();
+            function finish() {
+                if (done) return;
+                done = true;
+                cursor.remove();
+                el.textContent = message;
+                if (skipEl) skipEl.style.display = 'none';
+                const btn = document.getElementById('btnActivityContinue');
+                if (btn) btn.classList.add('btn-visible');
             }
+            _bbActGreetingFinish = finish;
 
-            function skipBonbonActivityGreeting() {
-                if (_bbActGreetingFinish) _bbActGreetingFinish();
-            }
-
-            function startBonbonActivityTypewriter() {
-                const el = document.getElementById('bonbonMessage-activity');
-                if (!el || el.dataset.typed) return;
-                el.dataset.typed = '1';
-
-                const message = <?= json_encode($bonbonActivityMessage ?? '') ?>;
-                const speed = 28;
-                let i = 0;
-                let done = false;
-
-                const cursor = document.createElement('span');
-                cursor.className = 'typing-cursor';
-                el.appendChild(cursor);
-
-                const skipEl = document.getElementById('skipActivityMsgTyping');
-                if (skipEl) skipEl.style.display = 'flex';
-
-                function finish() {
-                    if (done) return;
-                    done = true;
-                    cursor.remove();
-                    el.textContent = message;
-                    if (skipEl) skipEl.style.display = 'none';
-                    const btn = document.querySelector('#bonbonActivityMessageStage .btn-take-quiz');
-                    if (btn) btn.classList.add('btn-visible');
+            function type() {
+                if (done) return;
+                if (i < message.length) {
+                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(finish, 200);
                 }
-                _bbActMsgFinish = finish;
-
-                function type() {
-                    if (done) return;
-                    if (i < message.length) {
-                        cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                        i++;
-                        setTimeout(type, speed);
-                    } else {
-                        setTimeout(finish, 200);
-                    }
-                }
-                type();
             }
+            type();
+        }
 
-            function skipBonbonActivityMsg() {
-                if (_bbActMsgFinish) _bbActMsgFinish();
+        function skipBonbonActivityGreeting() {
+            if (_bbActGreetingFinish) _bbActGreetingFinish();
+        }
+
+        function startBonbonActivityTypewriter() {
+            const el = document.getElementById('bonbonMessage-activity');
+            if (!el || el.dataset.typed) return;
+            el.dataset.typed = '1';
+
+            const message = <?= json_encode($bonbonActivityMessage ?? '') ?>;
+            const speed = 28;
+            let i = 0;
+            let done = false;
+
+            const cursor = document.createElement('span');
+            cursor.className = 'typing-cursor';
+            el.appendChild(cursor);
+
+            const skipEl = document.getElementById('skipActivityMsgTyping');
+            if (skipEl) skipEl.style.display = 'flex';
+
+            function finish() {
+                if (done) return;
+                done = true;
+                cursor.remove();
+                el.textContent = message;
+                if (skipEl) skipEl.style.display = 'none';
+                const btn = document.querySelector('#bonbonActivityMessageStage .btn-take-quiz');
+                if (btn) btn.classList.add('btn-visible');
             }
+            _bbActMsgFinish = finish;
 
-            onDomReady(function () {
-                if (!document.getElementById('bonbonMessage-activity-greeting')) return;
-
-                startBonbonActivityGreetingTypewriter();
-
-                const continueBtn = document.getElementById('btnActivityContinue');
-                if (continueBtn) {
-                    continueBtn.addEventListener('click', function () {
-                        const greetingStage = document.getElementById('bonbonActivityGreetingStage');
-                        const messageStage = document.getElementById('bonbonActivityMessageStage');
-                        if (greetingStage) greetingStage.style.display = 'none';
-                        if (messageStage) messageStage.style.display = 'block';
-                        startBonbonActivityTypewriter();
-                    });
+            function type() {
+                if (done) return;
+                if (i < message.length) {
+                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(finish, 200);
                 }
-            });
-        </script>
-
-        <script>
-            function startBonbonBubble2Typewriter() {
-                const el = document.getElementById('bonbonMessage2');
-                if (!el || el.dataset.typed) return;
-                el.dataset.typed = '1';
-
-                const message = "Ready to learn something new? Every lesson is an opportunity to build your knowledge and improve your skills. Stay curious, complete the activities and quizzes.";
-                const speed = 28;
-                let i = 0;
-
-                const cursor = document.createElement('span');
-                cursor.className = 'typing-cursor';
-                el.appendChild(cursor);
-
-                function type() {
-                    if (i < message.length) {
-                        cursor.insertAdjacentText('beforebegin', message.charAt(i));
-                        i++;
-                        setTimeout(type, speed);
-                    } else {
-                        setTimeout(() => cursor.remove(), 1200);
-                    }
-                }
-                type();
             }
+            type();
+        }
 
-            onDomReady(startBonbonBubble2Typewriter);
-        </script>
+        function skipBonbonActivityMsg() {
+            if (_bbActMsgFinish) _bbActMsgFinish();
+        }
 
-        <script>
-            (function () {
+        onDomReady(function () {
+            if (!document.getElementById('bonbonMessage-activity-greeting')) return;
 
-                const el = document.getElementById("bonbonMessage");
+            startBonbonActivityGreetingTypewriter();
 
-                const message = <?= json_encode("Welcome back, $splashFirstName! $splashMsg") ?>;
+            const continueBtn = document.getElementById('btnActivityContinue');
+            if (continueBtn) {
+                continueBtn.addEventListener('click', function () {
+                    const greetingStage = document.getElementById('bonbonActivityGreetingStage');
+                    const messageStage = document.getElementById('bonbonActivityMessageStage');
+                    if (greetingStage) greetingStage.style.display = 'none';
+                    if (messageStage) messageStage.style.display = 'block';
+                    startBonbonActivityTypewriter();
+                });
+            }
+        });
+    </script>
 
-                let i = 0;
-                const speed = 30;
+    <script>
+        function startBonbonBubble2Typewriter() {
+            const el = document.getElementById('bonbonMessage2');
+            if (!el || el.dataset.typed) return;
+            el.dataset.typed = '1';
 
-                function type() {
+            const message = "Ready to learn something new? Every lesson is an opportunity to build your knowledge and improve your skills. Stay curious, complete the activities and quizzes.";
+            const speed = 28;
+            let i = 0;
 
-                    if (i < message.length) {
+            const cursor = document.createElement('span');
+            cursor.className = 'typing-cursor';
+            el.appendChild(cursor);
 
-                        el.textContent += message.charAt(i);
-                        i++;
+            function type() {
+                if (i < message.length) {
+                    cursor.insertAdjacentText('beforebegin', message.charAt(i));
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(() => cursor.remove(), 1200);
+                }
+            }
+            type();
+        }
 
-                        setTimeout(type, speed);
+        onDomReady(startBonbonBubble2Typewriter);
+    </script>
 
-                    } else {
+    <script>
+        (function () {
 
-                        el.insertAdjacentHTML("afterend", `
+            const el = document.getElementById("bonbonMessage");
+
+            const message = <?= json_encode("Welcome back, $splashFirstName! $splashMsg") ?>;
+
+            let i = 0;
+            const speed = 30;
+
+            function type() {
+
+                if (i < message.length) {
+
+                    el.textContent += message.charAt(i);
+                    i++;
+
+                    setTimeout(type, speed);
+
+                } else {
+
+                    el.insertAdjacentHTML("afterend", `
                     <div class="speech-bubble-progress">
                         <div class="sb-progress-row">
                             <span class="sbp-label">Progress</span>
@@ -8981,191 +9418,190 @@ function ddIconForLabel($label)
                     </button>
                     `);
 
+                    requestAnimationFrame(function () {
+                        var fill = document.getElementById('sbProgressFill');
+                        if (!fill) return;
                         requestAnimationFrame(function () {
-                            var fill = document.getElementById('sbProgressFill');
-                            if (!fill) return;
-                            requestAnimationFrame(function () {
-                                fill.style.width = "<?= $progressPct ?>%";
-                            });
+                            fill.style.width = "<?= $progressPct ?>%";
                         });
-
-                    }
-
-                }
-
-                if (!document.documentElement.classList.contains('skip-splash')) {
-                    type();
-                }
-
-            })();
-        </script>
-
-        <script>
-            fetch('/learning_management/public/?url=mark_flashcards_viewed', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'lesson_id=' + <?= (int) $lessonId ?>
-            });
-        </script>
-
-        <script>
-            var LESSON_DATA = {
-                lessonId: <?= (int) $lessonId ?>,
-                moduleId: <?= (int) $moduleId ?>,
-                subject: '<?= htmlspecialchars($subject) ?>',
-                studentId: <?= (int) $studentId ?>,
-                activities: <?= json_encode(array_values(array_map(function ($d) {
-                    return [
-                        'id' => (int) $d['activity']['id'],
-                        'required' => count($d['questions']),
-                        'done' => ($d['submission'] !== null),
-                        'questions' => array_map(function ($q) {
-                            return [
-                                'id' => (int) $q['id'],
-                                'question' => $q['question'],
-                                'question_type' => $q['question_type'],
-                                'choice_a' => $q['choice_a'] ?? null,
-                                'choice_b' => $q['choice_b'] ?? null,
-                                'choice_c' => $q['choice_c'] ?? null,
-                                'choice_d' => $q['choice_d'] ?? null,
-                                'correct_ans' => $q['correct_ans'] ?? null,
-                                'model_answer' => $q['model_answer'] ?? null,
-                            ];
-                        }, $d['questions']),
-                    ];
-                }, $activityData))) ?>,
-                quizzes: <?= json_encode(array_values(array_map(function ($d) {
-                    return [
-                        'id' => (int) $d['quiz']['id'],
-                        'required' => count($d['questions']),
-                        'passing_score' => (int) $d['quiz']['passing_score'],
-                        'done' => ($d['result'] !== null),
-                    ];
-                }, $quizData))) ?>,
-                dragdrops: <?= json_encode(array_map(function ($title, $d) {
-                    return [
-                        'title' => $title,
-                        'required' => count($d['items']),
-                        'done' => ($d['submission'] !== null),
-                    ];
-                }, array_keys($dragDropData), $dragDropData)) ?>,
-
-                arrangesteps: <?= json_encode(array_map(function ($title, $d) {
-                    return [
-                        'title' => $title,
-                        'required' => count($d['steps']),
-                        'done' => ($d['submission'] !== null),
-                    ];
-                }, array_keys($arrangeStepsData), $arrangeStepsData)) ?>
-            };
-
-            (function () {
-                if (typeof LESSON_DATA === 'undefined' || !LESSON_DATA.lessonId) return;
-                var flagKey = 'quiz_open_lesson_' + LESSON_DATA.lessonId;
-
-                if (sessionStorage.getItem(flagKey) === '1') {
-                    document.addEventListener('DOMContentLoaded', function () {
-                        if (document.getElementById('section-quizzes')) {
-                            openQuizStage();
-                        }
                     });
-                }
-            })();
 
-            // PASTE THE ACTIVITY IIFE HERE — this is the position that actually works
-            (function () {
-                if (typeof LESSON_DATA === 'undefined' || !LESSON_DATA.lessonId) return;
-                var actFlagKey = 'activity_open_lesson_' + LESSON_DATA.lessonId;
-
-                if (sessionStorage.getItem(actFlagKey) === '1') {
-                    document.addEventListener('DOMContentLoaded', function () {
-                        if (document.getElementById('section-activity-stage')) {
-                            openActivityStage();
-                        }
-                    });
                 }
-            })();
 
-            function scrollToSection(id) {
-                var el = document.getElementById(id);
-                if (!el) return;
-                var main = document.querySelector('.lessons-main');
-                if (main) {
-                    var offset = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 16;
-                    main.scrollTo({ top: offset, behavior: 'smooth' });
-                } else {
-                    el.scrollIntoView({ behavior: 'smooth' });
-                }
             }
-        </script>
 
-        <script>
-            (function () {
-                var splash = document.getElementById('moduleSplash');
-                var shell = document.getElementById('lessonsShell');
+            if (!document.documentElement.classList.contains('skip-splash')) {
+                type();
+            }
 
-                if (!splash || !shell) return;
+        })();
+    </script>
 
-                splash.addEventListener('click', function (e) {
-                    var btn = e.target.closest('#splashContinueBtn');
-                    if (!btn) return;
+    <script>
+        fetch('/learning_management/public/?url=mark_flashcards_viewed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'lesson_id=' + <?= (int) $lessonId ?>
+        });
+    </script>
 
-                    sessionStorage.setItem('splash_dismissed_module_<?= (int) $moduleId ?>', '1');
+    <script>
+        var LESSON_DATA = {
+            lessonId: <?= (int) $lessonId ?>,
+            moduleId: <?= (int) $moduleId ?>,
+            subject: '<?= htmlspecialchars($subject) ?>',
+            studentId: <?= (int) $studentId ?>,
+            activities: <?= json_encode(array_values(array_map(function ($d) {
+                return [
+                    'id' => (int) $d['activity']['id'],
+                    'required' => count($d['questions']),
+                    'done' => ($d['submission'] !== null),
+                    'questions' => array_map(function ($q) {
+                        return [
+                            'id' => (int) $q['id'],
+                            'question' => $q['question'],
+                            'question_type' => $q['question_type'],
+                            'choice_a' => $q['choice_a'] ?? null,
+                            'choice_b' => $q['choice_b'] ?? null,
+                            'choice_c' => $q['choice_c'] ?? null,
+                            'choice_d' => $q['choice_d'] ?? null,
+                            'correct_ans' => $q['correct_ans'] ?? null,
+                            'model_answer' => $q['model_answer'] ?? null,
+                        ];
+                    }, $d['questions']),
+                ];
+            }, $activityData))) ?>,
+            quizzes: <?= json_encode(array_values(array_map(function ($d) {
+                return [
+                    'id' => (int) $d['quiz']['id'],
+                    'required' => count($d['questions']),
+                    'passing_score' => (int) $d['quiz']['passing_score'],
+                    'done' => ($d['result'] !== null),
+                ];
+            }, $quizData))) ?>,
+            dragdrops: <?= json_encode(array_map(function ($title, $d) {
+                return [
+                    'title' => $title,
+                    'required' => count($d['items']),
+                    'done' => ($d['submission'] !== null),
+                ];
+            }, array_keys($dragDropData), $dragDropData)) ?>,
 
-                    splash.classList.add('splash-exit');
-                    setTimeout(function () {
-                        splash.style.display = 'none';
-                        shell.classList.add('shell-visible');
-                        shell.classList.remove('shell-scroll-lock');
-                        startBonbonBubble2Typewriter();
-                        startBonbonBubble3Typewriter();
-                        startBonbonQuizTypewriter();
-                    }, 460);
-                });
-            })();
-        </script>
+            arrangesteps: <?= json_encode(array_map(function ($title, $d) {
+                return [
+                    'title' => $title,
+                    'required' => count($d['steps']),
+                    'done' => ($d['submission'] !== null),
+                ];
+            }, array_keys($arrangeStepsData), $arrangeStepsData)) ?>
+        };
 
-        <script>
-            document.querySelectorAll('.dd-stage-section').forEach(function (section) {
-                var wrap = section.previousElementSibling; // content-quiz-cta
-                if (!wrap || !wrap.classList.contains('content-quiz-cta')) return;
+        (function () {
+            if (typeof LESSON_DATA === 'undefined' || !LESSON_DATA.lessonId) return;
+            var flagKey = 'quiz_open_lesson_' + LESSON_DATA.lessonId;
 
-                var greetEl = wrap.querySelector('.bonbon-dd-greeting-text');
-                var msgEl = wrap.querySelector('.bonbon-dd-message-text');
-                var greetStage = wrap.querySelector('.bonbon-dd-greeting-stage');
-                var msgStage = wrap.querySelector('.bonbon-dd-message-stage');
-                var continueBtn = wrap.querySelector('.btn-dd-continue');
-                var skipGreet = wrap.querySelector('.skip-dd-greeting');
-                var skipMsg = wrap.querySelector('.skip-dd-msg');
-
-                function typeInto(el, text, onDone, skipEl) {
-                    if (el.dataset.typed) return;
-                    el.dataset.typed = '1';
-                    var i = 0, done = false;
-                    var cursor = document.createElement('span');
-                    cursor.className = 'typing-cursor';
-                    el.appendChild(cursor);
-                    if (skipEl) skipEl.style.display = 'flex';
-
-                    function finish() {
-                        if (done) return;
-                        done = true;
-                        cursor.remove();
-                        el.textContent = text;
-                        if (skipEl) skipEl.style.display = 'none';
-                        if (onDone) onDone();
+            if (sessionStorage.getItem(flagKey) === '1') {
+                document.addEventListener('DOMContentLoaded', function () {
+                    if (document.getElementById('section-quizzes')) {
+                        openQuizStage();
                     }
-                    if (skipEl) skipEl.onclick = finish;
+                });
+            }
+        })();
 
-                    (function type() {
-                        if (done) return;
-                        if (i < text.length) { cursor.insertAdjacentText('beforebegin', text.charAt(i)); i++; setTimeout(type, 28); }
-                        else setTimeout(finish, 200);
-                    })();
+        (function () {
+            if (typeof LESSON_DATA === 'undefined' || !LESSON_DATA.lessonId) return;
+            var actFlagKey = 'activity_open_lesson_' + LESSON_DATA.lessonId;
+
+            if (sessionStorage.getItem(actFlagKey) === '1') {
+                document.addEventListener('DOMContentLoaded', function () {
+                    if (document.getElementById('section-activity-stage')) {
+                        openActivityStage();
+                    }
+                });
+            }
+        })();
+
+        function scrollToSection(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            var main = document.querySelector('.lessons-main');
+            if (main) {
+                var offset = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 16;
+                main.scrollTo({ top: offset, behavior: 'smooth' });
+            } else {
+                el.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+    </script>
+
+    <script>
+        (function () {
+            var splash = document.getElementById('moduleSplash');
+            var shell = document.getElementById('lessonsShell');
+
+            if (!splash || !shell) return;
+
+            splash.addEventListener('click', function (e) {
+                var btn = e.target.closest('#splashContinueBtn');
+                if (!btn) return;
+
+                sessionStorage.setItem('splash_dismissed_module_<?= (int) $moduleId ?>', '1');
+
+                splash.classList.add('splash-exit');
+                setTimeout(function () {
+                    splash.style.display = 'none';
+                    shell.classList.add('shell-visible');
+                    shell.classList.remove('shell-scroll-lock');
+                    startBonbonBubble2Typewriter();
+                    startBonbonBubble3Typewriter();
+                    startBonbonQuizTypewriter();
+                }, 460);
+            });
+        })();
+    </script>
+
+    <script>
+        document.querySelectorAll('.dd-stage-section').forEach(function (section) {
+            var wrap = section.previousElementSibling; // content-quiz-cta
+            if (!wrap || !wrap.classList.contains('content-quiz-cta')) return;
+
+            var greetEl = wrap.querySelector('.bonbon-dd-greeting-text');
+            var msgEl = wrap.querySelector('.bonbon-dd-message-text');
+            var greetStage = wrap.querySelector('.bonbon-dd-greeting-stage');
+            var msgStage = wrap.querySelector('.bonbon-dd-message-stage');
+            var continueBtn = wrap.querySelector('.btn-dd-continue');
+            var skipGreet = wrap.querySelector('.skip-dd-greeting');
+            var skipMsg = wrap.querySelector('.skip-dd-msg');
+
+            function typeInto(el, text, onDone, skipEl) {
+                if (el.dataset.typed) return;
+                el.dataset.typed = '1';
+                var i = 0, done = false;
+                var cursor = document.createElement('span');
+                cursor.className = 'typing-cursor';
+                el.appendChild(cursor);
+                if (skipEl) skipEl.style.display = 'flex';
+
+                function finish() {
+                    if (done) return;
+                    done = true;
+                    cursor.remove();
+                    el.textContent = text;
+                    if (skipEl) skipEl.style.display = 'none';
+                    if (onDone) onDone();
                 }
+                if (skipEl) skipEl.onclick = finish;
 
-                typeInto(greetEl, <?php /* not php here, static JS below */ ?> greetEl.dataset.msg || greetEl.textContent, function () {
-                    if (continueBtn) continueBtn.classList.add('btn-visible');
+                (function type() {
+                    if (done) return;
+                    if (i < text.length) { cursor.insertAdjacentText('beforebegin', text.charAt(i)); i++; setTimeout(type, 28); }
+                    else setTimeout(finish, 200);
+                })();
+            }
+
+            typeInto(greetEl, greetEl.dataset.msg || greetEl.textContent, function () {
+                if (continueBtn) continueBtn.classList.add('btn-visible');
             }, skipGreet);
 
             if (continueBtn) {
@@ -9178,187 +9614,397 @@ function ddIconForLabel($label)
                     }, skipMsg);
                 });
             }
-            });
-        </script>
+        });
+    </script>
 
+    <script>
+        document.querySelectorAll('.arr-stage-section').forEach(function (section) {
+            var wrap = section.previousElementSibling;
+            if (!wrap || !wrap.classList.contains('content-quiz-cta')) return;
+
+            var greetEl = wrap.querySelector('.bonbon-arr-greeting-text');
+            var msgEl = wrap.querySelector('.bonbon-arr-message-text');
+            var greetStage = wrap.querySelector('.bonbon-arr-greeting-stage');
+            var msgStage = wrap.querySelector('.bonbon-arr-message-stage');
+            var continueBtn = wrap.querySelector('.btn-arr-continue');
+            var skipGreet = wrap.querySelector('.skip-arr-greeting');
+            var skipMsg = wrap.querySelector('.skip-arr-msg');
+
+            function typeInto(el, text, onDone, skipEl) {
+                if (el.dataset.typed) return;
+                el.dataset.typed = '1';
+                var i = 0, done = false;
+                var cursor = document.createElement('span');
+                cursor.className = 'typing-cursor';
+                el.appendChild(cursor);
+                if (skipEl) skipEl.style.display = 'flex';
+
+                function finish() {
+                    if (done) return;
+                    done = true;
+                    cursor.remove();
+                    el.textContent = text;
+                    if (skipEl) skipEl.style.display = 'none';
+                    if (onDone) onDone();
+                }
+                if (skipEl) skipEl.onclick = finish;
+
+                (function type() {
+                    if (done) return;
+                    if (i < text.length) { cursor.insertAdjacentText('beforebegin', text.charAt(i)); i++; setTimeout(type, 28); }
+                    else setTimeout(finish, 200);
+                })();
+            }
+
+            typeInto(greetEl, greetEl.dataset.msg || greetEl.textContent, function () {
+                if (continueBtn) continueBtn.classList.add('btn-visible');
+            }, skipGreet);
+
+            if (continueBtn) {
+                continueBtn.addEventListener('click', function () {
+                    greetStage.style.display = 'none';
+                    msgStage.style.display = 'block';
+                    typeInto(msgEl, msgEl.dataset.msg || msgEl.textContent, function () {
+                        var takeBtn = wrap.querySelector('.btn-take-quiz');
+                        if (takeBtn) takeBtn.classList.add('btn-visible');
+                    }, skipMsg);
+                });
+            }
+        });
+    </script>
+
+    <script>
+        document.querySelectorAll('.cp-stage-section').forEach(function (section) {
+            var wrap = section.previousElementSibling;
+            if (!wrap || !wrap.classList.contains('content-quiz-cta')) return;
+
+            var greetEl = wrap.querySelector('.bonbon-cp-greeting-text');
+            var msgEl = wrap.querySelector('.bonbon-cp-message-text');
+            var greetStage = wrap.querySelector('.bonbon-cp-greeting-stage');
+            var msgStage = wrap.querySelector('.bonbon-cp-message-stage');
+            var continueBtn = wrap.querySelector('.btn-cp-continue');
+            var skipGreet = wrap.querySelector('.skip-cp-greeting');
+            var skipMsg = wrap.querySelector('.skip-cp-msg');
+
+            function typeInto(el, text, onDone, skipEl) {
+                if (el.dataset.typed) return;
+                el.dataset.typed = '1';
+                var i = 0, done = false;
+                var cursor = document.createElement('span');
+                cursor.className = 'typing-cursor';
+                el.appendChild(cursor);
+                if (skipEl) skipEl.style.display = 'flex';
+
+                function finish() {
+                    if (done) return;
+                    done = true;
+                    cursor.remove();
+                    el.textContent = text;
+                    if (skipEl) skipEl.style.display = 'none';
+                    if (onDone) onDone();
+                }
+                if (skipEl) skipEl.onclick = finish;
+
+                (function type() {
+                    if (done) return;
+                    if (i < text.length) { cursor.insertAdjacentText('beforebegin', text.charAt(i)); i++; setTimeout(type, 28); }
+                    else setTimeout(finish, 200);
+                })();
+            }
+
+            typeInto(greetEl, greetEl.dataset.msg || greetEl.textContent, function () {
+                if (continueBtn) continueBtn.classList.add('btn-visible');
+            }, skipGreet);
+
+            if (continueBtn) {
+                continueBtn.addEventListener('click', function () {
+                    greetStage.style.display = 'none';
+                    msgStage.style.display = 'block';
+                    typeInto(msgEl, msgEl.dataset.msg || msgEl.textContent, function () {
+                        var takeBtn = wrap.querySelector('.btn-take-quiz');
+                        if (takeBtn) takeBtn.classList.add('btn-visible');
+                    }, skipMsg);
+                });
+            }
+        });
+    </script>
+
+    <?php $hasActiveQuiz = !empty($quizData) && isset($firstQzDone) && !$firstQzDone; ?>
+    <?php if ($hasActiveQuiz): ?>
         <script>
-            document.querySelectorAll('.arr-stage-section').forEach(function (section) {
-                var wrap = section.previousElementSibling;
-                if (!wrap || !wrap.classList.contains('content-quiz-cta')) return;
-
-                var greetEl = wrap.querySelector('.bonbon-arr-greeting-text');
-                var msgEl = wrap.querySelector('.bonbon-arr-message-text');
-                var greetStage = wrap.querySelector('.bonbon-arr-greeting-stage');
-                var msgStage = wrap.querySelector('.bonbon-arr-message-stage');
-                var continueBtn = wrap.querySelector('.btn-arr-continue');
-                var skipGreet = wrap.querySelector('.skip-arr-greeting');
-                var skipMsg = wrap.querySelector('.skip-arr-msg');
-
-                function typeInto(el, text, onDone, skipEl) {
-                    if (el.dataset.typed) return;
-                    el.dataset.typed = '1';
-                    var i = 0, done = false;
-                    var cursor = document.createElement('span');
-                    cursor.className = 'typing-cursor';
-                    el.appendChild(cursor);
-                    if (skipEl) skipEl.style.display = 'flex';
-
-                    function finish() {
-                        if (done) return;
-                        done = true;
-                        cursor.remove();
-                        el.textContent = text;
-                        if (skipEl) skipEl.style.display = 'none';
-                        if (onDone) onDone();
-                    }
-                    if (skipEl) skipEl.onclick = finish;
-
-                    (function type() {
-                        if (done) return;
-                        if (i < text.length) { cursor.insertAdjacentText('beforebegin', text.charAt(i)); i++; setTimeout(type, 28); }
-                        else setTimeout(finish, 200);
-                    })();
-                }
-
-                typeInto(greetEl, greetEl.dataset.msg || greetEl.textContent, function () {
-                    if (continueBtn) continueBtn.classList.add('btn-visible');
-                }, skipGreet);
-
-                if (continueBtn) {
-                    continueBtn.addEventListener('click', function () {
-                        greetStage.style.display = 'none';
-                        msgStage.style.display = 'block';
-                        typeInto(msgEl, msgEl.dataset.msg || msgEl.textContent, function () {
-                            var takeBtn = wrap.querySelector('.btn-take-quiz');
-                            if (takeBtn) takeBtn.classList.add('btn-visible');
-                        }, skipMsg);
-                    });
-                }
-            });
-        </script>
-
-
-
-        <script>
-            document.querySelectorAll('.cp-stage-section').forEach(function (section) {
-                var wrap = section.previousElementSibling;
-                if (!wrap || !wrap.classList.contains('content-quiz-cta')) return;
-
-                var greetEl = wrap.querySelector('.bonbon-cp-greeting-text');
-                var msgEl = wrap.querySelector('.bonbon-cp-message-text');
-                var greetStage = wrap.querySelector('.bonbon-cp-greeting-stage');
-                var msgStage = wrap.querySelector('.bonbon-cp-message-stage');
-                var continueBtn = wrap.querySelector('.btn-cp-continue');
-                var skipGreet = wrap.querySelector('.skip-cp-greeting');
-                var skipMsg = wrap.querySelector('.skip-cp-msg');
-
-                function typeInto(el, text, onDone, skipEl) {
-                    if (el.dataset.typed) return;
-                    el.dataset.typed = '1';
-                    var i = 0, done = false;
-                    var cursor = document.createElement('span');
-                    cursor.className = 'typing-cursor';
-                    el.appendChild(cursor);
-                    if (skipEl) skipEl.style.display = 'flex';
-
-                    function finish() {
-                        if (done) return;
-                        done = true;
-                        cursor.remove();
-                        el.textContent = text;
-                        if (skipEl) skipEl.style.display = 'none';
-                        if (onDone) onDone();
-                    }
-                    if (skipEl) skipEl.onclick = finish;
-
-                    (function type() {
-                        if (done) return;
-                        if (i < text.length) { cursor.insertAdjacentText('beforebegin', text.charAt(i)); i++; setTimeout(type, 28); }
-                        else setTimeout(finish, 200);
-                    })();
-                }
-
-                typeInto(greetEl, greetEl.dataset.msg || greetEl.textContent, function () {
-                    if (continueBtn) continueBtn.classList.add('btn-visible');
-                }, skipGreet);
-
-                if (continueBtn) {
-                    continueBtn.addEventListener('click', function () {
-                        greetStage.style.display = 'none';
-                        msgStage.style.display = 'block';
-                        typeInto(msgEl, msgEl.dataset.msg || msgEl.textContent, function () {
-                            var takeBtn = wrap.querySelector('.btn-take-quiz');
-                            if (takeBtn) takeBtn.classList.add('btn-visible');
-                        }, skipMsg);
-                    });
-                }
-            });
-        </script>
-
-        <script>
-            (function () {
-                var moduleId = <?= (int) ($moduleId ?? 0) ?>;
-                var viewKey = 'lessons_view_module_' + moduleId;
+            document.addEventListener('DOMContentLoaded', function () {
                 var shell = document.getElementById('lessonsShell');
-                var backBtns = document.querySelectorAll('.js-back-to-list');
+                var isSkip = document.documentElement.classList.contains('skip-splash');
+                if (shell && !isSkip) {
+                    shell.classList.add('shell-scroll-lock');
+                }
+            });
+        </script>
+    <?php endif; ?>
 
-                if (!shell) return;
+    <script>
+        (function () {
+            var PAGES = [];
+            var cur = -1;
+            var main, pgPrev, pgNext, pgCount, lessonPrev, lessonNext;
 
-                function applyView(view) {
-                    shell.classList.remove('view-list', 'view-lesson');
-                    shell.classList.add(view === 'lesson' ? 'view-lesson' : 'view-list');
-                    if (view === 'lesson') {
-                        startBonbonBubble3Typewriter();
+            function resetScroll() {
+                if (main) main.scrollTop = 0;
+                window.scrollTo(0, 0);
+                document.documentElement.scrollTop = 0;
+                document.body.scrollTop = 0;
+            }
+
+            function storeKey() {
+                var id = (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) ? LESSON_DATA.lessonId : 0;
+                return 'ls_part_lesson_' + id;
+            }
+
+            // The .ls-page that holds an anchor id (the anchor can be the page itself or inside it)
+            function pageOf(anchor) {
+                var el = anchor ? document.getElementById(anchor) : null;
+                if (!el) return null;
+                return el.classList.contains('ls-page') ? el : el.closest('.ls-page');
+            }
+
+            function sideLinks() {
+                return Array.prototype.slice.call(
+                    document.querySelectorAll('.ls-lesson.is-active a.ls-part[data-anchor]')
+                );
+            }
+
+            // Name used in the address bar (#...) so a reload comes back to the same part
+            function anchorFor(page) {
+                var link = sideLinks().filter(function (a) { return pageOf(a.dataset.anchor) === page; })[0];
+                return link ? link.dataset.anchor : (page.id || '');
+            }
+
+            // Stop a YouTube video when its part is hidden
+            function stopVideos(page) {
+                if (!page) return;
+                page.querySelectorAll('iframe').forEach(function (f) {
+                    var src = f.getAttribute('src');
+                    if (src) f.setAttribute('src', src);
+                });
+            }
+
+            /* ---------- Part progress (saved in this browser) ----------
+               A reading part (text, images, video, flashcards) counts as done
+               once the student moves past it with Next / the sidebar.
+               Quiz, activity and games stay done only when submitted. */
+            function sid() {
+                return (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.studentId) ? LESSON_DATA.studentId : 0;
+            }
+            function viewedKey(lessonId) { return 'ls_viewed_' + sid() + '_' + lessonId; }
+            function lastKey() { return 'ls_last_' + sid() + '_' + (LESSON_DATA ? LESSON_DATA.lessonId : 0); }
+
+            function getViewed(lessonId) {
+                try { return JSON.parse(localStorage.getItem(viewedKey(lessonId)) || '[]'); } catch (e) { return []; }
+            }
+            function addViewed(lessonId, anchor) {
+                if (!anchor) return;
+                var list = getViewed(lessonId);
+                if (list.indexOf(anchor) === -1) {
+                    list.push(anchor);
+                    try { localStorage.setItem(viewedKey(lessonId), JSON.stringify(list)); } catch (e) { }
+                }
+            }
+            function isReadingAnchor(anchor) {
+                return /^block-/.test(anchor) || anchor === 'section-flashcards';
+            }
+            function markPageViewed(page) {
+                if (!page || typeof LESSON_DATA === 'undefined') return;
+                // every sidebar item that points into this part
+                sideLinks().forEach(function (a) {
+                    if (pageOf(a.dataset.anchor) === page && isReadingAnchor(a.dataset.anchor)) {
+                        addViewed(LESSON_DATA.lessonId, a.dataset.anchor);
+                    }
+                });
+            }
+
+            // Repaint dots + "x/y done" for every lesson in the sidebar
+            function refreshSidebarProgress() {
+                document.querySelectorAll('.ls-side .ls-lesson').forEach(function (det) {
+                    var links = Array.prototype.slice.call(det.querySelectorAll('a.ls-part:not(.ls-part-open)'));
+                    if (!links.length) return;
+
+                    var lessonId = null;
+                    if (det.classList.contains('is-active')) {
+                        lessonId = LESSON_DATA.lessonId;
+                    } else {
+                        var m = (links[0].getAttribute('href') || '').match(/[?&]lesson=(\d+)/);
+                        if (m) lessonId = parseInt(m[1], 10);
+                    }
+                    if (!lessonId) return;
+                    var viewed = getViewed(lessonId);
+
+                    var done = 0;
+                    links.forEach(function (a) {
+                        var anchor = a.dataset.anchor || (a.getAttribute('href') || '').split('#')[1] || '';
+                        var dot = a.querySelector('.ls-part-status');
+                        if (!dot) return;
+                        if (isReadingAnchor(anchor) && viewed.indexOf(anchor) !== -1) {
+                            dot.classList.add('done');
+                            dot.classList.remove('current');
+                        }
+                        if (dot.classList.contains('done')) done++;
+                    });
+
+                    var meta = det.querySelector('.ls-lesson-meta');
+                    if (meta) {
+                        var pct = Math.round(done / links.length * 100);
+                        meta.innerHTML = '<span class="ls-mini-track"><span style="width:' + pct + '%"></span></span> '
+                            + done + '/' + links.length + ' done';
+                    }
+                });
+            }
+
+            function show(i, scrollTop) {
+                if (!PAGES.length) return;
+                i = Math.max(0, Math.min(PAGES.length - 1, i));
+                if (cur !== -1 && cur !== i) stopVideos(PAGES[cur]);
+                if (cur !== -1 && i > cur) {
+                    // moving forward: everything up to the part we leave is read
+                    for (var k = 0; k <= cur && k < i; k++) markPageViewed(PAGES[k]);
+                    refreshSidebarProgress();
+                }
+                cur = i;
+
+                PAGES.forEach(function (p, k) { p.classList.toggle('is-shown', k === i); });
+
+                // Lesson badge + topic title only on the first part
+                var titleRow = document.querySelector('.lesson-title-row');
+                if (titleRow) titleRow.style.display = (i === 0) ? '' : 'none';
+                var page = PAGES[i];
+
+                // Highlight the matching item(s) in the sidebar
+                sideLinks().forEach(function (a) {
+                    a.classList.toggle('is-reading', pageOf(a.dataset.anchor) === page);
+                });
+
+                // Bottom buttons
+                var first = (i === 0);
+                var last = (i === PAGES.length - 1);
+                if (pgPrev) pgPrev.style.display = first ? 'none' : '';
+                if (pgNext) pgNext.style.display = last ? 'none' : '';
+                if (lessonPrev) lessonPrev.style.display = first ? '' : 'none';
+                if (lessonNext) lessonNext.style.display = last ? '' : 'none';
+                if (pgCount) pgCount.textContent = 'Part ' + (i + 1) + ' of ' + PAGES.length;
+
+                // Remember where we are
+                try { sessionStorage.setItem(storeKey(), String(i)); } catch (e) { }
+                var lastA = anchorFor(page);
+                try { if (lastA) localStorage.setItem(lastKey(), lastA); } catch (e) { }
+                var a = anchorFor(page);
+                if (a) history.replaceState(null, '', '#' + a);
+
+                if (scrollTop) resetScroll();
+            }
+
+            function buildNav() {
+                var nav = document.querySelector('.lesson-bottom-nav');
+                if (!nav) return;
+
+                var kids = Array.prototype.slice.call(nav.children); // [Prev lesson or <span>, Next lesson / Finish]
+                lessonPrev = kids[0] || null;
+                lessonNext = kids[1] || null;
+
+                pgPrev = document.createElement('button');
+                pgPrev.type = 'button';
+                pgPrev.className = 'ls-pg-btn ls-pg-prev';
+                pgPrev.innerHTML = '<i class="fa fa-arrow-left"></i> Previous';
+                pgPrev.addEventListener('click', function () { show(cur - 1, true); });
+
+                pgNext = document.createElement('button');
+                pgNext.type = 'button';
+                pgNext.className = 'ls-pg-btn ls-pg-next';
+                pgNext.innerHTML = 'Next <i class="fa fa-arrow-right"></i>';
+                pgNext.addEventListener('click', function () { show(cur + 1, true); });
+
+                pgCount = document.createElement('span');
+                pgCount.className = 'ls-pg-count';
+
+                var left = document.createElement('div');
+                left.className = 'ls-nav-group';
+                left.appendChild(pgPrev);
+                if (lessonPrev) left.appendChild(lessonPrev);
+
+                var right = document.createElement('div');
+                right.className = 'ls-nav-group';
+                right.appendChild(pgNext);
+                if (lessonNext) right.appendChild(lessonNext);
+
+                nav.appendChild(left);
+                nav.appendChild(pgCount);
+                nav.appendChild(right);
+            }
+
+            // Sidebar: clicking a part of the open lesson shows that part
+            document.addEventListener('click', function (e) {
+                var link = e.target.closest('.ls-side a.ls-part[data-anchor]');
+                if (!link || !PAGES.length) return;
+                var page = pageOf(link.dataset.anchor);
+                if (!page) return;
+                e.preventDefault();
+                show(PAGES.indexOf(page), true);
+                var t = document.getElementById('lsSideToggle');
+                if (t) t.checked = false; // close the drawer on phones
+            });
+
+            document.addEventListener('DOMContentLoaded', function () {
+                var wrap = document.querySelector('.lessons-content-wrap');
+                if (!wrap) return;
+
+                PAGES = Array.prototype.slice.call(wrap.querySelectorAll('.ls-page'));
+                if (!PAGES.length) return;
+
+                main = document.getElementById('lessonsShell');
+                wrap.classList.add('ls-paged');
+                buildNav();
+
+                // Keep the open lesson visible in the sidebar list
+                var scroller = document.getElementById('lsSideScroll');
+                var active = scroller && scroller.querySelector('.ls-lesson.is-active');
+                if (scroller && active) scroller.scrollTop = Math.max(0, active.offsetTop - 70);
+
+                // Only one highlighted item: the part on screen
+                document.querySelectorAll('.ls-part.is-current').forEach(function (a) {
+                    a.classList.remove('is-current');
+                });
+
+                // Start on: the part in the address bar → the last part viewed → the first part
+                var start = 0;
+                var hashPage = pageOf(decodeURIComponent((location.hash || '').slice(1)));
+                if (hashPage) {
+                    start = PAGES.indexOf(hashPage);
+                } else {
+                    // resume where the student stopped last time (kept between visits)
+                    var lastPage = null;
+                    try { lastPage = pageOf(localStorage.getItem(lastKey())); } catch (e) { }
+                    if (lastPage) {
+                        start = PAGES.indexOf(lastPage);
+                    } else {
+                        var saved = parseInt(sessionStorage.getItem(storeKey()), 10);
+                        if (!isNaN(saved)) start = saved;
                     }
                 }
+                refreshSidebarProgress();
+                show(start, true);
 
-                var savedView = 'lesson'; // preview: always show the lesson itself
-                applyView(savedView);
-
-                document.querySelectorAll('.sb-nav-item').forEach(function (item) {
-                    item.addEventListener('click', function (e) {
-                        sessionStorage.setItem(viewKey, 'lesson');
-                        if (item.classList.contains('active')) {
-                            e.preventDefault();
-                            applyView('lesson');
-                        }
-                    });
+                // Chrome jumps to the #fragment after load, so reset the scroll again once it's done
+                if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+                window.addEventListener('load', function () {
+                    resetScroll();
+                    setTimeout(resetScroll, 150);
                 });
+            });
+        })();
+    </script>
 
-                ['prevBtn', 'nextBtn'].forEach(function (id) {
-                    var el = document.getElementById(id);
-                    if (el && el.tagName === 'A') {
-                        el.addEventListener('click', function () {
-                            sessionStorage.setItem(viewKey, 'lesson');
-                        });
-                    }
-                });
-
-                backBtns.forEach(function (backBtn) {
-                    backBtn.addEventListener('click', function () {
-                        sessionStorage.setItem(viewKey, 'list');
-                        applyView('list');
-                    });
-                });
-            })();
-        </script>
-
-        <?php $hasActiveQuiz = !empty($quizData) && isset($firstQzDone) && !$firstQzDone; ?>
-        <?php if ($hasActiveQuiz): ?>
-            <script>
-                document.addEventListener('DOMContentLoaded', function () {
-                    var shell = document.getElementById('lessonsShell');
-                    var isSkip = document.documentElement.classList.contains('skip-splash');
-                    if (shell && !isSkip) {
-                        shell.classList.add('shell-scroll-lock');
-                    }
-                });
-            </script>
-        <?php endif; ?>
-
-        <script src="../js_folder/lessons.js?v=<?= time() ?>"></script>
-        <script src="../js_folder/lesson_preview.js?v=<?= time() ?>"></script>
-        <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
+    <script src="../js_folder/lessons.js?v=<?= time() ?>"></script>
+    <script src="../js_folder/lesson_preview.js?v=<?= time() ?>"></script>
+    <!-- PASTE the student page's "PAGES / show() / buildNav()" paging script HERE -->
+    <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
 </body>
 
 

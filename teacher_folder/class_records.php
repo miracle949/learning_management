@@ -536,7 +536,9 @@
 
         <div class="rightbar">
             <div class="navbar-bread">
-                <?php include("../components/burder-button.php"); ?>
+                <div class="burger-notification">
+                    <?php include("../components/burder-button.php"); ?>
+                </div>
                 <div class="bread-crambs desktop">
                     Dashboard
                     <i class="fa fa-chevron-right"></i>

@@ -1289,10 +1289,3 @@ button .fa {
     flex-shrink: 0;
     min-width: 30px;
 }
-
-@media only screen and (max-width: 500px) {
-    .sub-count-badge {
-        margin-left: 0;
-        padding: 0;
-    }
-}

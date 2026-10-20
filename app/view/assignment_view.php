@@ -1597,6 +1597,59 @@
                 justify-content: center;
             }
         }
+
+        /* ══════════ Fix: long file names stretching the page on mobile ══════════ */
+        .rightbar,
+        .av-page,
+        .av-header-card,
+        .av-body-card,
+        .sub-card {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .sub-files {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .sub-file {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .sub-file .sf-info,
+        .sf-name-row {
+            min-width: 0;
+        }
+
+        .sub-file .sf-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+            .sub-file {
+                gap: 10px;
+                padding: 10px;
+            }
+
+            .sub-thumb {
+                width: 44px;
+                height: 44px;
+                flex: 0 0 44px;
+            }
+
+            .sub-file .sf-actions {
+                gap: 4px;
+            }
+
+            .sub-file .sub-iconbtn {
+                width: 32px;
+                height: 32px;
+                flex: 0 0 32px;
+            }
+        }
     </style>
 </head>
 
@@ -2694,47 +2747,47 @@
                     <p class="sub-done-label"><i class="fa fa-check-circle"></i> Your submitted file</p>
                     <div class="sub-done-card"
                          onclick="openModal('${filePath.replace(/'/g, "\\'")}', '${fileName.replace(/'/g, "\\'")}', '${fileType}')">
-                                                                    <div class="icon-info">
-                                                                        <div class="sub-thumb"><i class="fa ${icon}"></i></div>
-                                                                        <div class="sf-info">
-                                                                            <div class="sf-name">${fileName}</div>
-                                                                            <div class="sf-sub">${ext} · tap to preview</div>
+                                                                        <div class="icon-info">
+                                                                            <div class="sub-thumb"><i class="fa ${icon}"></i></div>
+                                                                            <div class="sf-info">
+                                                                                <div class="sf-name">${fileName}</div>
+                                                                                <div class="sf-sub">${ext} · tap to preview</div>
+                                                                            </div>
                                                                         </div>
+                                                                        <span class="sub-iconbtn"><i class="fa fa-eye"></i></span>
                                                                     </div>
-                                                                    <span class="sub-iconbtn"><i class="fa fa-eye"></i></span>
-                                                                </div>
-                                                            </div>` : '';
+                                                                </div>` : '';
 
                 area.innerHTML = `
-                                                            <div class="sub-head">
-                                                                <h5>Your submission</h5>
-                                                                <span class="sub-status ok">Turned in</span>
-                                                            </div>
-                                                            ${fileCard}
-                                                            <div class="sub-banner done" id="msgBox">
-                                                                <i class="fa fa-check-circle sb-icon"></i>
-                                                                <div class="sb-text">
-                                                                    <div class="sb-title">Assignment submitted</div>
-                                                                    <div class="sb-sub">Submitted on ${dateStr}</div>
+                                                                <div class="sub-head">
+                                                                    <h5>Your submission</h5>
+                                                                    <span class="sub-status ok">Turned in</span>
                                                                 </div>
-                                                                <?php if (!$isOverdue): ?>
-                                                                                        <button class="sub-unsubmit" onclick="confirmUnsubmit()">Unsubmit</button>
-                                                                <?php else: ?>
-                                                                                        <button class="sub-locked" disabled><i class="fa fa-lock"></i> Locked</button>
-                                                                <?php endif; ?>
-                                                            </div>
+                                                                ${fileCard}
+                                                                <div class="sub-banner done" id="msgBox">
+                                                                    <i class="fa fa-check-circle sb-icon"></i>
+                                                                    <div class="sb-text">
+                                                                        <div class="sb-title">Assignment submitted</div>
+                                                                        <div class="sb-sub">Submitted on ${dateStr}</div>
+                                                                    </div>
+                                                                    <?php if (!$isOverdue): ?>
+                                                                                                <button class="sub-unsubmit" onclick="confirmUnsubmit()">Unsubmit</button>
+                                                                    <?php else: ?>
+                                                                                                <button class="sub-locked" disabled><i class="fa fa-lock"></i> Locked</button>
+                                                                    <?php endif; ?>
+                                                                </div>
 
-                                                            <button class="sub-msg-toggle" id="msgToggleBtn" onclick="toggleMessageBox()">
-                                                                <i class="fa fa-comment"></i> Message
-                                                            </button>
-                                                            <div id="msgBoxWrapper" style="display:none;">
-                                                                <div class="sub-msg-row">
-                                                                    <input type="text" id="msgInput" placeholder="Write a message…">
-                                                                    <button class="sub-msg-send" id="msgSendBtn" title="Send message" onclick="sendMessage()">
-                                                                        <i class="fa fa-paper-plane" id="msgSendIcon"></i>
-                                                                    </button>
-                                                                </div>
-                                                            </div>`;
+                                                                <button class="sub-msg-toggle" id="msgToggleBtn" onclick="toggleMessageBox()">
+                                                                    <i class="fa fa-comment"></i> Message
+                                                                </button>
+                                                                <div id="msgBoxWrapper" style="display:none;">
+                                                                    <div class="sub-msg-row">
+                                                                        <input type="text" id="msgInput" placeholder="Write a message…">
+                                                                        <button class="sub-msg-send" id="msgSendBtn" title="Send message" onclick="sendMessage()">
+                                                                            <i class="fa fa-paper-plane" id="msgSendIcon"></i>
+                                                                        </button>
+                                                                    </div>
+                                                                </div>`;
 
                 msgBoxVisible = false;
                 isSubmitting = false;

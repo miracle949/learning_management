@@ -34,7 +34,7 @@ function sac_icon_color(string $seed): array
 
         <div class="rightbar">
             <div class="sac-header">
-                <h2>Subject Students Access Control</h2>
+                <h2>Subject Access Control</h2>
                 <p>Editing under
                     <strong><?= $curriculumType === 'new' ? 'Current Curriculum (SY 2026–2027 onward)' : 'Previous Curriculum (before SY 2026–2027)' ?></strong>.
                     Turn subjects on or off for an entire grade &amp; section — every student in it updates at once.

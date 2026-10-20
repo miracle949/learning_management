@@ -2413,6 +2413,11 @@ select.form-select {
     padding: 1.8rem;
 }
 
+.burger-notification {
+    display: none;
+    overflow: hidden;
+}
+
 @media only screen and (max-width: 1242px) {
     .container-fluid .rightbar {
         width: calc(100% - 220px);
@@ -2432,6 +2437,10 @@ select.form-select {
     .container-fluid .rightbar {
         width: 100%;
         margin-left: 0px;
+    }
+
+    .burger-notification {
+        display: flex;
     }
 
     .bread-crambs.desktop {

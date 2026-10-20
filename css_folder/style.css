@@ -1727,6 +1727,10 @@ body {
     font-weight: 700;
 }
 
+.date-batch.mobile {
+    display: none;
+}
+
 @keyframes insightFloat {
 
     0%,
@@ -2142,6 +2146,29 @@ body {
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
         padding: 1.5rem;
         position: relative;
+    }
+
+    .date-batch.mobile {
+        display: inline-flex;
+        gap: 1rem;
+        font-size: 11.5px;
+        margin-top: 10px;
+    }
+
+    .date-batch.mobile .date {
+        border: 1px solid var(--bg-main);
+        color: var(--bg-main);
+        backdrop-filter: blur(4px);
+        padding: 5px 10px;
+        border-radius: 28px;
+    }
+
+    .date-batch.mobile .batch {
+        border: 1px solid var(--bg-main);
+        color: var(--bg-main);
+        backdrop-filter: blur(4px);
+        padding: 5px 10px;
+        border-radius: 28px;
     }
 
     .welcome-text-sub::before {
