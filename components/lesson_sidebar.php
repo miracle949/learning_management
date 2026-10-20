@@ -22,6 +22,73 @@ $lsIcons = [
     'connect' => ['fa-link', 't-game'],
 ];
 $lessonOutline = $lessonOutline ?? [];
+
+/* Fallback (teacher / super admin preview): the controller didn't build
+   $lessonOutline, so build it for the OPEN lesson from the page's own data. */
+if (!empty($lessonId) && empty($lessonOutline[(int) $lessonId])) {
+    $built = [];
+    $blocks = array_values($contentBlocks ?? []);
+    $i = 0;
+    $n = count($blocks);
+
+    while ($i < $n) {
+        $b = $blocks[$i];
+        $type = $b['type'] ?? '';
+
+        if ($type === 'text' && (trim($b['title'] ?? '') !== '' || trim($b['body'] ?? '') !== '')) {
+            $built[] = [
+                'type' => 'text',
+                'anchor' => 'block-' . (int) $b['id'],
+                'title' => trim($b['title'] ?? '') !== '' ? trim($b['title']) : 'Reading',
+                'meta' => 'Reading',
+                'done' => false,
+            ];
+            $i++;
+        } elseif ($type === 'image') {
+            // consecutive images = ONE gallery page (same grouping as the lesson page)
+            $start = $i;
+            $count = 0;
+            while ($i < $n && ($blocks[$i]['type'] ?? '') === 'image') {
+                $count++;
+                $i++;
+            }
+            $built[] = [
+                'type' => 'image',
+                'anchor' => 'block-' . (int) $blocks[$start]['id'],
+                'title' => trim($blocks[$start]['title'] ?? '') !== '' ? trim($blocks[$start]['title']) : 'Image Gallery',
+                'meta' => $count . ' image' . ($count > 1 ? 's' : ''),
+                'done' => false,
+            ];
+        } elseif ($type === 'video' && !empty($b['file_path']) && function_exists('youtubeEmbed') && youtubeEmbed($b['file_path'])) {
+            $built[] = [
+                'type' => 'video',
+                'anchor' => 'block-' . (int) $b['id'],
+                'title' => trim($b['title'] ?? '') !== '' ? trim($b['title']) : 'Video',
+                'meta' => 'Video',
+                'done' => false,
+            ];
+            $i++;
+        } else {
+            $i++;
+        }
+    }
+
+    // same order as the lesson page
+    if (!empty($quizData))
+        $built[] = ['type' => 'quiz', 'anchor' => 'quizCta', 'title' => 'Quiz', 'meta' => 'Quiz', 'done' => false];
+    if (!empty($flashcards))
+        $built[] = ['type' => 'flashcards', 'anchor' => 'section-flashcards', 'title' => 'Flashcards', 'meta' => count($flashcards) . ' cards', 'done' => false];
+    if (!empty($activityData))
+        $built[] = ['type' => 'activity', 'anchor' => 'section-activities', 'title' => 'Activity', 'meta' => 'Activity', 'done' => false];
+    if (!empty($arrangeStepsData))
+        $built[] = ['type' => 'arrange', 'anchor' => 'section-arrangesteps', 'title' => 'Arrange the Steps', 'meta' => 'Game', 'done' => false];
+    if (!empty($connectPairsData))
+        $built[] = ['type' => 'connect', 'anchor' => 'section-connectpairs', 'title' => 'Connect the Dots', 'meta' => 'Game', 'done' => false];
+    if (!empty($dragDropData))
+        $built[] = ['type' => 'dragdrop', 'anchor' => 'section-dragdrop', 'title' => 'Drag and Drop', 'meta' => 'Game', 'done' => false];
+
+    $lessonOutline[(int) $lessonId] = $built;
+}
 ?>
 
 <style>
@@ -700,7 +767,13 @@ $lessonOutline = $lessonOutline ?? [];
 <aside class="ls-side" id="lsSide" aria-label="Lessons">
     <div class="ls-side-head">
         <div class="ls-side-top">
-            <a class="ls-side-back" href="/learning_management/public/?url=modules&subject=<?= urlencode($subject) ?>">
+            <?php
+            // Teacher / super admin preview sets $pvBackUrl. Students fall back to their own modules page.
+            $sbBackUrl = !empty($pvBackUrl)
+                ? $pvBackUrl
+                : '/learning_management/public/?url=modules&subject=' . urlencode($subject);
+            ?>
+            <a class="ls-side-back" href="<?= htmlspecialchars($sbBackUrl) ?>">
                 <i class="fa fa-chevron-left"></i> Back to Modules
             </a>
             <label for="lsSideToggle" class="ls-side-close" aria-label="Close lessons"><i
@@ -790,7 +863,7 @@ $lessonOutline = $lessonOutline ?? [];
                         </li>
                     <?php endforeach; ?>
 
-                    <?php if (!$parts): ?>
+                    <?php if (!$parts && ($isActive || isset($lessonOutline[$lid]))): ?>
                         <li class="ls-part-empty">No content in this lesson yet.</li>
                     <?php endif; ?>
                 </ul>

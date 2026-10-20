@@ -46,29 +46,56 @@ $sportsArtsStrands = array_merge(
 
     <div class="container-fluid p-0">
 
-        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasExample"
+        <div class="offcanvas offcanvas-start lp-offcanvas" tabindex="-1" id="offcanvasExample"
             aria-labelledby="offcanvasExampleLabel">
-            <div class="offcanvas-header">
-                <h5 class="offcanvas-title" id="offcanvasExampleLabel">Offcanvas</h5>
-                <!-- <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button> -->
-            </div>
-            <div class="offcanvas-body">
-                <div>
-                    Some text as placeholder. In real life you can have the elements you have chosen. Like, text,
-                    images, lists, etc.
-                </div>
-                <!-- <div class="dropdown mt-3">
-                    <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        Dropdown button
-                    </button>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="#">Action</a></li>
-                        <li><a class="dropdown-item" href="#">Another action</a></li>
-                        <li><a class="dropdown-item" href="#">Something else here</a></li>
-                    </ul>
-                </div> -->
 
-                <a href="/learning_management/public/?url=login">Login</a>
+            <div class="lp-oc-header">
+                <img src="../images/logo1.png" alt="">
+                <h5 id="offcanvasExampleLabel">SHS Strand</h5>
+                <button type="button" class="lp-oc-close" data-bs-dismiss="offcanvas" aria-label="Close">
+                    <i class="fa fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="lp-oc-body">
+                <div class="lp-oc-list">
+                    <a href="#home" class="lp-oc-item active">
+                        <span class="lp-oc-icon"><i class="fa fa-house"></i></span>
+                        <span class="lp-oc-text">Home</span>
+                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                    </a>
+                    <a href="#about" class="lp-oc-item">
+                        <span class="lp-oc-icon"><i class="fa fa-circle-info"></i></span>
+                        <span class="lp-oc-text">About</span>
+                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                    </a>
+                    <a href="#features" class="lp-oc-item">
+                        <span class="lp-oc-icon"><i class="fa fa-graduation-cap"></i></span>
+                        <span class="lp-oc-text">Strands</span>
+                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                    </a>
+                    <a href="#components" class="lp-oc-item">
+                        <span class="lp-oc-icon"><i class="fa fa-route"></i></span>
+                        <span class="lp-oc-text">Tracks</span>
+                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                    </a>
+                    <a href="#how-it-works" class="lp-oc-item">
+                        <span class="lp-oc-icon"><i class="fa fa-list-check"></i></span>
+                        <span class="lp-oc-text">How it Works</span>
+                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                    </a>
+                    <a href="#stories" class="lp-oc-item">
+                        <span class="lp-oc-icon"><i class="fa fa-comments"></i></span>
+                        <span class="lp-oc-text">Stories</span>
+                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="lp-oc-footer">
+                <a href="/learning_management/public/?url=login" class="lp-oc-login">
+                    <i class="fa fa-right-to-bracket"></i> Login
+                </a>
             </div>
         </div>
 
@@ -103,7 +130,7 @@ $sportsArtsStrands = array_merge(
                         <a href="#features">Strands</a>
                     </li>
                     <li>
-                        <a href="#skills-training">Tracks</a>
+                        <a href="#components">Tracks</a>
                     </li>
                     <li>
                         <a href="#how-it-works">How it Works</a>
@@ -124,7 +151,7 @@ $sportsArtsStrands = array_merge(
             </div>
         </nav>
 
-        <div class="main-hero">
+        <div class="main-hero" id="home">
             <div class="hero">
                 <div class="hero-text">
                     <div class="hero-content">
@@ -828,6 +855,49 @@ $sportsArtsStrands = array_merge(
                 }
             }, 80);
         }, 800);
+    </script>
+
+    <script>
+        (function () {
+            var links = document.querySelectorAll('.lp-oc-item');
+            var oc = document.getElementById('offcanvasExample');
+
+            function setActive(id) {
+                links.forEach(function (l) {
+                    l.classList.toggle('active', l.getAttribute('href') === '#' + id);
+                });
+            }
+
+            // Highlight the section currently on screen
+            var ids = ['home', 'about', 'features', 'components', 'how-it-works', 'stories'];
+
+            function updateActive() {
+                var current = 'home';
+                var line = window.innerHeight * 0.35;
+                ids.forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el && el.getBoundingClientRect().top <= line) current = id;
+                });
+                setActive(current);
+            }
+
+            window.addEventListener('scroll', updateActive, { passive: true });
+            updateActive();
+
+            // Menu link click: close the offcanvas, then scroll
+            links.forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var target = document.querySelector(this.getAttribute('href'));
+
+                    oc.addEventListener('hidden.bs.offcanvas', function go() {
+                        oc.removeEventListener('hidden.bs.offcanvas', go);
+                        if (target) target.scrollIntoView({ behavior: 'smooth' });
+                    });
+                    bootstrap.Offcanvas.getOrCreateInstance(oc).hide();
+                });
+            });
+        })();
     </script>
 </body>
 
