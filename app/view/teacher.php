@@ -356,7 +356,7 @@ $todayLabel = date('l, F j, Y');
                                 </p> -->
                                 <p>Classworks that students haven't submitted yet.</p>
                             </div>
-                            <a class="view-all" href="<?= $subLink ?>">View All</a>
+                            <!-- <a class="view-all" href="<?= $subLink ?>">View All</a> -->
                         </div>
                         <div class="dc-body">
                             <?php if (empty($missingList)): ?>
@@ -416,7 +416,7 @@ $todayLabel = date('l, F j, Y');
                                 <h3>Recent Learning Materials</h3>
                                 <p>View your recently added learning materials</p>
                             </div>
-                            <a class="view-all" href="<?= $matLink ?>">View All</a>
+                            <!-- <a class="view-all" href="<?= $matLink ?>">View All</a> -->
                         </div>
                         <div class="dc-body">
                             <?php if (empty($recentMaterials)): ?>
