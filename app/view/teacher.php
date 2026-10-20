@@ -311,6 +311,10 @@ $itemKey = fn($row) => (int) ($row['subject_id'] ?? 0) . '-' . (int) ($row['sect
                                 <h3>Missing Classworks</h3>
                                 <p>Classworks that students haven't submitted yet.</p>
                             </div>
+<<<<<<< HEAD
+=======
+                            <!-- <a class="view-all" href="<?= $subLink ?>">View All</a> -->
+>>>>>>> 426c6ee33852c08e2d3b3d03a9553434645de824
                         </div>
                         <?php $renderTabs(); ?>
                         <div class="dc-body">
@@ -372,6 +376,10 @@ $itemKey = fn($row) => (int) ($row['subject_id'] ?? 0) . '-' . (int) ($row['sect
                                 <h3>Recent Learning Materials</h3>
                                 <p>View your recently added learning materials</p>
                             </div>
+<<<<<<< HEAD
+=======
+                            <!-- <a class="view-all" href="<?= $matLink ?>">View All</a> -->
+>>>>>>> 426c6ee33852c08e2d3b3d03a9553434645de824
                         </div>
                         <?php $renderTabs('stream'); ?>
                         <div class="dc-body">

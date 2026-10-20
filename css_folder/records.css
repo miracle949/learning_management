@@ -2267,6 +2267,11 @@ select.form-select {
     color: #6b7280;
 }
 
+.burger-notification {
+    display: none;
+    overflow: hidden;
+}
+
 .total-students b {
     color: #111827;
 }
@@ -2445,6 +2450,10 @@ select.form-select {
     .bread-crambs.mobile {
         display: flex;
         margin: 0 0 16px;
+    }
+
+    .burger-notification {
+        display: flex;
     }
 
 }
