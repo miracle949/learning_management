@@ -264,7 +264,7 @@ if (!function_exists('cwRenderRow')) {
 
             <!-- ── TOP NAV ── -->
             <div class="navbar-bread">
-                <div class="button-notification">
+                <div class="burger-notification">
                     <?php include("../components/burder-button.php"); ?>
                 </div>
                 <div class="bread-crambs">

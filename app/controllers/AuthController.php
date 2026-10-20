@@ -61,6 +61,10 @@ class AuthController
             $login_type = ($_POST['login_type'] ?? 'student') === 'staff' ? 'staff' : 'student';
             $password = $_POST["password"] ?? null;
 
+            $genericError = ($login_type === 'staff')
+                ? "Incorrect username or password. Please try again."
+                : "Incorrect LRN or password. Please try again.";
+
             $userModel = new User();
             $user = null;
 
@@ -68,17 +72,12 @@ class AuthController
                 $identifier = trim($_POST["identifier"] ?? '');
 
                 if ($identifier === '' || !$password) {
-                    $error = "Please enter your username/email and password.";
+                    $error = $genericError;
                 } else {
-                    // loginByIdentifier() should look up tbl_users by username OR email
-                    // and return id, email, password, role, status (same shape as loginByLRN()).
                     $user = $userModel->loginByIdentifier($identifier);
 
-                    if (!$user) {
-                        $error = "No account found with that username.";
-                    } elseif ($user['role'] === 'student') {
-                        // Students must use the LRN-based form instead.
-                        $error = "Students should sign in from the student login form.";
+                    if (!$user || $user['role'] === 'student') {
+                        $error = $genericError;
                         $user = null;
                     }
                 }
@@ -86,22 +85,19 @@ class AuthController
                 $lrn = trim($_POST["lrn"] ?? '');
 
                 if ($lrn === '' || !$password) {
-                    $error = "Please enter your LRN and password.";
+                    $error = $genericError;
                 } else {
-                    // loginByLRN() should join tbl_students -> tbl_users on user_id
-                    // and return the user's id, email, password, role, status.
                     $user = $userModel->loginByLRN($lrn);
 
                     if (!$user) {
-                        $error = "No account found with that LRN.";
+                        $error = $genericError;
                     }
                 }
             }
 
-            // Shared checks once we have a candidate $user, regardless of login_type.
             if ($user) {
                 if (!password_verify($password, $user['password'])) {
-                    $error = "Incorrect password. Please try again.";
+                    $error = $genericError;
                 } else {
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['role'] = $user['role'];
@@ -179,7 +175,6 @@ class AuthController
             }
 
             // ── Verify LRN against the admin-imported masterlist FIRST ──
-            // matchAgainstMasterlist() should query tbl_master_lrn by student_LRN.
             $masterRecord = $userModel->matchAgainstMasterlist($student_id);
             if (!$masterRecord) {
                 $errors['student_id'] = "This LRN was not found in our official student list. Please contact your school registrar.";
@@ -220,8 +215,6 @@ class AuthController
             $name = trim($firstname . ' ' . ($middle ? $middle . '. ' : '') . $lastname);
             $password_HASH = password_hash($password, PASSWORD_DEFAULT);
 
-            // signup() should return the new tbl_students.id (insert_id) so we
-            // can link any enrollments the teacher already bulk-enrolled by LRN.
             $newStudentId = $userModel->signup(
                 $student_id,
                 $name,
@@ -232,9 +225,6 @@ class AuthController
                 $section_id
             );
 
-            // Attach this brand-new account to any tbl_student_enrollments rows
-            // that were created earlier (teacher bulk enrollment) with this LRN
-            // but no student_id yet, since the account didn't exist at the time.
             if ($newStudentId) {
                 $userModel->linkPendingEnrollments($student_id, $newStudentId);
             }

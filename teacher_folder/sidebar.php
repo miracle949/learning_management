@@ -1,5 +1,22 @@
 <?php
 $current_url = isset($_GET['url']) ? $_GET['url'] : 'teacher';
+
+$prPending = 0;
+try {
+    $prModel = new Teacher();
+    $prTid = (int) ($_SESSION['teacher_id'] ?? 0);
+    if (!$prTid) {
+        $r = $prModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+        $prTid = (int) ($r['teacher_id'] ?? 0);
+    }
+    if ($prTid) {
+        $prModel->ensurePasswordResetSchema();
+        $prPending = $prModel->countPendingPasswordRequests($prTid);
+    }
+} catch (\Throwable $e) {
+    $prPending = 0;
+}
+
 ?>
 <div class="sidebar">
     <div class="sidebar-logo">
@@ -31,6 +48,16 @@ $current_url = isset($_GET['url']) ? $_GET['url'] : 'teacher';
                 <a href="/learning_management/public/?url=modules_teacher" class="text-decoration-none">
                     <i class="fa fa-book"></i>
                     <span>Modules</span>
+                </a>
+            </li>
+
+            <li class="<?= $current_url === 'password_requests' ? 'active' : '' ?>">
+                <a href="/learning_management/public/?url=password_requests" class="text-decoration-none">
+                    <i class="fa fa-key"></i>
+                    <span>Password Reset</span>
+                    <?php if ($prPending > 0): ?>
+                        <span class="pr-badge"><?= (int) $prPending ?></span>
+                    <?php endif; ?>
                 </a>
             </li>
             <!-- <li class="<?= $current_url === 'assignments' ? 'active' : '' ?>">

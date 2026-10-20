@@ -641,7 +641,21 @@ switch ($url) {
                     exit;
                 }
             }
+
         }
+
+    case 'password_requests':
+        requireAuth('teacher');
+        $teacherDashboard->password_requests();
+        break;
+    case 'approve_password_reset':
+        requireAuth('teacher');
+        $teacherDashboard->approve_password_reset();
+        break;
+    case 'reject_password_reset':
+        requireAuth('teacher');
+        $teacherDashboard->reject_password_reset();
+        break;
 
     case 'teacher_users':
         requireAuth('admin');
@@ -711,6 +725,12 @@ switch ($url) {
     case 'login':
         $auth->login();
         break;
+
+    // Forgot password: student sends a reset request (no login needed)
+    case 'request_password_reset':
+        $student->request_password_reset();
+        break;
+
     case 'signup':
         $auth->signup();
         break;

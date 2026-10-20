@@ -4,6 +4,159 @@ require_once "../core/Model.php";
 class Teacher extends Model
 {
 
+    // ============================================================
+    // PASSWORD RESET REQUESTS (student asks -> teacher approves)
+    // ============================================================
+
+    public function ensurePasswordResetSchema(): void
+    {
+        if (!empty($_SESSION['_prt_schema_ok'])) {
+            return;
+        }
+        try {
+            $this->db->query("
+                CREATE TABLE IF NOT EXISTS tbl_password_reset_requests (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    student_id INT NOT NULL,
+                    section_id INT NOT NULL DEFAULT 0,
+                    status VARCHAR(15) NOT NULL DEFAULT 'pending',
+                    requested_ip VARCHAR(45) NULL,
+                    requested_at DATETIME NOT NULL,
+                    handled_by INT NULL,
+                    handled_at DATETIME NULL,
+                    INDEX idx_section_status (section_id, status),
+                    INDEX idx_student_status (student_id, status)
+                )
+            ");
+            $_SESSION['_prt_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensurePasswordResetSchema] ' . $e->getMessage());
+        }
+    }
+
+    // Pending requests (oldest first) or history (newest first) for this teacher's sections
+    public function getPasswordResetRequests(int $teacherId, bool $pending = true, int $limit = 100): array
+    {
+        $statusSql = $pending ? "r.status = 'pending'" : "r.status <> 'pending'";
+        $order = $pending ? "r.requested_at ASC" : "r.handled_at DESC";
+
+        $stmt = $this->db->prepare("
+            SELECT r.id, r.status, r.requested_at, r.handled_at,
+                   u.name AS student_name, st.student_LRN,
+                   gl.name AS grade_name, sec.section_name
+            FROM tbl_password_reset_requests r
+            JOIN tbl_students st ON st.id = r.student_id
+            JOIN tbl_users u     ON u.id  = r.user_id
+            LEFT JOIN tbl_sections sec   ON sec.id = r.section_id
+            LEFT JOIN tbl_grade_level gl ON gl.id  = sec.grade_level_id
+            WHERE $statusSql
+              AND EXISTS (
+                  SELECT 1 FROM tbl_teacher_assignments ta
+                  WHERE ta.teacher_id = ? AND ta.section_id = r.section_id
+              )
+            ORDER BY $order
+            LIMIT ?
+        ");
+        $stmt->bind_param("ii", $teacherId, $limit);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function countPendingPasswordRequests(int $teacherId): int
+    {
+        $stmt = $this->db->prepare("
+            SELECT COUNT(*) AS total
+            FROM tbl_password_reset_requests r
+            WHERE r.status = 'pending'
+              AND EXISTS (
+                  SELECT 1 FROM tbl_teacher_assignments ta
+                  WHERE ta.teacher_id = ? AND ta.section_id = r.section_id
+              )
+        ");
+        $stmt->bind_param("i", $teacherId);
+        $stmt->execute();
+        return (int) ($stmt->get_result()->fetch_assoc()['total'] ?? 0);
+    }
+
+    // Returns ['student_name','lrn','temp_password'] or null if not allowed / already handled.
+    public function approvePasswordReset(int $requestId, int $teacherId, int $teacherUserId): ?array
+    {
+        $this->db->begin_transaction();
+        try {
+            $stmt = $this->db->prepare("
+                SELECT r.id, r.user_id, u.name AS student_name, st.student_LRN
+                FROM tbl_password_reset_requests r
+                JOIN tbl_students st ON st.id = r.student_id
+                JOIN tbl_users u     ON u.id  = r.user_id AND u.role = 'student'
+                WHERE r.id = ? AND r.status = 'pending'
+                  AND EXISTS (
+                      SELECT 1 FROM tbl_teacher_assignments ta
+                      WHERE ta.teacher_id = ? AND ta.section_id = r.section_id
+                  )
+                LIMIT 1 FOR UPDATE
+            ");
+            $stmt->bind_param("ii", $requestId, $teacherId);
+            $stmt->execute();
+            $req = $stmt->get_result()->fetch_assoc();
+            if (!$req) {
+                $this->db->rollback();
+                return null;
+            }
+
+            $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+            $temp = '';
+            for ($i = 0; $i < 8; $i++) {
+                $temp .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+            $hash = password_hash($temp, PASSWORD_DEFAULT);
+
+            $upd = $this->db->prepare("
+                UPDATE tbl_users SET password = ?, password_changed_at = NULL
+                WHERE id = ? AND role = 'student'
+            ");
+            $userId = (int) $req['user_id'];
+            $upd->bind_param("si", $hash, $userId);
+            $upd->execute();
+
+            $done = $this->db->prepare("
+                UPDATE tbl_password_reset_requests
+                SET status = 'approved', handled_by = ?, handled_at = NOW()
+                WHERE id = ? AND status = 'pending'
+            ");
+            $done->bind_param("ii", $teacherUserId, $requestId);
+            $done->execute();
+
+            $this->db->commit();
+
+            return [
+                'student_name' => $req['student_name'],
+                'lrn' => $req['student_LRN'],
+                'temp_password' => $temp,
+            ];
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            error_log('[approvePasswordReset] ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    public function rejectPasswordReset(int $requestId, int $teacherId, int $teacherUserId): bool
+    {
+        $stmt = $this->db->prepare("
+            UPDATE tbl_password_reset_requests r
+            SET r.status = 'rejected', r.handled_by = ?, r.handled_at = NOW()
+            WHERE r.id = ? AND r.status = 'pending'
+              AND EXISTS (
+                  SELECT 1 FROM tbl_teacher_assignments ta
+                  WHERE ta.teacher_id = ? AND ta.section_id = r.section_id
+              )
+        ");
+        $stmt->bind_param("iii", $teacherUserId, $requestId, $teacherId);
+        $stmt->execute();
+        return $stmt->affected_rows === 1;
+    }
+
     public function getTeacherIdByUserId($user_id)
     {
         $stmt = $this->db->prepare("SELECT id AS teacher_id FROM tbl_teachers WHERE user_id = ?");
@@ -1468,7 +1621,7 @@ class Teacher extends Model
         ];
     }
 
-        // ============================================================
+    // ============================================================
     // DASHBOARD — Missing classworks
     // Same source + same rule as class_records.php:
     //   no submission AND the due date/time has already passed.
@@ -1522,22 +1675,22 @@ class Teacher extends Model
                     }
 
                     $list[] = [
-                        'assignment_id'  => (int) $a['id'],
-                        'title'          => $a['title'],
-                        'task'           => $a['title'],
-                        'type'           => $a['type'],
-                        'points'         => (int) $a['points'],
-                        'due_date'       => $a['due_date'],
-                        'due_time'       => $a['due_time'],
-                        'due_ts'         => $dueTs,
-                        'subject_id'     => $subjectId,
-                        'subject_name'   => $c['subject_name'],
-                        'section_id'     => $sectionId,
+                        'assignment_id' => (int) $a['id'],
+                        'title' => $a['title'],
+                        'task' => $a['title'],
+                        'type' => $a['type'],
+                        'points' => (int) $a['points'],
+                        'due_date' => $a['due_date'],
+                        'due_time' => $a['due_time'],
+                        'due_ts' => $dueTs,
+                        'subject_id' => $subjectId,
+                        'subject_name' => $c['subject_name'],
+                        'section_id' => $sectionId,
                         'grade_level_id' => (int) $c['grade_level_id'],
-                        'section_name'   => $c['section_name'],
-                        'grade_level'    => $c['grade_level'],
-                        'student_id'     => $sid,
-                        'student_name'   => $stu['name'],
+                        'section_name' => $c['section_name'],
+                        'grade_level' => $c['grade_level'],
+                        'student_id' => $sid,
+                        'student_name' => $stu['name'],
                     ];
                 }
             }
@@ -1550,7 +1703,7 @@ class Teacher extends Model
 
         return array_slice($list, 0, (int) $limit);
     }
-    
+
 
     // Adds tbl_users.profile_image if it doesn't exist yet (runs once per session)
     public function ensureProfileSchema(): void

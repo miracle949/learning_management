@@ -70,6 +70,105 @@ class TeacherController
         require "../app/view/teacher.php";
     }
 
+    // ============================================================
+// PASSWORD REQUESTS
+// ============================================================
+    private function currentTeacherId(Teacher $teacherModel): int
+    {
+        $teacher_id = (int) ($_SESSION['teacher_id'] ?? 0);
+        if (!$teacher_id) {
+            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+            $teacher_id = (int) ($result['teacher_id'] ?? 0);
+            $_SESSION['teacher_id'] = $teacher_id;
+        }
+        return $teacher_id;
+    }
+
+    public function password_requests()
+    {
+        date_default_timezone_set('Asia/Manila');
+
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+        $teacherModel->ensurePasswordResetSchema();
+        $teacher_id = $this->currentTeacherId($teacherModel);
+
+        $requests = $teacherModel->getPasswordResetRequests($teacher_id, true);
+        $history = $teacherModel->getPasswordResetRequests($teacher_id, false, 20);
+        $pendingCount = count($requests);
+
+        extract([
+            'requests' => $requests,
+            'history' => $history,
+            'pendingCount' => $pendingCount,
+        ]);
+
+        require "../teacher_folder/password_requests.php";
+    }
+
+    public function approve_password_reset()
+    {
+        header('Content-Type: application/json');
+
+        if (
+            !isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher'
+            || $_SERVER['REQUEST_METHOD'] !== 'POST'
+        ) {
+            echo json_encode(['success' => false, 'message' => 'Please log in again.']);
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+        $teacher_id = $this->currentTeacherId($teacherModel);
+        $requestId = (int) ($_POST['request_id'] ?? 0);
+
+        $result = $requestId
+            ? $teacherModel->approvePasswordReset($requestId, $teacher_id, (int) $_SESSION['user_id'])
+            : null;
+
+        if (!$result) {
+            echo json_encode(['success' => false, 'message' => 'This request is no longer available.']);
+            exit;
+        }
+
+        echo json_encode([
+            'success' => true,
+            'student_name' => $result['student_name'],
+            'lrn' => $result['lrn'],
+            'temp_password' => $result['temp_password'],
+        ]);
+        exit;
+    }
+
+    public function reject_password_reset()
+    {
+        header('Content-Type: application/json');
+
+        if (
+            !isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher'
+            || $_SERVER['REQUEST_METHOD'] !== 'POST'
+        ) {
+            echo json_encode(['success' => false, 'message' => 'Please log in again.']);
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+        $teacher_id = $this->currentTeacherId($teacherModel);
+        $requestId = (int) ($_POST['request_id'] ?? 0);
+
+        $ok = $requestId
+            && $teacherModel->rejectPasswordReset($requestId, $teacher_id, (int) $_SESSION['user_id']);
+
+        echo json_encode($ok
+            ? ['success' => true]
+            : ['success' => false, 'message' => 'This request is no longer available.']);
+        exit;
+    }
+
     public function return_submission()
     {
         if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {

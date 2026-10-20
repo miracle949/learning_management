@@ -836,6 +836,22 @@ color: var(--text-dark); */
     color: var(--neon-cyan);
 }
 
+.container-fluid .sidebar .sidebar-menu ul li a span.pr-badge {
+    margin-left: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: #cc2244 !important;
+    color: #ffffff !important;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .container-fluid .sidebar .sidebar-menu .account {
     display: flex;
     /* justify-content: center; */
@@ -1003,6 +1019,25 @@ body.m-lock .notification {
 
     .container-fluid .sidebar .sidebar-menu .account .first-last {
         display: none;
+    }
+
+    .container-fluid .sidebar .sidebar-menu ul li {
+        position: relative;
+    }
+
+    /* keep the count visible when only icons are shown */
+    .container-fluid .sidebar .sidebar-menu ul li a span.pr-badge {
+        display: inline-flex;
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        margin: 0;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        font-size: 10px;
+        background: #cc2244 !important;
+        color: #ffffff !important;
     }
 }
 

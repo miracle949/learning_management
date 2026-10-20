@@ -30,6 +30,60 @@ if (!empty($batchInfo['school_year'])) {
     $batchYear = 'S.Y. ' . $start . '-' . ($start + 1);
 }
 $todayLabel = date('l, F j, Y');
+
+// ── Class tabs (grouped by grade level) ──
+$classTabs = [];
+$gradeTabs = [];
+foreach (($classes ?? []) as $c) {
+    // grade label: use the DB name if present, else read it from the section (e.g. "CSS 12-1" -> 12)
+    if (!empty($c['grade_level'])) {
+        $gradeLabel = $c['grade_level'];
+    } elseif (preg_match('/(\d{2})/', (string) $c['section'], $mm)) {
+        $gradeLabel = 'Grade ' . $mm[1];
+    } else {
+        $gradeLabel = 'Grade ' . (int) ($c['grade_level_id'] ?? 0);
+    }
+    $gradeKey = (int) ($c['grade_level_id'] ?? 0) . '-' . preg_replace('/\W+/', '', $gradeLabel);
+    $gradeTabs[$gradeKey] = $gradeLabel;
+
+    $classTabs[] = [
+        'key' => (int) $c['subject_id'] . '-' . (int) $c['section_id'],
+        'section' => $c['section'],
+        'subject' => $c['subject_name'],
+        'grade' => $gradeKey,
+    ];
+}
+arsort($gradeTabs, SORT_NATURAL);
+
+$renderTabs = function () use ($classTabs, $gradeTabs) {
+    if (!$classTabs)
+        return;
+
+    // Row 1: grade levels
+    echo '<div class="grade-tabs">';
+    foreach ($gradeTabs as $gk => $gl) {
+        echo '<button type="button" class="grade-tab" data-grade="' . htmlspecialchars($gk) . '">'
+            . '<span class="gt-name">' . htmlspecialchars($gl) . '</span>'
+            . '<span class="gt-count">0</span>'
+            . '</button>';
+    }
+    echo '</div>';
+
+    // Row 2: classes (filtered by the selected grade via JS)
+    echo '<div class="class-tabs">';
+    foreach ($classTabs as $t) {
+        echo '<button type="button" class="class-tab" data-class="' . $t['key'] . '"'
+            . ' data-grade="' . htmlspecialchars($t['grade']) . '"'
+            . ' title="' . htmlspecialchars($t['subject'] . ' · ' . $t['section']) . '">'
+            . '<span class="ct-top"><span class="ct-name">' . htmlspecialchars($t['section']) . '</span>'
+            . '<span class="ct-count">0</span></span>'
+            . '<span class="ct-sub">' . htmlspecialchars($t['subject']) . '</span>'
+            . '</button>';
+    }
+    echo '</div>';
+};
+
+$itemKey = fn($row) => (int) ($row['subject_id'] ?? 0) . '-' . (int) ($row['section_id'] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -210,303 +264,203 @@ $todayLabel = date('l, F j, Y');
 
                 <div class="dashboard-grid">
 
-                    <!-- STUDENT PROGRESS OVERVIEW -->
-                    <!-- <div class="dashboard-card">
-                        <div class="dc-header">
-                            <div class="dc-text">
-                                <h3>Student Progress Overview</h3>
-                                <p>Track your students' learning progress</p>
-                            </div>
-                            <select class="class-filter">
-                                <option>All Classes</option>
-                            </select>
-                        </div>
-                        <div class="progress-chart-body">
-                            <?php
-                            $trend = $progressTrend ?? [];
-                            $count = count($trend);
-                            ?>
-                            <div class="progress-chart-svg-wrap">
-                                <?php if ($count < 1): ?>
-                                    <p class="dc-empty">No graded data yet.</p>
-                                <?php else: ?>
-                                    <?php
-                                    $w = 400;
-                                    $h = 160;
-                                    $padX = 20;
-                                    $padTop = 15;
-                                    $padBottom = 15;
-                                    $chartH = $h - $padTop - $padBottom;
-                                    $step = $count > 1 ? ($w - $padX * 2) / ($count - 1) : 0;
-
-                                    $points = [];
-                                    foreach ($trend as $i => $pt) {
-                                        $x = $count > 1 ? $padX + $i * $step : $w / 2;
-                                        $val = max(0, min(100, (float) $pt['avg_percentage']));
-                                        $y = $padTop + $chartH - ($val / 100 * $chartH);
-                                        $points[] = ['x' => $x, 'y' => $y];
-                                    }
-                                    $linePoints = implode(' ', array_map(fn($p) => round($p['x'], 1) . ',' . round($p['y'], 1), $points));
-                                    $areaPoints = $linePoints
-                                        . ' ' . round($points[$count - 1]['x'], 1) . ',' . ($padTop + $chartH)
-                                        . ' ' . round($points[0]['x'], 1) . ',' . ($padTop + $chartH);
-                                    ?>
-                                    <svg viewBox="0 0 <?= $w ?> <?= $h ?>" xmlns="http://www.w3.org/2000/svg">
-                                        <defs>
-                                            <linearGradient id="progressFill" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.25" />
-                                                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
-                                            </linearGradient>
-                                        </defs>
-
-                                        <?php foreach ([0, 25, 50, 75, 100] as $g):
-                                            $gy = $padTop + $chartH - ($g / 100 * $chartH); ?>
-                                            <line x1="<?= $padX ?>" y1="<?= $gy ?>" x2="<?= $w - $padX ?>" y2="<?= $gy ?>"
-                                                stroke="#f1f3f5" stroke-width="1" />
-                                        <?php endforeach; ?>
-
-                                        <?php if ($count > 1): ?>
-                                            <polygon points="<?= $areaPoints ?>" fill="url(#progressFill)" />
-                                            <polyline points="<?= $linePoints ?>" fill="none" stroke="#3b82f6"
-                                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-                                        <?php else: ?>
-                                            <line x1="<?= $padX ?>" y1="<?= $points[0]['y'] ?>" x2="<?= $w - $padX ?>"
-                                                y2="<?= $points[0]['y'] ?>" stroke="#3b82f6" stroke-width="2.5"
-                                                stroke-linecap="round" stroke-dasharray="6 6" />
-                                        <?php endif; ?>
-
-                                        <?php foreach ($points as $p): ?>
-                                            <circle cx="<?= $p['x'] ?>" cy="<?= $p['y'] ?>" r="3.5" fill="#ffffff"
-                                                stroke="#3b82f6" stroke-width="2" />
-                                        <?php endforeach; ?>
-                                    </svg>
-
-                                    <div class="progress-chart-labels" <?= $count === 1 ? 'style="justify-content:center"' : '' ?>>
-                                        <?php foreach ($trend as $pt): ?>
-                                            <span><?= date('M d', strtotime($pt['week_start'])) ?></span>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-
-                            <div class="progress-stats">
-                                <div class="progress-stat-item">
-                                    <span class="stat-label">Average Progress</span>
-                                    <span class="stat-value avg"><?= (int) ($progressStats['avg_pct'] ?? 0) ?>%</span>
-                                </div>
-                                <div class="progress-stat-item">
-                                    <span class="stat-label">Highest Progress</span>
-                                    <span class="stat-value high"><?= (int) ($progressStats['max_pct'] ?? 0) ?>%</span>
-                                </div>
-                                <div class="progress-stat-item">
-                                    <span class="stat-label">Lowest Progress</span>
-                                    <span class="stat-value low"><?= (int) ($progressStats['min_pct'] ?? 0) ?>%</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div> -->
-
                     <!-- RECENT SUBMISSIONS -->
-                    <div class="dashboard-card">
+                    <div class="dashboard-card has-tabs">
                         <div class="dc-header">
                             <div class="dc-text">
                                 <h3>Recent Submissions</h3>
                                 <p>Review the latest student submissions</p>
                             </div>
-                            <!-- <a class="view-all" href="<?= $subLink ?>">View All</a> -->
                         </div>
+                        <?php $renderTabs(); ?>
                         <div class="dc-body">
-                            <?php if (empty($submittedAssignments)): ?>
-                                <p class="dc-empty">No recent submissions.</p>
-                            <?php else: ?>
-                                <?php
-                                $typeIcon = ['seatwork' => ['fa-file-alt', 'blue'], 'activity' => ['fa-tasks', 'orange'], 'quiz' => ['fa-circle-question', 'purple'], 'project' => ['fa-diagram-project', 'pink']];
+                            <?php
+                            $typeIcon = ['seatwork' => ['fa-file-alt', 'blue'], 'activity' => ['fa-tasks', 'orange'], 'quiz' => ['fa-circle-question', 'purple'], 'project' => ['fa-diagram-project', 'pink']];
+                            $cnt = [];
+                            foreach (($submittedAssignments ?? []) as $sub):
+                                $k = $itemKey($sub);
+                                $cnt[$k] = ($cnt[$k] ?? 0) + 1;
+                                if ($cnt[$k] > 5)
+                                    continue; // max 10 per class
+                                [$icon, $color] = $typeIcon[strtolower($sub['type'] ?? '')] ?? ['fa-file-alt', 'blue'];
                                 ?>
-                                <?php foreach (array_slice($submittedAssignments, 0, 5) as $sub): ?>
-                                    <?php [$icon, $color] = $typeIcon[strtolower($sub['type'] ?? '')] ?? ['fa-file-alt', 'blue']; ?>
-                                    <div class="dc-list-item">
-                                        <div class="dc-list-icon <?= $color ?>"><i class="fa <?= $icon ?>"></i></div>
-                                        <div class="dc-list-body">
-                                            <div class="dc-list-title">
-                                                <p><?= htmlspecialchars($sub['assignment_title']) ?></p>
-                                                <span class="status-badge submitted">Submitted</span>
-                                            </div>
-                                            <p class="dc-list-sub">
-                                                <?= htmlspecialchars($sub['task']) ?>
-                                            </p>
-                                            <div class="dc-list-meta">
-                                                <span><?= htmlspecialchars($sub['section_name']) ?> ·
-                                                    <?= htmlspecialchars($sub['student_name']) ?></span>
-                                                <span><?= date('M d, Y g:i A', strtotime($sub['submitted_at'])) ?></span>
-                                            </div>
+                                <div class="dc-list-item" data-class="<?= $k ?>">
+                                    <div class="dc-list-icon <?= $color ?>"><i class="fa <?= $icon ?>"></i></div>
+                                    <div class="dc-list-body">
+                                        <div class="dc-list-title">
+                                            <p><?= htmlspecialchars($sub['assignment_title']) ?></p>
+                                            <span class="status-badge submitted">Submitted</span>
+                                        </div>
+                                        <p class="dc-list-sub"><?= htmlspecialchars($sub['task']) ?></p>
+                                        <div class="dc-list-meta">
+                                            <span><?= htmlspecialchars($sub['section_name']) ?> ·
+                                                <?= htmlspecialchars($sub['student_name']) ?></span>
+                                            <span><?= date('M d, Y g:i A', strtotime($sub['submitted_at'])) ?></span>
                                         </div>
                                     </div>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                            <p class="dc-empty tab-empty" style="display:none">No recent submissions for this class.</p>
                         </div>
                     </div>
 
                     <!-- MISSING CLASSWORKS -->
-                    <div class="dashboard-card">
+                    <div class="dashboard-card has-tabs">
                         <div class="dc-header">
                             <div class="dc-text">
                                 <h3>Missing Classworks</h3>
-                                <!-- <p>Overdue classworks that students haven't submitted
-                                    <?= !empty($missingList) ? '(' . count($missingList) . ')' : '' ?>
-                                </p> -->
                                 <p>Classworks that students haven't submitted yet.</p>
                             </div>
-                            <a class="view-all" href="<?= $subLink ?>">View All</a>
                         </div>
+                        <?php $renderTabs(); ?>
                         <div class="dc-body">
-                            <?php if (empty($missingList)): ?>
-                                <p class="dc-empty">No missing classworks. Everyone is up to date!</p>
-                            <?php else: ?>
-                                <?php
-                                $missIcon = [
-                                    'seatwork' => ['fa-file-alt', 'blue'],
-                                    'activity' => ['fa-tasks', 'orange'],
-                                    'homework' => ['fa-house-laptop', 'green'],
-                                    'performance' => ['fa-star', 'pink'],
-                                    'quiz' => ['fa-circle-question', 'purple'],
-                                    'exam' => ['fa-circle-question', 'purple'],
-                                    'project' => ['fa-diagram-project', 'pink'],
-                                ];
+                            <?php
+                            $missIcon = [
+                                'seatwork' => ['fa-file-alt', 'blue'],
+                                'activity' => ['fa-tasks', 'orange'],
+                                'homework' => ['fa-house-laptop', 'green'],
+                                'performance' => ['fa-star', 'pink'],
+                                'quiz' => ['fa-circle-question', 'purple'],
+                                'exam' => ['fa-circle-question', 'purple'],
+                                'project' => ['fa-diagram-project', 'pink'],
+                            ];
+                            $cnt = [];
+                            foreach (($missingList ?? []) as $m):
+                                $k = $itemKey($m);
+                                $cnt[$k] = ($cnt[$k] ?? 0) + 1;
+                                if ($cnt[$k] > 5)
+                                    continue; // max 20 per class
+                                [$icon, $color] = $missIcon[strtolower($m['type'] ?? '')] ?? ['fa-file-alt', 'blue'];
+                                $dueTs = $m['due_ts'] ?? strtotime($m['due_date'] . ' ' . ($m['due_time'] ?: '23:59:00'));
+                                $daysLate = max(0, (int) floor((time() - $dueTs) / 86400));
+                                $lateText = $daysLate === 0 ? 'Overdue today' : $daysLate . ' day' . ($daysLate > 1 ? 's' : '') . ' overdue';
+                                $typeLabel = strtolower($m['type'] ?? '') === 'performance' ? 'Performance Task' : ucfirst($m['type'] ?? 'Classwork');
                                 ?>
-                                <?php foreach ($missingList as $m): ?>
-                                    <?php
-                                    [$icon, $color] = $missIcon[strtolower($m['type'] ?? '')] ?? ['fa-file-alt', 'blue'];
-                                    $dueTs = $m['due_ts'] ?? strtotime($m['due_date'] . ' ' . ($m['due_time'] ?: '23:59:00'));
-                                    $daysLate = max(0, (int) floor((time() - $dueTs) / 86400));
-                                    $lateText = $daysLate === 0 ? 'Overdue today' : $daysLate . ' day' . ($daysLate > 1 ? 's' : '') . ' overdue';
-                                    $typeLabel = strtolower($m['type'] ?? '') === 'performance' ? 'Performance Task' : ucfirst($m['type'] ?? 'Classwork');
-                                    ?>
-                                    <a class="dc-list-item dc-link"
-                                        href="/learning_management/public/?url=class_records&id=<?= (int) $m['subject_id'] ?>&grade_id=<?= (int) $m['grade_level_id'] ?>&section_id=<?= (int) $m['section_id'] ?>">
-                                        <div class="dc-list-icon <?= $color ?>"><i class="fa <?= $icon ?>"></i></div>
-                                        <div class="dc-list-body">
-                                            <div class="dc-list-title">
-                                                <p><?= htmlspecialchars($m['title']) ?></p>
-                                                <span class="status-badge missing">Missing</span>
-                                            </div>
-                                            <p class="dc-list-sub">
-                                                <?= htmlspecialchars($typeLabel) ?> ·
-                                                <?= htmlspecialchars($m['subject_name']) ?> ·
-                                                <?= htmlspecialchars($lateText) ?>
-                                            </p>
-                                            <div class="dc-list-meta">
-                                                <span><?= htmlspecialchars($m['section_name']) ?> ·
-                                                    <?= htmlspecialchars($m['student_name']) ?></span>
-                                                <span>Due <?= date('M d, Y g:i A', $dueTs) ?></span>
-                                            </div>
+                                <a class="dc-list-item dc-link" data-class="<?= $k ?>"
+                                    href="/learning_management/public/?url=class_records&id=<?= (int) $m['subject_id'] ?>&grade_id=<?= (int) $m['grade_level_id'] ?>&section_id=<?= (int) $m['section_id'] ?>">
+                                    <div class="dc-list-icon <?= $color ?>"><i class="fa <?= $icon ?>"></i></div>
+                                    <div class="dc-list-body">
+                                        <div class="dc-list-title">
+                                            <p><?= htmlspecialchars($m['title']) ?></p>
+                                            <span class="status-badge missing">Missing</span>
                                         </div>
-                                    </a>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
+                                        <p class="dc-list-sub">
+                                            <?= htmlspecialchars($typeLabel) ?> ·
+                                            <?= htmlspecialchars($m['subject_name']) ?> · <?= htmlspecialchars($lateText) ?>
+                                        </p>
+                                        <div class="dc-list-meta">
+                                            <span><?= htmlspecialchars($m['section_name']) ?> ·
+                                                <?= htmlspecialchars($m['student_name']) ?></span>
+                                            <span>Due <?= date('M d, Y g:i A', $dueTs) ?></span>
+                                        </div>
+                                    </div>
+                                </a>
+                            <?php endforeach; ?>
+                            <p class="dc-empty tab-empty" style="display:none">No missing classworks. Everyone in this
+                                class is up to date!</p>
                         </div>
                     </div>
 
                 </div>
 
                 <div class="dashboard-grid">
+
                     <!-- RECENT LEARNING MATERIALS -->
-                    <div class="dashboard-card">
+                    <div class="dashboard-card has-tabs">
                         <div class="dc-header">
                             <div class="dc-text">
                                 <h3>Recent Learning Materials</h3>
                                 <p>View your recently added learning materials</p>
                             </div>
-                            <a class="view-all" href="<?= $matLink ?>">View All</a>
                         </div>
+                        <?php $renderTabs('stream'); ?>
                         <div class="dc-body">
-                            <?php if (empty($recentMaterials)): ?>
-                                <p class="dc-empty">No learning materials yet.</p>
-                            <?php else: ?>
-                                <?php
-                                $materialIcon = [
-                                    'pdf' => ['fa-file-pdf', 'blue'],
-                                    'video' => ['fa-video', 'pink'],
-                                    'image' => ['fa-image', 'orange'],
-                                    'module' => ['fa-file-alt', 'green'],
-                                ];
+                            <?php
+                            $materialIcon = [
+                                'pdf' => ['fa-file-pdf', 'blue'],
+                                'video' => ['fa-video', 'pink'],
+                                'image' => ['fa-image', 'orange'],
+                                'module' => ['fa-file-alt', 'green'],
+                            ];
+                            $cnt = [];
+                            foreach (($recentMaterials ?? []) as $mat):
+                                $k = $itemKey($mat);
+                                $cnt[$k] = ($cnt[$k] ?? 0) + 1;
+                                if ($cnt[$k] > 5)
+                                    continue; // max 10 per class
+                                $ft = strtolower($mat['file_type'] ?? '');
+                                if (str_contains($ft, 'pdf')) {
+                                    $matType = 'PDF Material';
+                                    [$icon, $color] = $materialIcon['pdf'];
+                                } elseif (str_contains($ft, 'video') || in_array($ft, ['mp4', 'mov', 'avi'])) {
+                                    $matType = 'Video';
+                                    [$icon, $color] = $materialIcon['video'];
+                                } elseif (in_array($ft, ['jpg', 'jpeg', 'png', 'gif'])) {
+                                    $matType = 'Image';
+                                    [$icon, $color] = $materialIcon['image'];
+                                } else {
+                                    $matType = 'Module';
+                                    [$icon, $color] = $materialIcon['module'];
+                                }
                                 ?>
-                                <?php foreach ($recentMaterials as $mat): ?>
-                                    <?php
-                                    $ft = strtolower($mat['file_type'] ?? '');
-                                    if (str_contains($ft, 'pdf')) {
-                                        $matType = 'PDF Material';
-                                        [$icon, $color] = $materialIcon['pdf'];
-                                    } elseif (str_contains($ft, 'video') || in_array($ft, ['mp4', 'mov', 'avi'])) {
-                                        $matType = 'Video';
-                                        [$icon, $color] = $materialIcon['video'];
-                                    } elseif (in_array($ft, ['jpg', 'jpeg', 'png', 'gif'])) {
-                                        $matType = 'Image';
-                                        [$icon, $color] = $materialIcon['image'];
-                                    } else {
-                                        $matType = 'Module';
-                                        [$icon, $color] = $materialIcon['module'];
-                                    }
-                                    ?>
-                                    <div class="dc-list-item">
-                                        <div class="dc-list-icon <?= $color ?>"><i class="fa <?= $icon ?>"></i></div>
-                                        <div class="dc-list-body">
-                                            <div class="dc-list-title">
-                                                <p><?= htmlspecialchars($mat['title']) ?></p>
-                                            </div>
-                                            <p class="dc-list-sub">
-                                                <?= htmlspecialchars($matType) ?> ·
-                                                <?= htmlspecialchars(($mat['grade_level'] ?? '') . ' - ' . ($mat['section_name'] ?? '')) ?>
-                                            </p>
-                                            <div class="dc-list-meta">
-                                                <span></span>
-                                                <span>Uploaded on <?= date('M d, Y', strtotime($mat['posted_at'])) ?></span>
-                                            </div>
+                                <div class="dc-list-item" data-class="<?= $k ?>">
+                                    <div class="dc-list-icon <?= $color ?>"><i class="fa <?= $icon ?>"></i></div>
+                                    <div class="dc-list-body">
+                                        <div class="dc-list-title">
+                                            <p><?= htmlspecialchars($mat['title']) ?></p>
+                                        </div>
+                                        <p class="dc-list-sub">
+                                            <?= htmlspecialchars($matType) ?> ·
+                                            <?= htmlspecialchars(($mat['grade_level'] ?? '') . ' - ' . ($mat['section_name'] ?? '')) ?>
+                                        </p>
+                                        <div class="dc-list-meta">
+                                            <span></span>
+                                            <span>Uploaded on <?= date('M d, Y', strtotime($mat['posted_at'])) ?></span>
                                         </div>
                                     </div>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                            <p class="dc-empty tab-empty" style="display:none">No learning materials for this class yet.
+                            </p>
                         </div>
                     </div>
 
                     <!-- ANNOUNCEMENTS -->
-                    <div class="dashboard-card">
+                    <div class="dashboard-card has-tabs">
                         <div class="dc-header">
                             <div class="dc-text">
                                 <h3>Announcements</h3>
                                 <p>Share and manage important class updates</p>
                             </div>
-                            <a class="view-all" href="<?= $annLink ?>">View All</a>
                         </div>
+                        <?php $renderTabs('stream'); ?>
                         <div class="dc-body">
-                            <?php if (empty($teacherAnnouncements)): ?>
-                                <p class="dc-empty">No announcements yet.</p>
-                            <?php else: ?>
-                                <?php foreach (array_slice($teacherAnnouncements, 0, 5) as $i => $ann): ?>
-                                    <a class="dc-list-item dc-link"
-                                        href="/learning_management/public/?url=teacher_class&id=<?= (int) $ann['subject_id'] ?>&grade_id=<?= (int) $ann['grade_level_id'] ?>&section_id=<?= (int) $ann['section_id'] ?>#stream">
-                                        <div class="dc-list-icon <?= $i % 2 === 0 ? 'blue' : 'orange' ?>"><i
-                                                class="fa fa-bullhorn"></i></div>
-                                        <div class="dc-list-body">
-                                            <p class="dc-list-title">
-                                                <?= htmlspecialchars($ann['title']) ?>
-                                            </p>
-                                            <p class="dc-list-message">
-                                                <?= nl2br(htmlspecialchars($ann['message'])) ?>
-                                            </p>
-                                            <div class="dc-list-meta">
-                                                <span>
-                                                    <?= htmlspecialchars($ann['subject_name'] . ' · ' . $ann['section_name']) ?>
-                                                </span>
-                                                <span>
-                                                    <?= date('M d, Y', strtotime($ann['created_at'])) ?>
-                                                </span>
-                                            </div>
+                            <?php
+                            $cnt = [];
+                            foreach (($teacherAnnouncements ?? []) as $i => $ann):
+                                $k = $itemKey($ann);
+                                $cnt[$k] = ($cnt[$k] ?? 0) + 1;
+                                if ($cnt[$k] > 5)
+                                    continue; // max 5 per class
+                                ?>
+                                <a class="dc-list-item dc-link" data-class="<?= $k ?>"
+                                    href="/learning_management/public/?url=teacher_class&id=<?= (int) $ann['subject_id'] ?>&grade_id=<?= (int) $ann['grade_level_id'] ?>&section_id=<?= (int) $ann['section_id'] ?>#stream">
+                                    <div class="dc-list-icon <?= $i % 2 === 0 ? 'blue' : 'orange' ?>"><i
+                                            class="fa fa-bullhorn"></i></div>
+                                    <div class="dc-list-body">
+                                        <p class="dc-list-title"><?= htmlspecialchars($ann['title']) ?></p>
+                                        <p class="dc-list-message"><?= nl2br(htmlspecialchars($ann['message'])) ?></p>
+                                        <div class="dc-list-meta">
+                                            <span><?= htmlspecialchars($ann['subject_name'] . ' · ' . $ann['section_name']) ?></span>
+                                            <span><?= date('M d, Y', strtotime($ann['created_at'])) ?></span>
                                         </div>
-                                    </a>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
+                                    </div>
+                                </a>
+                            <?php endforeach; ?>
+                            <p class="dc-empty tab-empty" style="display:none">No announcements for this class yet.</p>
                         </div>
                     </div>
+
                 </div>
 
         </div>
@@ -627,6 +581,78 @@ $todayLabel = date('l, F j, Y');
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.dashboard-card.has-tabs').forEach(function (card) {
+                var gradeBtns = card.querySelectorAll('.grade-tab');
+                var tabs = card.querySelectorAll('.class-tab');
+                var body = card.querySelector('.dc-body');
+                var items = body.querySelectorAll('[data-class]');
+                var empty = body.querySelector('.tab-empty');
+
+                // count items per class
+                var counts = {};
+                items.forEach(function (it) {
+                    counts[it.dataset.class] = (counts[it.dataset.class] || 0) + 1;
+                });
+
+                // count per class tab + total per grade
+                var gradeCounts = {};
+                tabs.forEach(function (t) {
+                    var n = counts[t.dataset.class] || 0;
+                    t.querySelector('.ct-count').textContent = n;
+                    t.classList.toggle('is-empty', n === 0);
+                    gradeCounts[t.dataset.grade] = (gradeCounts[t.dataset.grade] || 0) + n;
+                });
+                gradeBtns.forEach(function (g) {
+                    var n = gradeCounts[g.dataset.grade] || 0;
+                    g.querySelector('.gt-count').textContent = n;
+                    g.classList.toggle('is-empty', n === 0);
+                });
+
+                function activateClass(tab) {
+                    var key = tab.dataset.class, shown = 0;
+                    tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+                    items.forEach(function (it) {
+                        var show = it.dataset.class === key;
+                        it.style.display = show ? '' : 'none';
+                        if (show) shown++;
+                    });
+                    if (empty) empty.style.display = shown ? 'none' : 'block';
+                }
+
+                function activateGrade(grade, preferredTab) {
+                    gradeBtns.forEach(function (g) {
+                        g.classList.toggle('active', g.dataset.grade === grade);
+                    });
+                    var visible = [];
+                    tabs.forEach(function (t) {
+                        var inGrade = t.dataset.grade === grade;
+                        t.style.display = inGrade ? '' : 'none';
+                        if (inGrade) visible.push(t);
+                    });
+                    var target = preferredTab && preferredTab.dataset.grade === grade
+                        ? preferredTab
+                        : (visible.find(function (t) { return (counts[t.dataset.class] || 0) > 0; }) || visible[0]);
+                    if (target) activateClass(target);
+                }
+
+                gradeBtns.forEach(function (g) {
+                    g.addEventListener('click', function () { activateGrade(g.dataset.grade); });
+                });
+                tabs.forEach(function (t) {
+                    t.addEventListener('click', function () { activateClass(t); });
+                });
+
+                // open on the first class that has items (fallback: first tab)
+                var first = Array.prototype.find.call(tabs, function (t) {
+                    return (counts[t.dataset.class] || 0) > 0;
+                }) || tabs[0];
+                if (first) activateGrade(first.dataset.grade, first);
+            });
+        });
+    </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
 </body>

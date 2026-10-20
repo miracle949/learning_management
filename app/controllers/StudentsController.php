@@ -63,6 +63,47 @@ class StudentsController
         exit;
     }
 
+    // Public (no login needed): student asks for a password reset
+    public function request_password_reset()
+    {
+        header('Content-Type: application/json');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['success' => false, 'message' => 'Invalid request.']);
+            exit;
+        }
+
+        $lrn = trim($_POST['lrn'] ?? '');
+        if (!preg_match('/^\d{12}$/', $lrn)) {
+            echo json_encode(['success' => false, 'message' => 'Please enter your 12-digit LRN.']);
+            exit;
+        }
+
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+
+        try {
+            $result = (new Students())->createPasswordResetRequest($lrn, $ip);
+        } catch (\Throwable $e) {
+            error_log('[request_password_reset] ' . $e->getMessage());
+            echo json_encode(['success' => false, 'message' => 'Something went wrong. Please try again later.']);
+            exit;
+        }
+
+        if ($result === 'throttled') {
+            echo json_encode(['success' => false, 'message' => 'Too many requests. Please try again later.']);
+            exit;
+        }
+
+        // Same message for created / duplicate / not_found,
+        // so nobody can use this form to check which LRNs exist.
+        echo json_encode([
+            'success' => true,
+            'message' => 'If your LRN is registered, your request has been sent to your teacher. '
+                . 'Please see your teacher to get your temporary password.',
+        ]);
+        exit;
+    }
+
     public function get_assignment_due()
     {
         header('Content-Type: application/json');

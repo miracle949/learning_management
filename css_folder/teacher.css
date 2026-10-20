@@ -1061,6 +1061,8 @@
 
 .container-fluid main .dc-body {
     padding: 0 20px 12px;
+    /* height: auto;
+    overflow: visible; */
     height: 355px;
     overflow-y: auto;
 }
@@ -1592,6 +1594,206 @@
     gap: 1rem;
 }
 
+.class-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    /* one row, scroll instead of wrapping */
+    gap: 8px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #eef1f0;
+    background: #fafbfc;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    /* Firefox */
+    scrollbar-color: #d6dde5 transparent;
+}
+
+.class-tabs::-webkit-scrollbar {
+    height: 6px;
+}
+
+.class-tabs::-webkit-scrollbar-thumb {
+    background: #d6dde5;
+    border-radius: 10px;
+}
+
+.class-tabs::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ---- Grade level tabs (row above the class tabs) ---- */
+.grade-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 20px 0;
+    background: #fafbfc;
+    border-top: 1px solid #eef1f0;
+}
+
+.grade-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    background: transparent;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #4b5563;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.grade-tab .gt-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 20px;
+    background: #e7f1ff;
+    color: #0077cc;
+    font-size: 10.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.grade-tab:hover {
+    border-color: #0077cc;
+    color: #0077cc;
+}
+
+.grade-tab.active {
+    background: #e7f1ff;
+    border-color: #0077cc;
+    color: #0077cc;
+}
+
+.grade-tab.active .gt-count {
+    background: #0077cc;
+    color: #fff;
+}
+
+.grade-tab.is-empty:not(.active) .gt-count {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+/* class tabs sit under the grade tabs now */
+.grade-tabs+.class-tabs {
+    padding-top: 10px;
+    padding-bottom: 16px;
+    border-top: none;
+}
+
+.class-tab {
+    flex: 0 0 auto;
+    /* add this line */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: 7px 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+}
+
+.class-tab .ct-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.class-tab .ct-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.class-tab .ct-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 20px;
+    background: #e7f1ff;
+    color: #0077cc;
+    font-size: 10.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.class-tab .ct-sub {
+    max-width: 150px;
+    font-size: 11px;
+    color: #9ca3af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.class-tab:hover {
+    border-color: #0077cc;
+    transform: translateY(-1px);
+}
+
+.class-tab.active {
+    background: #0077cc;
+    border-color: #0077cc;
+    box-shadow: 0 4px 12px rgba(0, 119, 204, 0.25);
+}
+
+.class-tab.active .ct-name {
+    color: #ffffff;
+}
+
+.class-tab.active .ct-sub {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.class-tab.active .ct-count {
+    background: #ffffff;
+    color: #0077cc;
+}
+
+/* classes with nothing in this card */
+.class-tab.is-empty:not(.active) {
+    /* opacity: 0.55; */
+}
+
+.class-tab.is-empty:not(.active) .ct-count {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+.tab-empty {
+    padding: 40px 0;
+    text-align: center;
+}
+
+.class-tab:hover {
+    color: #0d6efd;
+}
+
+.class-tab.active {
+    color: #0d6efd;
+    border-bottom-color: #0d6efd;
+    font-weight: 600;
+}
+
+.tab-empty {
+    padding: 24px 0;
+    text-align: center;
+}
+
 @media only screen and (max-width: 1242px) {
     .container-fluid .rightbar {
         width: calc(100% - 220px);
@@ -1641,8 +1843,8 @@
     }
 }
 
-@media only screen and (max-width: 750px){
-    .welcome-text-teacher{
+@media only screen and (max-width: 750px) {
+    .welcome-text-teacher {
         display: none;
     }
 }

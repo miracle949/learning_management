@@ -1134,6 +1134,11 @@
     display: none;
 }
 
+.burger-notification{
+    display: none;
+    overflow: hidden;
+}
+
 /* ══════════════════════════════════════
    RESPONSIVE
 ══════════════════════════════════════ */

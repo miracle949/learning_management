@@ -436,7 +436,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
                                 <button type="button" class="aq-page-btn" id="aqPrevPage" aria-label="Previous page">
                                     <i class="fa fa-chevron-left"></i>
                                 </button>
-                                <span class="aq-page-info" id="aqPageInfo">Page 1 of 1</span>
+                                <span class="aq-page-info" id="aqPageInfo">1 of 1</span>
                                 <button type="button" class="aq-page-btn" id="aqNextPage" aria-label="Next page">
                                     <i class="fa fa-chevron-right"></i>
                                 </button>
@@ -654,7 +654,7 @@ $submittedOnlyCount = $submittedOnlyCount ?? 0;
 
                 if (pagination) {
                     pagination.classList.toggle('is-hidden', totalPages <= 1);
-                    pageInfo.textContent = 'Page ' + currentPage + ' of ' + totalPages;
+                    pageInfo.textContent = currentPage + ' of ' + totalPages;
                     prevBtn.disabled = currentPage <= 1;
                     nextBtn.disabled = currentPage >= totalPages;
                 }

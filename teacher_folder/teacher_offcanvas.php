@@ -1,5 +1,22 @@
 <?php
 $currentUrl = $_GET['url'] ?? 'teacher';
+
+$prPending = 0;
+try {
+    $prModel = new Teacher();
+    $prTid = (int) ($_SESSION['teacher_id'] ?? 0);
+    if (!$prTid) {
+        $r = $prModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
+        $prTid = (int) ($r['teacher_id'] ?? 0);
+    }
+    if ($prTid) {
+        $prModel->ensurePasswordResetSchema();
+        $prPending = $prModel->countPendingPasswordRequests($prTid);
+    }
+} catch (\Throwable $e) {
+    $prPending = 0;
+}
+
 $isActive = fn(array $urls) => in_array($currentUrl, $urls, true) ? 'active' : '';
 $initial = isset($_SESSION['name']) ? strtoupper(substr($_SESSION['name'], 0, 1)) : '';
 ?>
@@ -32,6 +49,21 @@ $initial = isset($_SESSION['name']) ? strtoupper(substr($_SESSION['name'], 0, 1)
         <a class="m-link <?= $isActive(['modules_teacher']) ?>" href="/learning_management/public/?url=modules_teacher">
             <span class="m-ic"><i class="fa fa-book"></i></span>
             <span class="m-text">Modules</span>
+            <i class="fa fa-chevron-right m-arrow"></i>
+        </a>
+
+        <a class="m-link <?= $isActive(['password_requests']) ?>"
+            href="/learning_management/public/?url=password_requests">
+            <span class="m-ic"><i class="fa fa-key"></i></span>
+            <span class="m-text">Password Reset</span>
+            <?php if ($prPending > 0): ?>
+                <span style="background:#cc2244;color:#fff;font-size:11px;font-weight:700;
+                             min-width:20px;height:20px;padding:0 6px;border-radius:10px;
+                             display:inline-flex;align-items:center;justify-content:center;
+                             margin-right:6px;">
+                    <?= (int) $prPending ?>
+                </span>
+            <?php endif; ?>
             <i class="fa fa-chevron-right m-arrow"></i>
         </a>
 
