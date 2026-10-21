@@ -160,13 +160,14 @@ body {
 
 .container-fluid main .main-sub-form-parent .main-parent-form h2 {
     font-family: "Orbitron", sans-serif;
+    /* font-size: 30px; */
     font-size: 30px;
     margin: 8px 0 12px;
     /* margin: 20px 0 12px; */
 }
 
 .container-fluid main .main-sub-form-parent .main-parent-form p {
-    font-size: 16px;
+    font-size: 15.5px;
     color: var(--text-dim);
 }
 

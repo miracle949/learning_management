@@ -133,12 +133,12 @@
                             <a href="#" id="tab-staff" class="login-tab" role="tab">Teacher</a>
                         </div>
 
-                        <div class="card-logo">
+                        <!-- <div class="card-logo">
                             <a href="/learning_management/public/?url=landingpage">
                                 <img src="../images/logo1.png" alt="">
                                 <h3>SHS Strand</h3>
                             </a>
-                        </div>
+                        </div> -->
 
                         <h2>
                             <span id="login-heading-student" style="font-weight: bold;">Hi, Welcome Back!</span>
