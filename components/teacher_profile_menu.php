@@ -95,16 +95,16 @@ $tpInitial = strtoupper(function_exists('mb_substr') ? mb_substr(trim($tpName), 
             <h5 id="tpPwTitle"><i class="fa fa-lock"></i> Reset password</h5>
             <button type="button" class="tp-x" data-tp-close aria-label="Close">&times;</button>
         </div>
-        <form id="tpPwForm" autocomplete="off">
+        <form id="tpPwForm" autocomplete="off" novalidate>
             <label>Current password
-                <input type="password" name="current_password" required>
+                <input type="password" name="current_password">
             </label>
             <label>New password
-                <input type="password" name="new_password" minlength="8" required>
+                <input type="password" name="new_password">
                 <small>At least 8 characters.</small>
             </label>
-            <label>Type the new password again
-                <input type="password" name="confirm_password" minlength="8" required>
+            <label>Confirm password
+                <input type="password" name="confirm_password">
             </label>
             <label class="tp-show"><input type="checkbox" id="tpShowPw"> Show passwords</label>
             <div class="tp-msg" id="tpPwMsg"></div>
@@ -466,6 +466,11 @@ $tpInitial = strtoupper(function_exists('mb_substr') ? mb_substr(trim($tpName), 
         color: #6b7280;
         border: 1px solid #e4e7eb;
     }
+
+    #tpPwForm input.tp-invalid {
+        border-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, .12);
+    }
 </style>
 
 <script>
@@ -585,12 +590,35 @@ $tpInitial = strtoupper(function_exists('mb_substr') ? mb_substr(trim($tpName), 
             form.querySelectorAll('input[name$="password"]').forEach(i => i.type = this.checked ? 'text' : 'password');
         });
 
+        function markInvalid(input, text) {
+            form.querySelectorAll('input').forEach(i => i.classList.remove('tp-invalid'));
+            input.classList.add('tp-invalid');
+            input.focus();
+            showMsg(text, false);
+        }
+
+        // clear the red border and message once the user starts typing again
+        form.querySelectorAll('input[type=password], input[type=text]').forEach(i => {
+            i.addEventListener('input', () => {
+                i.classList.remove('tp-invalid');
+                msg.className = 'tp-msg';
+            });
+        });
+
         form.addEventListener('submit', function (e) {
             e.preventDefault();
-            if (form.new_password.value !== form.confirm_password.value) {
-                showMsg('The new passwords do not match.', false);
-                return;
-            }
+
+            const cur = form.current_password.value;
+            const np = form.new_password.value;
+            const cp = form.confirm_password.value;
+
+            if (!cur) return markInvalid(form.current_password, 'Please enter your current password.');
+            if (!np) return markInvalid(form.new_password, 'Please enter a new password.');
+            if (np.length < 8) return markInvalid(form.new_password, 'New password must be at least 8 characters long.');
+            if (np === cur) return markInvalid(form.new_password, 'New password must be different from your current password.');
+            if (!cp) return markInvalid(form.confirm_password, 'Please confirm your new password.');
+            if (np !== cp) return markInvalid(form.confirm_password, 'Passwords do not match. Please try again.');
+
             save.disabled = true;
             save.textContent = 'Saving...';
 
@@ -616,4 +644,16 @@ $tpInitial = strtoupper(function_exists('mb_substr') ? mb_substr(trim($tpName), 
                 });
         });
     })();
+
+    function openModal() {
+        wrap.classList.remove('tp-open');
+        form.reset();
+        form.querySelectorAll('input[name$="password"]').forEach(i => i.type = 'password');
+        msg.className = 'tp-msg';
+        modal.classList.add('tp-show-modal');
+        modal.setAttribute('aria-hidden', 'false');
+        setTimeout(() => form.current_password.focus(), 50);
+
+        form.querySelectorAll('input').forEach(i => i.classList.remove('tp-invalid'));
+    }
 </script>

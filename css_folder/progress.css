@@ -1134,11 +1134,8 @@
     display: none;
 }
 
-<<<<<<< HEAD
-.burger-notification{
-=======
+.burger-notification,
 .button-notification{
->>>>>>> 426c6ee33852c08e2d3b3d03a9553434645de824
     display: none;
     overflow: hidden;
 }
