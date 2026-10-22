@@ -790,8 +790,10 @@ class SuperAdmin extends Model
         $logs = array_merge($logs, $this->getActivitySubmissionActivityLogs($fetchLimit));
         $logs = array_merge($logs, $this->getSubjectCreatedActivityLogs($fetchLimit));
         $logs = array_merge($logs, $this->getSubjectUpdatedActivityLogs($fetchLimit));
+
         $logs = array_merge($logs, $this->getBackupActivityLogs());
         $logs = array_merge($logs, $this->getFailedLoginActivityLogs());
+        $logs = array_merge($logs, $this->getPasswordResetActivityLogs($fetchLimit));
 
         usort($logs, fn($a, $b) => strtotime($b['created_at']) <=> strtotime($a['created_at']));
         $logs = array_slice($logs, 0, $limit);
@@ -892,38 +894,47 @@ class SuperAdmin extends Model
     // names it differently (e.g. is_passed, result), update the two
     // references to qr.passed below to match, or this source will just
     // silently return no entries (caught below) instead of fataling.
+    // tbl_quiz_results holds one row per question, so group it into one entry per quiz attempt.
     private function getQuizActivityLogs($limit = 50): array
     {
         try {
             $stmt = $this->db->prepare("
                 SELECT
-                    CASE WHEN qr.passed = 1 THEN 'quiz_passed' ELSE 'quiz_submitted' END AS action,
+                    CASE WHEN (SUM(qr.is_correct) / COUNT(*)) >= 0.75
+                         THEN 'quiz_passed' ELSE 'quiz_submitted' END AS action,
                     CONCAT(
-                        CASE WHEN qr.passed = 1 THEN 'Passed' ELSE 'Submitted' END,
-                        ' quiz in ', s.subject_name,
-                        ' (', qr.score, '/', qr.total, ')'
+                        CASE WHEN (SUM(qr.is_correct) / COUNT(*)) >= 0.75 THEN 'Passed' ELSE 'Submitted' END,
+                        ' quiz (', qr.quiz_title, ') in ', s.subject_name,
+                        ' (', SUM(qr.is_correct), '/', COUNT(*), ')'
                     ) AS description,
                     'student' AS role,
                     u.name AS user_name,
                     'tbl_quiz_results' AS target,
-                    CASE WHEN qr.passed = 1 THEN 'Success' ELSE 'Review' END AS status,
-                    qr.taken_at AS created_at
+                    CASE WHEN (SUM(qr.is_correct) / COUNT(*)) >= 0.75
+                         THEN 'Success' ELSE 'Review' END AS status,
+                    MAX(qr.taken_at) AS created_at
                 FROM tbl_quiz_results qr
-                JOIN tbl_interactive_contents ic ON ic.id = qr.content_id
-                JOIN tbl_lessons l               ON l.id  = ic.lesson_id
+                JOIN tbl_lessons l               ON l.id  = qr.lesson_id
                 JOIN tbl_interactive_modules im  ON im.id = l.interactive_module_id
                 JOIN tbl_subjects s              ON s.id  = im.subject_id
                 JOIN tbl_students st             ON st.id = qr.student_id
                 JOIN tbl_users u                 ON u.id  = st.user_id
-                ORDER BY qr.taken_at DESC
+                GROUP BY qr.student_id, qr.lesson_id, qr.quiz_id, qr.quiz_title, u.name, s.subject_name
+                ORDER BY created_at DESC
                 LIMIT ?
             ");
+
+            // prepare() returns false on a bad query: skip this source instead of crashing
+            if (!$stmt) {
+                error_log('[getQuizActivityLogs] ' . $this->db->error);
+                return [];
+            }
+
             $stmt->bind_param("i", $limit);
             $stmt->execute();
             return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-        } catch (\mysqli_sql_exception $e) {
-            // e.g. "Unknown column 'qr.passed'" if the schema differs —
-            // skip quiz activity entries rather than fatal the dashboard.
+        } catch (\Throwable $e) {
+            error_log('[getQuizActivityLogs] ' . $e->getMessage());
             return [];
         }
     }
@@ -1058,6 +1069,63 @@ class SuperAdmin extends Model
         } catch (\mysqli_sql_exception $e) {
             return [];
         }
+    }
+
+    // student password reset requests (+ teacher approve / reject)
+    private function getPasswordResetActivityLogs($limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT r.status, r.requested_at, r.handled_at,
+                       u.name  AS student_name,
+                       sec.section_name,
+                       hu.name AS handler_name
+                FROM tbl_password_reset_requests r
+                JOIN tbl_users u           ON u.id   = r.user_id
+                LEFT JOIN tbl_sections sec ON sec.id = r.section_id
+                LEFT JOIN tbl_users hu     ON hu.id  = r.handled_by
+                ORDER BY r.requested_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        $logs = [];
+        foreach ($rows as $r) {
+            $section = !empty($r['section_name']) ? ' · ' . $r['section_name'] : '';
+            $pending = $r['status'] === 'pending';
+
+            $logs[] = [
+                'action' => 'password_reset_requested',
+                'description' => 'Requested a password reset' . $section,
+                'role' => 'student',
+                'user_name' => $r['student_name'],
+                'target' => 'tbl_password_reset_requests',
+                'status' => $pending ? 'Review' : 'Success',
+                'created_at' => $r['requested_at'],
+            ];
+
+            if (!$pending && !empty($r['handled_at'])) {
+                $approved = $r['status'] === 'approved';
+                $handler = $r['handler_name'] ?: 'A teacher';
+
+                $logs[] = [
+                    'action' => $approved ? 'password_reset_approved' : 'password_reset_rejected',
+                    'description' => ($approved ? 'Approved' : 'Rejected') . ' the password reset request of '
+                        . $r['student_name'] . $section,
+                    'role' => 'teacher',
+                    'user_name' => $handler,
+                    'target' => 'tbl_password_reset_requests',
+                    'status' => $approved ? 'Success' : 'Flagged',
+                    'created_at' => $r['handled_at'],
+                ];
+            }
+        }
+        return $logs;
     }
 
     // ============================================================

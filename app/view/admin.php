@@ -506,6 +506,10 @@
                     'settings_changed' => ['fa-circle-dot', '#f59e0b', '#fffbeb'],
                     'module_disabled' => ['fa-trash', '#ef4444', '#fef2f2'],
                     'backup_created' => ['fa-database', '#f59e0b', '#fffbeb'],
+
+                    'password_reset_requested' => ['fa-key', '#f59e0b', '#fffbeb'],
+                    'password_reset_approved' => ['fa-circle-check', '#22c55e', '#dcfce7'],
+                    'password_reset_rejected' => ['fa-circle-xmark', '#ef4444', '#fef2f2'],
                 ];
                 return $map[$action] ?? ['fa-circle-info', '#64748b', '#f8fafc'];
             }

@@ -38,10 +38,11 @@
                             <p>Filter by role, status, or search by description and user</p>
                         </div>
 
-                        <form method="GET" action="/learning_management/public/" class="al-filters">
+                        <form method="GET" action="/learning_management/public/" class="al-filters" id="alFilters">
                             <input type="hidden" name="url" value="audit_logs">
-                            <input type="text" name="search" class="al-search-input"
-                                placeholder="Search description or user..." value="<?= htmlspecialchars($search) ?>">
+                            <input type="text" name="search" id="alSearch" class="al-search-input"
+                                placeholder="Search description or user..." value="<?= htmlspecialchars($search) ?>"
+                                autocomplete="off">
 
                             <select name="role" class="al-select">
                                 <option value="">All roles</option>
@@ -59,11 +60,6 @@
                                 <?php endforeach; ?>
                             </select>
 
-                            <button type="submit" class="al-filter-btn"><i class="fa fa-filter me-1"></i>
-                                Filter</button>
-                            <?php if ($search !== '' || $role !== '' || $status !== ''): ?>
-                                <a href="/learning_management/public/?url=audit_logs" class="al-clear-link">Clear</a>
-                            <?php endif; ?>
                         </form>
 
                         <?php if (empty($logs)): ?>
@@ -150,6 +146,39 @@
             </main>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('alFilters');
+            const search = document.getElementById('alSearch');
+            if (!form || !search) return;
+
+            // Dropdowns apply immediately
+            form.querySelectorAll('select').forEach(function (sel) {
+                sel.addEventListener('change', function () {
+                    form.submit();
+                });
+            });
+
+            // Search applies shortly after the user stops typing
+            let timer;
+            search.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    sessionStorage.setItem('alKeepSearchFocus', '1');
+                    form.submit();
+                }, 500);
+            });
+
+            // After the page reloads, put the cursor back at the end of the search box
+            if (sessionStorage.getItem('alKeepSearchFocus') === '1') {
+                sessionStorage.removeItem('alKeepSearchFocus');
+                search.focus();
+                const end = search.value.length;
+                search.setSelectionRange(end, end);
+            }
+        })();
+    </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
 </body>

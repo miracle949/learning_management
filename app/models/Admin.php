@@ -159,10 +159,78 @@ class Admin extends Model
         $stmt->execute();
         $logs = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
+        // student password reset requests (+ teacher approve / reject)
+        $logs = array_merge($logs, $this->getPasswordResetActivityLogs($limit));
+        usort($logs, fn($a, $b) => strtotime($b['created_at']) <=> strtotime($a['created_at']));
+        $logs = array_slice($logs, 0, $limit);
+
         foreach ($logs as &$log) {
             $log['time_ago'] = $this->timeAgo($log['created_at']);
         }
+        unset($log);
 
+        return $logs;
+    }
+
+    // ============================================================
+    // ACTIVITY LOG SOURCE — student password reset requests
+    // Safe if tbl_password_reset_requests doesn't exist yet.
+    // ============================================================
+    private function getPasswordResetActivityLogs(int $limit = 50): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT r.status, r.requested_at, r.handled_at,
+                       u.name  AS student_name,
+                       sec.section_name,
+                       hu.name AS handler_name
+                FROM tbl_password_reset_requests r
+                JOIN tbl_users u           ON u.id   = r.user_id
+                LEFT JOIN tbl_sections sec ON sec.id = r.section_id
+                LEFT JOIN tbl_users hu     ON hu.id  = r.handled_by
+                ORDER BY r.requested_at DESC
+                LIMIT ?
+            ");
+            $stmt->bind_param("i", $limit);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        $logs = [];
+        foreach ($rows as $r) {
+            $section = !empty($r['section_name']) ? ' · ' . $r['section_name'] : '';
+            $pending = $r['status'] === 'pending';
+
+            // 1) the student's request
+            $logs[] = [
+                'action' => 'password_reset_requested',
+                'description' => $r['student_name'] . ' requested a password reset' . $section,
+                'role' => 'student',
+                'user_name' => $r['student_name'],
+                'target' => 'tbl_password_reset_requests',
+                'status' => $pending ? 'Review' : 'Success',
+                'created_at' => $r['requested_at'],
+            ];
+
+            // 2) the teacher's decision
+            if (!$pending && !empty($r['handled_at'])) {
+                $approved = $r['status'] === 'approved';
+                $handler = $r['handler_name'] ?: 'A teacher';
+
+                $logs[] = [
+                    'action' => $approved ? 'password_reset_approved' : 'password_reset_rejected',
+                    'description' => $handler . ($approved ? ' approved' : ' rejected') . ' the password reset request of '
+                        . $r['student_name'] . $section,
+                    'role' => 'teacher',
+                    'user_name' => $handler,
+                    'target' => 'tbl_password_reset_requests',
+                    'status' => $approved ? 'Success' : 'Flagged',
+                    'created_at' => $r['handled_at'],
+                ];
+            }
+        }
         return $logs;
     }
 
