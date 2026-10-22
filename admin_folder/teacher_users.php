@@ -573,6 +573,29 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                     <?php unset($_SESSION['flash']); ?>
                 <?php endif; ?>
 
+                <div class="modal fade" id="pwResultModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h1 class="modal-title">Password reset</h1>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" style="padding:16px 20px;">
+                                <p class="mb-1" style="font-size:14px;">
+                                    <strong id="pwResultName"></strong> (<span id="pwResultUser"></span>) can now log in
+                                    with:
+                                </p>
+                                <div class="pw-pw-box" id="pwResultPw"></div>
+                                <small class="text-muted">Give this to the teacher. They will be reminded to change it
+                                    after logging in.</small>
+                            </div>
+                            <div class="modal-footer" style="padding:14px 20px;">
+                                <button type="button" class="pw-btn" id="pwCopyBtn">Copy password</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- ══ CREATE TEACHER MODAL ══════════════════════════════════ -->
                 <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
                     aria-hidden="true">
@@ -707,6 +730,24 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                     <button type="submit" style="font-size: 14.5px;">Create teacher</button>
                                 </div>
                             </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="pwConfirmModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h1 class="modal-title" id="pwConfirmTitle">Confirm</h1>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" style="padding:16px 20px;">
+                                <p class="mb-0" style="font-size:14px;" id="pwConfirmMsg"></p>
+                            </div>
+                            <div class="modal-footer" style="padding:14px 20px; gap:12px;">
+                                <button type="button" class="pw-btn cancel" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="pw-btn" id="pwConfirmOk">Confirm</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -874,284 +915,576 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                     include("../admin_folder/year_filter.php"); ?>
                 </div>
 
-                <div class="main-button-header">
-                    <button type="button" data-bs-toggle="modal" data-bs-target="#exampleModal">
-                        <i class="fa fa-plus me-1"></i> Add Teacher
+                <div class="page-tabs">
+                    <button type="button" class="page-tab <?= $activeTab === 'teachers' ? 'active' : '' ?>"
+                        data-tab="teachers"><i class="fa fa-chalkboard-teacher"></i> Teachers</button>
+                    <button type="button" class="page-tab <?= $activeTab === 'passwords' ? 'active' : '' ?>"
+                        data-tab="passwords"><i class="fa fa-key"></i> Forgot Password
+                        <span class="tab-count" id="pwTabCount" <?= $pwPendingCount > 0 ? '' : 'style="display:none"' ?>><?= (int) $pwPendingCount ?></span>
                     </button>
                 </div>
 
-                <!-- ══ STATS CARDS ════════════════════════════════════════════ -->
-                <div class="stats-cards-grid">
-                    <div class="stat-card">
+                <!-- ═════ TAB 1: TEACHERS ═════ -->
+                <div class="tab-panel <?= $activeTab === 'teachers' ? 'active' : '' ?>" id="tab-teachers">
 
-                        <div class="stat-card-value">
-                            <span class="stat-card-title">Total Teachers</span>
-                            <h3><?= $teacherStats['total'] ?></h3>
-                            <div class="stat-card-desc">All registered teacher accounts</div>
-                        </div>
-                        <div class="stat-card-top">
-
-                            <span class="stat-icon-box stat-icon-blue"><i class="fa fa-chalkboard-teacher"></i></span>
-                        </div>
-
+                    <div class="main-button-header">
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#exampleModal">
+                            <i class="fa fa-plus me-1"></i> Add Teacher
+                        </button>
                     </div>
 
-                    <div class="stat-card">
+                    <!-- ══ STATS CARDS ════════════════════════════════════════════ -->
+                    <div class="stats-cards-grid">
+                        <div class="stat-card">
 
-                        <div class="stat-card-value">
-                            <span class="stat-card-title">Active Teachers</span>
-                            <h3><?= $teacherStats['active'] ?></h3>
-                            <div class="stat-card-desc">Currently has class assignments</div>
-                        </div>
-                        <div class="stat-card-top">
-
-                            <span class="stat-icon-box stat-icon-green"><i class="fa fa-user-check"></i></span>
-                        </div>
-
-                    </div>
-
-                    <div class="stat-card">
-
-                        <div class="stat-card-value">
-                            <span class="stat-card-title">Not Active Teachers</span>
-                            <h3><?= $teacherStats['inactive'] ?></h3>
-                            <div class="stat-card-desc">No current class assignments</div>
-                        </div>
-                        <div class="stat-card-top">
-
-                            <span class="stat-icon-box stat-icon-red"><i class="fa fa-user-xmark"></i></span>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- ══ MAIN BODY ══════════════════════════════════════════════ -->
-                <div class="main-body">
-
-                    <!-- FILTER FORM -->
-                    <form method="GET" action="" id="teacher-filter-form">
-                        <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
-                        <input type="hidden" name="url" value="teacher_users">
-                        <input type="hidden" name="page" id="page-input" value="1">
-                        <div class="filter-grid">
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fa fa-search"></i></span>
-                                <input type="search" name="search" id="teacher-search" class="form-control"
-                                    placeholder="Search name..." value="<?= htmlspecialchars($search) ?>">
+                            <div class="stat-card-value">
+                                <span class="stat-card-title">Total Teachers</span>
+                                <h3><?= $teacherStats['total'] ?></h3>
+                                <div class="stat-card-desc">All registered teacher accounts</div>
                             </div>
-                            <select name="grade" id="filter-grade" class="form-select">
-                                <option value="">Grade Level</option>
-                                <option value="Grade 12" <?= $grade === 'Grade 12' ? 'selected' : '' ?>>Grade 12</option>
-                                <option value="Grade 11" <?= $grade === 'Grade 11' ? 'selected' : '' ?>>Grade 11</option>
-                            </select>
-                            <select name="section" id="filter-section" class="form-select">
-                                <option value="">All Sections</option>
-                                <?php foreach ($allSectionsFilter as $sec):
-                                    $secVal = $sec['section_name'];
-                                    $gradeVal = strtolower($sec['grade_name'] ?? '');
-                                    $sel = (strtolower($section) === strtolower($secVal)) ? 'selected' : '';
-                                    ?>
-                                    <option value="<?= htmlspecialchars($secVal) ?>"
-                                        data-grade="<?= htmlspecialchars($gradeVal) ?>" <?= $sel ?>>
-                                        <?= htmlspecialchars($secVal) ?>
+                            <div class="stat-card-top">
+
+                                <span class="stat-icon-box stat-icon-blue"><i
+                                        class="fa fa-chalkboard-teacher"></i></span>
+                            </div>
+
+                        </div>
+
+                        <div class="stat-card">
+
+                            <div class="stat-card-value">
+                                <span class="stat-card-title">Active Teachers</span>
+                                <h3><?= $teacherStats['active'] ?></h3>
+                                <div class="stat-card-desc">Currently has class assignments</div>
+                            </div>
+                            <div class="stat-card-top">
+
+                                <span class="stat-icon-box stat-icon-green"><i class="fa fa-user-check"></i></span>
+                            </div>
+
+                        </div>
+
+                        <div class="stat-card">
+
+                            <div class="stat-card-value">
+                                <span class="stat-card-title">Not Active Teachers</span>
+                                <h3><?= $teacherStats['inactive'] ?></h3>
+                                <div class="stat-card-desc">No current class assignments</div>
+                            </div>
+                            <div class="stat-card-top">
+
+                                <span class="stat-icon-box stat-icon-red"><i class="fa fa-user-xmark"></i></span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- ══ MAIN BODY ══════════════════════════════════════════════ -->
+                    <div class="main-body">
+
+                        <!-- FILTER FORM -->
+                        <form method="GET" action="" id="teacher-filter-form">
+                            <input type="hidden" name="ay" value="<?= (int) ($selectedYear['id'] ?? 0) ?>">
+                            <input type="hidden" name="url" value="teacher_users">
+                            <input type="hidden" name="page" id="page-input" value="1">
+                            <div class="filter-grid">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fa fa-search"></i></span>
+                                    <input type="search" name="search" id="teacher-search" class="form-control"
+                                        placeholder="Search name..." value="<?= htmlspecialchars($search) ?>">
+                                </div>
+                                <select name="grade" id="filter-grade" class="form-select">
+                                    <option value="">Grade Level</option>
+                                    <option value="Grade 12" <?= $grade === 'Grade 12' ? 'selected' : '' ?>>Grade 12
                                     </option>
+                                    <option value="Grade 11" <?= $grade === 'Grade 11' ? 'selected' : '' ?>>Grade 11
+                                    </option>
+                                </select>
+                                <select name="section" id="filter-section" class="form-select">
+                                    <option value="">All Sections</option>
+                                    <?php foreach ($allSectionsFilter as $sec):
+                                        $secVal = $sec['section_name'];
+                                        $gradeVal = strtolower($sec['grade_name'] ?? '');
+                                        $sel = (strtolower($section) === strtolower($secVal)) ? 'selected' : '';
+                                        ?>
+                                        <option value="<?= htmlspecialchars($secVal) ?>"
+                                            data-grade="<?= htmlspecialchars($gradeVal) ?>" <?= $sel ?>>
+                                            <?= htmlspecialchars($secVal) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <select name="status" id="filter-status" class="form-select">
+                                    <option value="">All Status</option>
+                                    <option value="Active" <?= $status === 'Active' ? 'selected' : '' ?>>Active</option>
+                                    <option value="Not Active" <?= $status === 'Not Active' ? 'selected' : '' ?>>Not Active
+                                    </option>
+                                </select>
+                            </div>
+                        </form>
+
+                        <!-- TABLE -->
+                        <div class="table-parent">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Username</th>
+                                        <th>Grade Level</th>
+                                        <th>Sections</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php if (empty($teachers)): ?>
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">No teachers found.</td>
+                                        </tr>
+                                    <?php else: ?>
+                                        <?php foreach ($teachers as $teacher):
+                                            $sectionsList = $teacher['sections'] ?? [];
+
+
+                                            $teacherStatus = $teacher['status_label'] ?? (((int) $teacher['class_count'] > 0) ? 'Active' : 'Not Active');
+                                            $isActive = ($teacherStatus === 'Active');
+
+                                            $sectionNamesFlat = implode('|', array_map('strtolower', $sectionsList));
+
+                                            $assignedSubjectIds = array_column($teacher['subjects'] ?? [], 'id');
+
+                                            $assignedSectionNames = [];
+                                            foreach ($sectionsList as $s) {
+                                                $parts = explode(' - ', $s, 2);
+                                                $assignedSectionNames[] = strtolower(trim($parts[1] ?? $parts[0]));
+                                            }
+                                            $assignedSectionIds = [];
+                                            foreach ($allSectionsFilter as $asec) {
+                                                if (in_array(strtolower($asec['section_name']), $assignedSectionNames)) {
+                                                    $assignedSectionIds[] = $asec['id'];
+                                                }
+                                            }
+
+                                            // Build pairs: section_id => [subject_ids]
+                                            // Use controller-provided pairs if available,
+                                            // otherwise fall back: every assigned section gets all assigned subjects
+                                            $teacherPairs = $teacher['pairs'] ?? [];
+                                            if (empty($teacherPairs) && !empty($assignedSectionIds) && !empty($assignedSubjectIds)) {
+                                                foreach ($assignedSectionIds as $sid) {
+                                                    $teacherPairs[(string) $sid] = array_map('intval', $assignedSubjectIds);
+                                                }
+                                            }
+
+                                            // Grade levels — must come AFTER $teacherPairs is built
+                                            $gradeSet = [];
+                                            foreach ($allSectionsFilter as $asec) {
+                                                if (isset($teacherPairs[(string) $asec['id']])) {
+                                                    $gradeSet[$asec['grade_name'] ?? ''] = true;
+                                                }
+                                            }
+                                            $gradeLabels = array_keys($gradeSet);
+
+                                            $gradeNamesFlat = implode('|', array_map('strtolower', $gradeLabels));
+
+
+                                            ?>
+                                            <tr class="teachers-data"
+                                                data-name="<?= htmlspecialchars(strtolower($teacher['name'])) ?>"
+                                                data-sections="<?= htmlspecialchars($sectionNamesFlat) ?>"
+                                                data-grades="<?= htmlspecialchars($gradeNamesFlat) ?>"
+                                                data-status="<?= htmlspecialchars(strtolower($teacherStatus)) ?>">
+
+                                                <td><?= htmlspecialchars($teacher['name']) ?></td>
+                                                <td><?= htmlspecialchars($teacher['username'] ?? '—') ?></td>
+
+                                                <!-- GRADE LEVEL -->
+                                                <td class="tags-cell">
+                                                    <?php if (empty($gradeLabels)): ?>
+                                                        <span class="text-muted small">—</span>
+                                                    <?php else: ?>
+                                                        <div class="tags-overflow-wrap">
+                                                            <?php foreach ($gradeLabels as $gl): ?>
+                                                                <span class="tag-chip grade"><?= htmlspecialchars($gl) ?></span>
+                                                            <?php endforeach; ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </td>
+
+                                                <!-- SECTIONS -->
+                                                <td class="tags-cell">
+                                                    <?php if (empty($sectionsList)): ?>
+                                                        <span class="text-muted small">—</span>
+                                                    <?php else:
+                                                        $shownSec = array_slice($sectionsList, 0, 2);
+                                                        $hiddenSec = count($sectionsList) - 2;
+                                                        ?>
+                                                        <div class="tags-overflow-wrap">
+                                                            <?php foreach ($shownSec as $secItem):
+                                                                $secParts = explode(' - ', $secItem, 2);
+                                                                $secLabel = $secParts[1] ?? $secItem;
+                                                                ?>
+                                                                <span class="tag-chip section"><?= htmlspecialchars($secLabel) ?></span>
+                                                            <?php endforeach; ?>
+                                                            <?php if ($hiddenSec > 0): ?>
+                                                                <span class="more-badge"
+                                                                    data-teacher-id="<?= $teacher['teacher_id'] ?>">
+                                                                    +<?= $hiddenSec ?> more
+                                                                </span>
+                                                            <?php endif; ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </td>
+
+                                                <!-- STATUS -->
+                                                <td>
+                                                    <span class="<?= $isActive ? 'status-active' : 'status-inactive' ?>">
+                                                        <?= $teacherStatus ?>
+                                                    </span>
+                                                </td>
+
+                                                <!-- ACTIONS -->
+                                                <td>
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-secondary btn-edit-teacher"
+                                                        data-teacher-id="<?= $teacher['teacher_id'] ?>"
+                                                        data-teacher-name="<?= htmlspecialchars($teacher['name']) ?>"
+                                                        data-teacher-username="<?= htmlspecialchars($teacher['username'] ?? '') ?>"
+                                                        data-teacher-status="<?= htmlspecialchars($teacherStatus) ?>"
+                                                        data-subject-ids='<?= json_encode(array_map('intval', $assignedSubjectIds)) ?>'
+                                                        data-section-ids='<?= json_encode(array_map('intval', $assignedSectionIds)) ?>'
+                                                        data-pairs="<?= htmlspecialchars(json_encode((object) $teacherPairs), ENT_QUOTES) ?>">
+                                                        <i class="fa fa-edit"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div><!-- /main-body -->
+
+                    <!-- PAGINATION -->
+                    <div class="pagination-parent">
+                        <small class="text-muted">
+                            <?php if ($totalTeachers > 0): ?>
+                                Showing
+                                <?= min($offset + $limit, $totalTeachers) ?> of
+                                <?= $totalTeachers ?> teachers
+                            <?php else: ?>
+                                No teachers found
+                            <?php endif; ?>
+                        </small>
+                        <ul class="pagination">
+                            <?php
+                            $filterParams = http_build_query([
+                                'url' => 'teacher_users',
+                                'ay' => (int) ($selectedYear['id'] ?? 0),
+                                'search' => $search,
+                                'grade' => $grade,
+                                'section' => $section,
+                                'status' => $status,
+                            ]);
+                            ?>
+                            <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                                <a class="page-link" href="?<?= $filterParams ?>&page=<?= $page - 1 ?>">
+                                    <i class="fa fa-chevron-left"></i>
+                                </a>
+                            </li>
+                            <?php
+                            $displayPages = max(1, $totalPages);
+                            for ($i = 1; $i <= $displayPages; $i++):
+                                ?>
+                                <li class="page-item <?= $i === $page ? 'active' : '' ?>">
+                                    <a class="page-link" href="?<?= $filterParams ?>&page=<?= $i ?>"><?= $i ?></a>
+                                </li>
+                            <?php endfor; ?>
+                            <li class="page-item <?= $page >= $displayPages ? 'disabled' : '' ?>">
+                                <a class="page-link" href="?<?= $filterParams ?>&page=<?= $page + 1 ?>">
+                                    <i class="fa fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                </div><!-- /tab-teachers -->
+
+                <!-- ═════ TAB 2: FORGOT PASSWORD ═════ -->
+                <div class="tab-panel <?= $activeTab === 'passwords' ? 'active' : '' ?>" id="tab-passwords">
+
+                    <!-- Reset directly -->
+                    <div class="pw-card">
+                        <div class="pw-card-head">
+                            <h3>Reset directly</h3>
+                            <p>Pick a teacher who forgot their password. It resets to the default password
+                                <strong>12345678</strong>.
+                            </p>
+                        </div>
+                        <div class="pw-direct">
+                            <select id="pwDirectTeacher" class="form-select">
+                                <option value="">Select a teacher…</option>
+                                <?php foreach ($teacherOptions as $to): ?>
+                                    <option value="<?= (int) $to['id'] ?>"><?= htmlspecialchars($to['name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select name="status" id="filter-status" class="form-select">
-                                <option value="">All Status</option>
-                                <option value="Active" <?= $status === 'Active' ? 'selected' : '' ?>>Active</option>
-                                <option value="Not Active" <?= $status === 'Not Active' ? 'selected' : '' ?>>Not Active
-                                </option>
-                            </select>
+                            <button type="button" class="pw-btn" id="pwDirectBtn">Reset password</button>
                         </div>
-                    </form>
+                    </div>
 
-                    <!-- TABLE -->
-                    <div class="table-parent">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Username</th>
-                                    <th>Grade Level</th>
-                                    <th>Sections</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php if (empty($teachers)): ?>
+                    <!-- Pending requests -->
+                    <!-- <div class="pw-card">
+                        <div class="pw-card-head">
+                            <h3>Pending requests</h3>
+                            <p>Teachers who asked for a password reset. Confirm it is really the teacher before
+                                approving.</p>
+                        </div>
+                        <div id="pwPendingWrap">
+                            <?php if (empty($pwRequests)): ?>
+                                <div class="pw-empty" id="pwPendingEmpty">No pending requests.</div>
+                            <?php else: ?>
+                                <table class="pw-table" id="pwPendingTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Teacher</th>
+                                            <th>Username</th>
+                                            <th>Requested</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($pwRequests as $r): ?>
+                                            <tr data-request-id="<?= (int) $r['id'] ?>">
+                                                <td><strong><?= htmlspecialchars($r['teacher_name']) ?></strong></td>
+                                                <td><?= htmlspecialchars($r['username']) ?></td>
+                                                <td><?= date('M j, Y g:i A', strtotime($r['requested_at'])) ?></td>
+                                                <td>
+                                                    <div class="pw-actions">
+                                                        <button type="button" class="pw-btn pw-approve">Approve</button>
+                                                        <button type="button" class="pw-btn light pw-reject">Reject</button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            <?php endif; ?>
+                        </div>
+                    </div> -->
+
+                    <!-- History -->
+                    <div class="pw-card">
+                        <div class="pw-card-head">
+                            <h3>Recent history</h3>
+                        </div>
+                        <?php if (empty($pwHistory)): ?>
+                            <div class="pw-empty">Nothing handled yet.</div>
+                        <?php else: ?>
+                            <table class="pw-table">
+                                <thead>
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">No teachers found.</td>
+                                        <th>Teacher</th>
+                                        <th>Username</th>
+                                        <th>Result</th>
+                                        <th>Handled</th>
                                     </tr>
-                                <?php else: ?>
-                                    <?php foreach ($teachers as $teacher):
-                                        $sectionsList = $teacher['sections'] ?? [];
-
-
-                                        $teacherStatus = $teacher['status_label'] ?? (((int) $teacher['class_count'] > 0) ? 'Active' : 'Not Active');
-                                        $isActive = ($teacherStatus === 'Active');
-
-                                        $sectionNamesFlat = implode('|', array_map('strtolower', $sectionsList));
-
-                                        $assignedSubjectIds = array_column($teacher['subjects'] ?? [], 'id');
-
-                                        $assignedSectionNames = [];
-                                        foreach ($sectionsList as $s) {
-                                            $parts = explode(' - ', $s, 2);
-                                            $assignedSectionNames[] = strtolower(trim($parts[1] ?? $parts[0]));
-                                        }
-                                        $assignedSectionIds = [];
-                                        foreach ($allSectionsFilter as $asec) {
-                                            if (in_array(strtolower($asec['section_name']), $assignedSectionNames)) {
-                                                $assignedSectionIds[] = $asec['id'];
-                                            }
-                                        }
-
-                                        // Build pairs: section_id => [subject_ids]
-                                        // Use controller-provided pairs if available,
-                                        // otherwise fall back: every assigned section gets all assigned subjects
-                                        $teacherPairs = $teacher['pairs'] ?? [];
-                                        if (empty($teacherPairs) && !empty($assignedSectionIds) && !empty($assignedSubjectIds)) {
-                                            foreach ($assignedSectionIds as $sid) {
-                                                $teacherPairs[(string) $sid] = array_map('intval', $assignedSubjectIds);
-                                            }
-                                        }
-
-                                        // Grade levels — must come AFTER $teacherPairs is built
-                                        $gradeSet = [];
-                                        foreach ($allSectionsFilter as $asec) {
-                                            if (isset($teacherPairs[(string) $asec['id']])) {
-                                                $gradeSet[$asec['grade_name'] ?? ''] = true;
-                                            }
-                                        }
-                                        $gradeLabels = array_keys($gradeSet);
-
-                                        $gradeNamesFlat = implode('|', array_map('strtolower', $gradeLabels));
-
-
-                                        ?>
-                                        <tr class="teachers-data"
-                                            data-name="<?= htmlspecialchars(strtolower($teacher['name'])) ?>"
-                                            data-sections="<?= htmlspecialchars($sectionNamesFlat) ?>"
-                                            data-grades="<?= htmlspecialchars($gradeNamesFlat) ?>"
-                                            data-status="<?= htmlspecialchars(strtolower($teacherStatus)) ?>">
-
-                                            <td><?= htmlspecialchars($teacher['name']) ?></td>
-                                            <td><?= htmlspecialchars($teacher['username'] ?? '—') ?></td>
-
-                                            <!-- GRADE LEVEL -->
-                                            <td class="tags-cell">
-                                                <?php if (empty($gradeLabels)): ?>
-                                                    <span class="text-muted small">—</span>
-                                                <?php else: ?>
-                                                    <div class="tags-overflow-wrap">
-                                                        <?php foreach ($gradeLabels as $gl): ?>
-                                                            <span class="tag-chip grade"><?= htmlspecialchars($gl) ?></span>
-                                                        <?php endforeach; ?>
-                                                    </div>
-                                                <?php endif; ?>
-                                            </td>
-
-                                            <!-- SECTIONS -->
-                                            <td class="tags-cell">
-                                                <?php if (empty($sectionsList)): ?>
-                                                    <span class="text-muted small">—</span>
-                                                <?php else:
-                                                    $shownSec = array_slice($sectionsList, 0, 2);
-                                                    $hiddenSec = count($sectionsList) - 2;
-                                                    ?>
-                                                    <div class="tags-overflow-wrap">
-                                                        <?php foreach ($shownSec as $secItem):
-                                                            $secParts = explode(' - ', $secItem, 2);
-                                                            $secLabel = $secParts[1] ?? $secItem;
-                                                            ?>
-                                                            <span class="tag-chip section"><?= htmlspecialchars($secLabel) ?></span>
-                                                        <?php endforeach; ?>
-                                                        <?php if ($hiddenSec > 0): ?>
-                                                            <span class="more-badge" data-teacher-id="<?= $teacher['teacher_id'] ?>">
-                                                                +<?= $hiddenSec ?> more
-                                                            </span>
-                                                        <?php endif; ?>
-                                                    </div>
-                                                <?php endif; ?>
-                                            </td>
-
-                                            <!-- STATUS -->
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($pwHistory as $h): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($h['teacher_name']) ?></td>
+                                            <td><?= htmlspecialchars($h['username']) ?></td>
                                             <td>
-                                                <span class="<?= $isActive ? 'status-active' : 'status-inactive' ?>">
-                                                    <?= $teacherStatus ?>
+                                                <span
+                                                    class="<?= $h['status'] === 'approved' ? 'status-active' : 'status-inactive' ?>">
+                                                    <?= ucfirst($h['status']) ?>
                                                 </span>
                                             </td>
-
-                                            <!-- ACTIONS -->
-                                            <td>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-teacher"
-                                                    data-teacher-id="<?= $teacher['teacher_id'] ?>"
-                                                    data-teacher-name="<?= htmlspecialchars($teacher['name']) ?>"
-                                                    data-teacher-username="<?= htmlspecialchars($teacher['username'] ?? '') ?>"
-                                                    data-teacher-status="<?= htmlspecialchars($teacherStatus) ?>"
-                                                    data-subject-ids='<?= json_encode(array_map('intval', $assignedSubjectIds)) ?>'
-                                                    data-section-ids='<?= json_encode(array_map('intval', $assignedSectionIds)) ?>'
-                                                    data-pairs="<?= htmlspecialchars(json_encode((object) $teacherPairs), ENT_QUOTES) ?>">
-                                                    <i class="fa fa-edit"></i>
-                                                </button>
+                                            <td><?= !empty($h['handled_at']) ? date('M j, Y g:i A', strtotime($h['handled_at'])) : '—' ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
+                                </tbody>
+                            </table>
+                        <?php endif; ?>
                     </div>
 
-                </div><!-- /main-body -->
-
-                <!-- PAGINATION -->
-                <div class="pagination-parent">
-                    <small class="text-muted">
-                        <?php if ($totalTeachers > 0): ?>
-                            Showing
-                            <?= min($offset + $limit, $totalTeachers) ?> of
-                            <?= $totalTeachers ?> teachers
-                        <?php else: ?>
-                            No teachers found
-                        <?php endif; ?>
-                    </small>
-                    <ul class="pagination">
-                        <?php
-                        $filterParams = http_build_query([
-                            'url' => 'teacher_users',
-                            'ay' => (int) ($selectedYear['id'] ?? 0),
-                            'search' => $search,
-                            'grade' => $grade,
-                            'section' => $section,
-                            'status' => $status,
-                        ]);
-                        ?>
-                        <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?<?= $filterParams ?>&page=<?= $page - 1 ?>">
-                                <i class="fa fa-chevron-left"></i>
-                            </a>
-                        </li>
-                        <?php
-                        $displayPages = max(1, $totalPages);
-                        for ($i = 1; $i <= $displayPages; $i++):
-                            ?>
-                            <li class="page-item <?= $i === $page ? 'active' : '' ?>">
-                                <a class="page-link" href="?<?= $filterParams ?>&page=<?= $i ?>"><?= $i ?></a>
-                            </li>
-                        <?php endfor; ?>
-                        <li class="page-item <?= $page >= $displayPages ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?<?= $filterParams ?>&page=<?= $page + 1 ?>">
-                                <i class="fa fa-chevron-right"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </div>
+                </div><!-- /tab-passwords -->
 
             </main>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const BASE = '/learning_management/public/?url=';
+
+            /* ── tabs ── */
+            const tabs = document.querySelectorAll('.page-tab');
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function () {
+                    const name = t.dataset.tab;
+                    tabs.forEach(x => x.classList.toggle('active', x === t));
+                    document.querySelectorAll('.tab-panel').forEach(p =>
+                        p.classList.toggle('active', p.id === 'tab-' + name));
+                    const url = new URL(window.location.href);
+                    if (name === 'passwords') url.searchParams.set('tab', 'passwords');
+                    else url.searchParams.delete('tab');
+                    history.replaceState(null, '', url);
+                });
+            });
+
+            /* ── helpers ── */
+            function post(route, data) {
+                return fetch(BASE + route, {
+                    method: 'POST',
+                    body: new URLSearchParams(data),
+                    credentials: 'same-origin'
+                }).then(r => r.json());
+            }
+
+            /* ── result modal ── */
+            const resultEl = document.getElementById('pwResultModal');
+            const resultModal = new bootstrap.Modal(resultEl);
+            function showResult(d) {
+                document.getElementById('pwResultName').textContent = d.teacher_name;
+                document.getElementById('pwResultUser').textContent = d.username;
+                document.getElementById('pwResultPw').textContent = d.temp_password;
+                resultModal.show();
+            }
+            // once the teacher has seen the password and closed the pop-up, reload so
+            // the pending list and the history are up to date (stays on this tab)
+            resultEl.addEventListener('hidden.bs.modal', function () {
+                window.location.reload();
+            });
+
+            document.getElementById('pwCopyBtn').addEventListener('click', function () {
+                const pw = document.getElementById('pwResultPw').textContent;
+                if (navigator.clipboard) navigator.clipboard.writeText(pw);
+                this.textContent = 'Copied!';
+                setTimeout(() => this.textContent = 'Copy password', 1500);
+            });
+
+            /* ── confirm modal (replaces the browser confirm() alert) ── */
+            const confirmEl = document.getElementById('pwConfirmModal');
+            const confirmModal = new bootstrap.Modal(confirmEl);
+            const confirmOk = document.getElementById('pwConfirmOk');
+            let confirmAction = null;
+
+            function askConfirm(title, message, okLabel, isDanger, onOk) {
+                document.getElementById('pwConfirmTitle').textContent = title;
+                document.getElementById('pwConfirmMsg').innerHTML = message;
+                confirmOk.textContent = okLabel;
+                confirmOk.classList.toggle('danger', !!isDanger);
+                confirmOk.disabled = false;
+                confirmAction = onOk;
+                confirmModal.show();
+            }
+
+            confirmOk.addEventListener('click', function () {
+                const action = confirmAction;
+                confirmAction = null;
+                confirmModal.hide();
+                if (action) action();
+            });
+
+            /* ── pending list ── */
+            const countBadge = document.getElementById('pwTabCount');
+            function dropPending(row) {
+                row.remove();
+                const left = document.querySelectorAll('#pwPendingTable tbody tr').length;
+                if (countBadge) {
+                    countBadge.textContent = left;
+                    countBadge.style.display = left > 0 ? '' : 'none';
+                }
+                if (left === 0) {
+                    document.getElementById('pwPendingWrap').innerHTML =
+                        '<div class="pw-empty">No pending requests.</div>';
+                }
+            }
+
+            /* ── approve / reject ── */
+            document.addEventListener('click', function (e) {
+                const approve = e.target.closest('.pw-approve');
+                const reject = e.target.closest('.pw-reject');
+                if (!approve && !reject) return;
+
+                const row = e.target.closest('tr');
+                const id = row.dataset.requestId;
+                const btn = approve || reject;
+                const teacher = row.querySelector('td strong').textContent;
+
+                function run() {
+                    btn.disabled = true;
+                    post(approve ? 'approveTeacherPasswordReset' : 'rejectTeacherPasswordReset', { request_id: id })
+                        .then(function (d) {
+                            if (!d.success) {
+                                btn.disabled = false;
+                                showToast('error', d.message || 'Something went wrong.');
+                                return;
+                            }
+                            dropPending(row);
+                            if (approve) showResult(d);
+                            else {
+                                showToast('success', 'Request rejected.');
+                                setTimeout(() => window.location.reload(), 900);
+                            }
+                        })
+                        .catch(function () {
+                            btn.disabled = false;
+                            showToast('error', 'Network error. Please try again.');
+                        });
+                }
+
+                if (approve) {
+                    askConfirm(
+                        'Approve password reset',
+                        'Reset the password of <strong>' + escHtml(teacher) + '</strong> to the default password?',
+                        'Approve', false, run
+                    );
+                } else {
+                    askConfirm(
+                        'Reject request',
+                        'Reject the password reset request of <strong>' + escHtml(teacher) + '</strong>?',
+                        'Reject', true, run
+                    );
+                }
+            });
+
+            /* ── reset directly ── */
+            document.getElementById('pwDirectBtn').addEventListener('click', function () {
+                const sel = document.getElementById('pwDirectTeacher');
+                if (!sel.value) {
+                    showToast('error', 'Please choose a teacher first.');
+                    return;
+                }
+                const name = sel.options[sel.selectedIndex].text;
+                const btn = this;
+
+                askConfirm(
+                    'Reset password',
+                    'Reset the password of <strong>' + escHtml(name) + '</strong> to the default password?',
+                    'Reset', false,
+                    function () {
+                        btn.disabled = true;
+                        post('resetTeacherPasswordDirect', { teacher_id: sel.value })
+                            .then(function (d) {
+                                btn.disabled = false;
+                                if (!d.success) {
+                                    showToast('error', d.message || 'Something went wrong.');
+                                    return;
+                                }
+                                sel.value = '';
+                                showResult(d);
+                            })
+                            .catch(function () {
+                                btn.disabled = false;
+                                showToast('error', 'Network error. Please try again.');
+                            });
+                    }
+                );
+            });
+        });
+    </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
 

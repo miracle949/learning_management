@@ -899,6 +899,182 @@ class Admin extends Model
         $stmt->close();
     }
 
+    // ============================================================
+    // TEACHER FORGOT-PASSWORD (admin resets)
+    // ============================================================
+    public const TEACHER_DEFAULT_PASSWORD = '12345678';
+
+    public function ensureTeacherPasswordSchema(): void
+    {
+        if (!empty($_SESSION['_tpr_schema_ok'])) {
+            return;
+        }
+        try {
+            $this->db->query("
+                CREATE TABLE IF NOT EXISTS tbl_teacher_password_requests (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    teacher_id INT NOT NULL,
+                    status VARCHAR(15) NOT NULL DEFAULT 'pending',
+                    requested_ip VARCHAR(45) NULL,
+                    requested_at DATETIME NOT NULL,
+                    handled_by INT NULL,
+                    handled_at DATETIME NULL,
+                    INDEX idx_teacher_status (teacher_id, status)
+                )
+            ");
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_users LIKE 'password_changed_at'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_users ADD COLUMN password_changed_at DATETIME NULL DEFAULT NULL");
+            }
+            $_SESSION['_tpr_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensureTeacherPasswordSchema] ' . $e->getMessage());
+        }
+    }
+
+    // Call this from the login page's "Forgot password" form (by username).
+    // Always safe to call: returns false if no such teacher, true otherwise.
+    public function createTeacherPasswordRequest(string $username): bool
+    {
+        $this->ensureTeacherPasswordSchema();
+
+        $stmt = $this->db->prepare("
+            SELECT t.id AS teacher_id, u.id AS user_id
+            FROM tbl_teachers t
+            JOIN tbl_users u ON u.id = t.user_id
+            WHERE u.username = ? AND u.role = 'teacher'
+            LIMIT 1
+        ");
+        $stmt->bind_param("s", $username);
+        $stmt->execute();
+        $t = $stmt->get_result()->fetch_assoc();
+        if (!$t) {
+            return false;
+        }
+
+        $chk = $this->db->prepare("SELECT id FROM tbl_teacher_password_requests WHERE teacher_id = ? AND status = 'pending' LIMIT 1");
+        $chk->bind_param("i", $t['teacher_id']);
+        $chk->execute();
+        if ($chk->get_result()->fetch_assoc()) {
+            return true; // already waiting
+        }
+
+        $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $ins = $this->db->prepare("
+            INSERT INTO tbl_teacher_password_requests (user_id, teacher_id, status, requested_ip, requested_at)
+            VALUES (?, ?, 'pending', ?, NOW())
+        ");
+        $ins->bind_param("iis", $t['user_id'], $t['teacher_id'], $ip);
+        $ins->execute();
+        return true;
+    }
+
+    public function getTeacherPasswordRequests(bool $pending = true, int $limit = 100): array
+    {
+        $this->ensureTeacherPasswordSchema();
+
+        $statusSql = $pending ? "r.status = 'pending'" : "r.status <> 'pending'";
+        $order = $pending ? "r.requested_at ASC" : "r.handled_at DESC";
+
+        $stmt = $this->db->prepare("
+            SELECT r.id, r.status, r.requested_at, r.handled_at,
+                   u.name AS teacher_name, u.username
+            FROM tbl_teacher_password_requests r
+            JOIN tbl_users u ON u.id = r.user_id
+            WHERE $statusSql
+            ORDER BY $order
+            LIMIT ?
+        ");
+        $stmt->bind_param("i", $limit);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // Resets a teacher to the default password. $requestId (optional) marks that request approved.
+    // Returns ['teacher_name','username','temp_password'] or null.
+    public function resetTeacherPassword(int $teacherId, int $adminUserId, ?int $requestId = null): ?array
+    {
+        $this->ensureTeacherPasswordSchema();
+
+        $stmt = $this->db->prepare("
+            SELECT u.id AS user_id, u.name, u.username
+            FROM tbl_teachers t
+            JOIN tbl_users u ON u.id = t.user_id
+            WHERE t.id = ? AND u.role = 'teacher'
+            LIMIT 1
+        ");
+        $stmt->bind_param("i", $teacherId);
+        $stmt->execute();
+        $t = $stmt->get_result()->fetch_assoc();
+        if (!$t) {
+            return null;
+        }
+
+        $hash = password_hash(self::TEACHER_DEFAULT_PASSWORD, PASSWORD_DEFAULT);
+        $userId = (int) $t['user_id'];
+
+        $this->db->begin_transaction();
+        try {
+            $upd = $this->db->prepare("UPDATE tbl_users SET password = ?, password_changed_at = NULL WHERE id = ? AND role = 'teacher'");
+            $upd->bind_param("si", $hash, $userId);
+            $upd->execute();
+
+            // close this request, and any other pending one for the same teacher
+            $done = $this->db->prepare("
+                UPDATE tbl_teacher_password_requests
+                SET status = 'approved', handled_by = ?, handled_at = NOW()
+                WHERE teacher_id = ? AND status = 'pending'
+            ");
+            $done->bind_param("ii", $adminUserId, $teacherId);
+            $done->execute();
+
+            // direct reset (no pending request existed) → record it so it shows in history
+            if ($done->affected_rows === 0) {
+                $log = $this->db->prepare("
+                    INSERT INTO tbl_teacher_password_requests
+                        (user_id, teacher_id, status, requested_at, handled_by, handled_at)
+                    VALUES (?, ?, 'approved', NOW(), ?, NOW())
+                ");
+                $log->bind_param("iii", $userId, $teacherId, $adminUserId);
+                $log->execute();
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            error_log('[resetTeacherPassword] ' . $e->getMessage());
+            return null;
+        }
+
+        return [
+            'teacher_name' => $t['name'],
+            'username' => $t['username'],
+            'temp_password' => self::TEACHER_DEFAULT_PASSWORD,
+        ];
+    }
+
+    public function rejectTeacherPasswordRequest(int $requestId, int $adminUserId): bool
+    {
+        $this->ensureTeacherPasswordSchema();
+        $stmt = $this->db->prepare("
+            UPDATE tbl_teacher_password_requests
+            SET status = 'rejected', handled_by = ?, handled_at = NOW()
+            WHERE id = ? AND status = 'pending'
+        ");
+        $stmt->bind_param("ii", $adminUserId, $requestId);
+        $stmt->execute();
+        return $stmt->affected_rows === 1;
+    }
+
+    public function getTeacherIdByRequest(int $requestId): int
+    {
+        $stmt = $this->db->prepare("SELECT teacher_id FROM tbl_teacher_password_requests WHERE id = ? AND status = 'pending' LIMIT 1");
+        $stmt->bind_param("i", $requestId);
+        $stmt->execute();
+        return (int) ($stmt->get_result()->fetch_assoc()['teacher_id'] ?? 0);
+    }
+
     public function getTeacherStatusCounts(?string $start = null, ?string $end = null): array
     {
         $yearSql = ($start && $end) ? " AND u.created_at BETWEEN ? AND ?" : '';

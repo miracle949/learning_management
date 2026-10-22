@@ -1668,10 +1668,14 @@ class SuperAdmin extends Model
               AND last_activity IS NOT NULL
               AND last_activity >= DATE_SUB(NOW(), INTERVAL ? MINUTE)
         ");
+            // column missing -> prepare() returns false: show 0 instead of crashing
+            if (!$stmt) {
+                return 0;
+            }
             $stmt->bind_param("i", $minutesThreshold);
             $stmt->execute();
             return (int) $stmt->get_result()->fetch_assoc()['total'];
-        } catch (\mysqli_sql_exception $e) {
+        } catch (\Throwable $e) {
             return 0;
         }
     }

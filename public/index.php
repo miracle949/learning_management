@@ -16,7 +16,12 @@ $url = $_GET['url'] ?? '';
 function requireAuth(...$allowed_roles)
 {
     // AJAX routes get a JSON error instead of an HTML redirect
-    $isAjax = ($_GET['url'] ?? '') === 'get_module_for_edit';
+    $isAjax = in_array($_GET['url'] ?? '', [
+        'get_module_for_edit',
+        'approveTeacherPasswordReset',
+        'rejectTeacherPasswordReset',
+        'resetTeacherPasswordDirect',
+    ], true);
 
     if (!isset($_SESSION['user_id'])) {
         if ($isAjax) {
@@ -459,6 +464,22 @@ switch ($url) {
     case 'updateTeacher':
         requireAuth('admin');
         $admin->updateTeacher();
+        break;
+
+    // Teacher forgot-password (admin side)
+    case 'approveTeacherPasswordReset':
+        requireAuth('admin');
+        $admin->approveTeacherPasswordReset();
+        break;
+
+    case 'rejectTeacherPasswordReset':
+        requireAuth('admin');
+        $admin->rejectTeacherPasswordReset();
+        break;
+
+    case 'resetTeacherPasswordDirect':
+        requireAuth('admin');
+        $admin->resetTeacherPasswordDirect();
         break;
 
     case 'create_super_admin_Teacher':

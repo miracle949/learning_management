@@ -137,6 +137,13 @@ class AdminController
         }
         unset($teacher, $subject);
 
+        // Forgot-password tab
+        $pwRequests = $this->adminModel->getTeacherPasswordRequests(true);
+        $pwHistory = $this->adminModel->getTeacherPasswordRequests(false, 20);
+        $pwPendingCount = count($pwRequests);
+        $teacherOptions = $this->adminModel->getAllTeachersForDropdown();
+        $activeTab = ($_GET['tab'] ?? '') === 'passwords' ? 'passwords' : 'teachers';
+
         extract(compact(
             'teachers',
             'totalTeachers',
@@ -154,7 +161,12 @@ class AdminController
             'status',
             'teacherStats', // NEW
             'academicYears',
-            'selectedYear'
+            'selectedYear',
+            'pwRequests',
+            'pwHistory',
+            'pwPendingCount',
+            'teacherOptions',
+            'activeTab'
         ));
 
         require_once "../admin_folder/teacher_users.php";
@@ -231,6 +243,68 @@ class AdminController
             'page' => $urlPage
         ];
         header("Location: " . $redirectTo);
+        exit;
+    }
+
+    private function adminJsonGuard(): void
+    {
+        header('Content-Type: application/json');
+        if (
+            !isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin'
+            || $_SERVER['REQUEST_METHOD'] !== 'POST'
+        ) {
+            echo json_encode(['success' => false, 'message' => 'Please log in again.']);
+            exit;
+        }
+    }
+
+    // Approve a teacher's forgot-password request → reset to default password
+    public function approveTeacherPasswordReset()
+    {
+        $this->adminJsonGuard();
+
+        $requestId = (int) ($_POST['request_id'] ?? 0);
+        $teacherId = $requestId ? $this->adminModel->getTeacherIdByRequest($requestId) : 0;
+        $result = $teacherId
+            ? $this->adminModel->resetTeacherPassword($teacherId, (int) $_SESSION['user_id'], $requestId)
+            : null;
+
+        if (!$result) {
+            echo json_encode(['success' => false, 'message' => 'This request is no longer available.']);
+            exit;
+        }
+        echo json_encode(['success' => true] + $result);
+        exit;
+    }
+
+    public function rejectTeacherPasswordReset()
+    {
+        $this->adminJsonGuard();
+
+        $requestId = (int) ($_POST['request_id'] ?? 0);
+        $ok = $requestId && $this->adminModel->rejectTeacherPasswordRequest($requestId, (int) $_SESSION['user_id']);
+
+        echo json_encode($ok
+            ? ['success' => true]
+            : ['success' => false, 'message' => 'This request is no longer available.']);
+        exit;
+    }
+
+    // Admin resets a teacher directly (no request needed)
+    public function resetTeacherPasswordDirect()
+    {
+        $this->adminJsonGuard();
+
+        $teacherId = (int) ($_POST['teacher_id'] ?? 0);
+        $result = $teacherId
+            ? $this->adminModel->resetTeacherPassword($teacherId, (int) $_SESSION['user_id'])
+            : null;
+
+        if (!$result) {
+            echo json_encode(['success' => false, 'message' => 'Please choose a teacher.']);
+            exit;
+        }
+        echo json_encode(['success' => true] + $result);
         exit;
     }
 
