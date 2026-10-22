@@ -1,5 +1,18 @@
--- Generated backup — 2026-09-15 16:51:14
+-- Generated backup — 2026-10-22 02:37:17
 SET FOREIGN_KEY_CHECKS=0;
+
+DROP TABLE IF EXISTS `tbl_academic_years`;
+CREATE TABLE `tbl_academic_years` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `label` varchar(20) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `is_current` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_academic_years` VALUES ('1','2025-2026','2025-06-01','2026-05-31','0');
+INSERT INTO `tbl_academic_years` VALUES ('2','2026-2027','2026-06-01','2027-05-31','1');
 
 DROP TABLE IF EXISTS `tbl_activity_submissions`;
 CREATE TABLE `tbl_activity_submissions` (
@@ -53,6 +66,96 @@ CREATE TABLE `tbl_arrange_steps_results` (
 ) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
+DROP TABLE IF EXISTS `tbl_assignment_quiz_answers`;
+CREATE TABLE `tbl_assignment_quiz_answers` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `attempt_id` int(11) NOT NULL,
+  `question_id` int(11) NOT NULL,
+  `student_answer` char(1) DEFAULT NULL,
+  `correct_answer` char(1) DEFAULT NULL,
+  `is_correct` tinyint(1) NOT NULL DEFAULT 0,
+  `answered_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_attempt_question` (`attempt_id`,`question_id`),
+  CONSTRAINT `fk_aqa_attempt` FOREIGN KEY (`attempt_id`) REFERENCES `tbl_assignment_quiz_attempts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=106 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('81','13','1','b','b','1','2026-10-08 08:32:27');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('82','13','2','c','c','1','2026-10-08 08:32:27');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('83','13','3','b','a','0','2026-10-08 08:32:27');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('84','13','4','b','d','0','2026-10-08 08:32:27');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('85','13','5','c','b','0','2026-10-08 08:32:27');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('86','14','6','b','b','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('87','14','7','a','a','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('88','14','8','c','c','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('89','14','9','d','d','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('90','14','10','b','b','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('91','14','11','c','c','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('92','14','12','a','a','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('93','14','13','d','d','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('94','14','14','c','c','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('95','14','15','b','b','1','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('96','15','6','a','b','0','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('97','15','7','b','a','0','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('98','15','8','c','c','1','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('99','15','9','d','d','1','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('100','15','10','b','b','1','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('101','15','11','c','c','1','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('102','15','12','b','a','0','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('103','15','13','a','d','0','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('104','15','14','b','c','0','2026-10-09 14:10:14');
+INSERT INTO `tbl_assignment_quiz_answers` VALUES ('105','15','15','c','b','0','2026-10-09 14:10:14');
+
+DROP TABLE IF EXISTS `tbl_assignment_quiz_attempts`;
+CREATE TABLE `tbl_assignment_quiz_attempts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `assignment_id` int(11) NOT NULL,
+  `student_id` int(11) NOT NULL,
+  `score` int(11) NOT NULL DEFAULT 0,
+  `total` int(11) NOT NULL DEFAULT 0,
+  `submitted_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_attempt` (`assignment_id`,`student_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_assignment_quiz_attempts` VALUES ('13','4','3','2','5','2026-10-08 08:32:27');
+INSERT INTO `tbl_assignment_quiz_attempts` VALUES ('14','6','7','10','10','2026-10-08 14:50:20');
+INSERT INTO `tbl_assignment_quiz_attempts` VALUES ('15','6','8','4','10','2026-10-09 14:10:14');
+
+DROP TABLE IF EXISTS `tbl_assignment_quiz_questions`;
+CREATE TABLE `tbl_assignment_quiz_questions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `assignment_id` int(11) NOT NULL,
+  `question` text NOT NULL,
+  `choice_a` text DEFAULT NULL,
+  `choice_b` text DEFAULT NULL,
+  `choice_c` text DEFAULT NULL,
+  `choice_d` text DEFAULT NULL,
+  `correct_ans` char(1) NOT NULL DEFAULT 'a',
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `assignment_id` (`assignment_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('1','4','Which component is responsible for processing instructions and performing calculations?','RAM','CPU','HDD','Monitor','b','0','2026-09-30 00:03:07');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('2','4','Which device is primarily used to enter text into a computer?','Monitor','Printer','Keyboard','Speaker','c','1','2026-09-30 00:03:07');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('3','4','Which component is used to temporarily store data while the computer is running?','RAM','SSD','DVD','Power Supply','a','2','2026-09-30 00:03:07');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('4','4','Which of the following is an output device?','Keyboard','Mouse','Scanner','Monitor','d','3','2026-09-30 00:03:07');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('5','4','What is the main function of a power supply unit (PSU)?','Store files','Provide electrical power to computer components','Process instructions','Display images','b','4','2026-09-30 00:03:07');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('6','6','Which component is considered the \"brain\" of the computer?','RAM','CPU','PSU','Hard Drive','b','0','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('7','6','Which component temporarily stores data that the CPU is actively using?','RAM','SSD','BIOS','Motherboard','a','1','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('8','6','Which tool protects computer components from static electricity?','Screwdriver','Multimeter','Anti-static wrist strap','Cable tester','c','2','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('9','6','Which port carries both digital video and audio to a monitor?','PS/2','VGA','Serial','HDMI','d','3','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('10','6','What does BIOS stand for?','Binary Input Output Software','Basic Input/Output System','Backup Internal Operating System','Basic Internal Output Storage','b','4','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('11','6','Which tool is used to measure voltage, current, and resistance?','Cable tester','Crimping tool','Multimeter','Loopback plug','c','5','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('12','6','What should you do first before opening a computer case?','Power off and unplug the computer','Remove the RAM','Clean the cooling fan','Replace the thermal paste','a','6','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('13','6','Which cable is commonly used for Ethernet connections with an RJ-45 connector?','Coaxial cable','HDMI cable','Power cable','UTP cable','d','7','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('14','6','Which storage device has no moving parts?','HDD','Floppy disk','SSD','Optical disc','c','8','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('15','6','What is the purpose of thermal paste?','To secure the CPU in its socket','To transfer heat from the CPU to the heatsink','To clean dust from the fan','To insulate the motherboard','b','9','2026-10-04 08:21:23');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('16','11','quiz','a','b','c','d','a','0','2026-10-14 16:21:50');
+INSERT INTO `tbl_assignment_quiz_questions` VALUES ('17','11','quiz','a','b','c','d','a','1','2026-10-14 16:21:50');
+
 DROP TABLE IF EXISTS `tbl_assignment_submissions`;
 CREATE TABLE `tbl_assignment_submissions` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -98,6 +201,273 @@ CREATE TABLE `tbl_assignments` (
 
 INSERT INTO `tbl_assignments` VALUES ('1','1','3','1','Seatwork','Computer System Servicing','Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London','Essay Works','Read first before answering.','Summary of the revision.pdf','uploads/assignments/6a3f60a1533f3_Summary of the revision.pdf','','2026-06-26 23:33:21','2026-06-29','23:59:00','100','2026-06-27 13:33:21');
 INSERT INTO `tbl_assignments` VALUES ('2','1','3','1','Seatwork','Computer Assignment','This is the computer assignment assembly','Essay','Write a short essay explaining what a cooperative is and why cooperatives are important to their members and the community.\r\n\r\nIn your essay, discuss the following:\r\n\r\nWhat is a cooperative?\r\n1. What are the main purposes of a cooperative?\r\n2. What benefits can members receive from joining a cooperative?\r\n3. How can a cooperative help the community?\r\n4. Why is active member participation important to the success of a cooperative?\r\n\r\nWrite your answer in 2–3 paragraphs using your own words. Provide at least one example of how a cooperative can help its members or community.','BSIS-CourseModules-GEC2000-SIGNED.pdf','uploads/assignments/6a8a5b2dae1e2_BSIS-CourseModules-GEC2000-SIGNED.pdf','','2026-08-22 20:30:05','2026-09-23','12:00:00','100','2026-08-23 10:30:05');
+
+DROP TABLE IF EXISTS `tbl_class_records`;
+CREATE TABLE `tbl_class_records` (
+  `record_id` int(11) NOT NULL AUTO_INCREMENT,
+  `subject_id` int(11) NOT NULL,
+  `section_id` int(11) NOT NULL,
+  `teacher_id` int(11) NOT NULL,
+  `student_id` int(11) NOT NULL,
+  `student_name` varchar(150) NOT NULL DEFAULT '',
+  `assignment_id` int(11) NOT NULL,
+  `assignment_type` varchar(30) NOT NULL DEFAULT 'Classwork',
+  `assignment_title` varchar(255) NOT NULL DEFAULT '',
+  `max_points` int(11) NOT NULL DEFAULT 0,
+  `submission_id` int(11) DEFAULT NULL,
+  `points_earned` decimal(6,2) DEFAULT NULL,
+  `percentage` decimal(5,2) DEFAULT NULL,
+  `status` enum('missing','pending','graded') NOT NULL DEFAULT 'missing',
+  `submitted_at` datetime DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`record_id`),
+  UNIQUE KEY `uq_student_assignment` (`student_id`,`assignment_id`),
+  KEY `idx_class` (`subject_id`,`section_id`,`teacher_id`),
+  KEY `fk_cr_assignment` (`assignment_id`),
+  CONSTRAINT `fk_cr_assignment` FOREIGN KEY (`assignment_id`) REFERENCES `tbl_assignments` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=1123 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_class_records` VALUES ('261','1','3','1','3','Rogelio Amoyan','1','Seatwork','Computer System Servicing','100','26','62.00','62.00','graded','2026-10-06 15:47:34','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('262','1','3','1','3','Rogelio Amoyan','4','Quiz','Basic Computer Hardware Quiz','5','31','2.00','40.00','graded','2026-10-08 08:32:27','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('263','1','3','1','3','Rogelio Amoyan','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-08 09:42:29');
+INSERT INTO `tbl_class_records` VALUES ('264','1','3','1','3','Rogelio Amoyan','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-08 08:35:03');
+INSERT INTO `tbl_class_records` VALUES ('265','1','3','1','3','Rogelio Amoyan','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('266','1','3','1','4','Sofia Aquino','1','Seatwork','Computer System Servicing','100','32','100.00','100.00','graded','2026-10-08 10:06:26','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('267','1','3','1','4','Sofia Aquino','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-08 08:26:14');
+INSERT INTO `tbl_class_records` VALUES ('268','1','3','1','4','Sofia Aquino','5','Seatwork','Understanding the Nature of Reality and Knowledge','100','33','70.00','70.00','graded','2026-10-10 13:34:58','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('269','1','3','1','4','Sofia Aquino','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-08 08:31:18');
+INSERT INTO `tbl_class_records` VALUES ('270','1','3','1','4','Sofia Aquino','7','Homework','PC Hardware Identification and Safety Reflection','100','38',NULL,NULL,'pending','2026-10-10 13:00:12','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('271','1','3','1','5','Anna Bautista','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('272','1','3','1','5','Anna Bautista','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('273','1','3','1','5','Anna Bautista','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('274','1','3','1','5','Anna Bautista','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('275','1','3','1','5','Anna Bautista','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('276','1','3','1','6','Nicole Castillo','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('277','1','3','1','6','Nicole Castillo','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('278','1','3','1','6','Nicole Castillo','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('279','1','3','1','6','Nicole Castillo','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('280','1','3','1','6','Nicole Castillo','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('281','1','3','1','7','Diego Cruz','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('282','1','3','1','7','Diego Cruz','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('283','1','3','1','7','Diego Cruz','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('284','1','3','1','7','Diego Cruz','6','Quiz','Computer Hardware Fundamentals Quiz','10','34','10.00','100.00','graded','2026-10-08 14:50:20','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('285','1','3','1','7','Diego Cruz','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('286','1','3','1','8','Maria Dela Cruz','1','Seatwork','Computer System Servicing','100','35','100.00','100.00','graded','2026-10-09 14:09:38','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('287','1','3','1','8','Maria Dela Cruz','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('288','1','3','1','8','Maria Dela Cruz','5','Seatwork','Understanding the Nature of Reality and Knowledge','100','39','100.00','100.00','graded','2026-10-10 13:51:22','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('289','1','3','1','8','Maria Dela Cruz','6','Quiz','Computer Hardware Fundamentals Quiz','10','36','4.00','40.00','graded','2026-10-09 14:10:14','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('290','1','3','1','8','Maria Dela Cruz','7','Homework','PC Hardware Identification and Safety Reflection','100','37',NULL,NULL,'pending','2026-10-10 13:29:55','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('291','1','3','1','9','Angel Domingo','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('292','1','3','1','9','Angel Domingo','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('293','1','3','1','9','Angel Domingo','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('294','1','3','1','9','Angel Domingo','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('295','1','3','1','9','Angel Domingo','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('296','1','3','1','10','Kristine Fernandez','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('297','1','3','1','10','Kristine Fernandez','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('298','1','3','1','10','Kristine Fernandez','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('299','1','3','1','10','Kristine Fernandez','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('300','1','3','1','10','Kristine Fernandez','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('301','1','3','1','11','Camille Flores','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('302','1','3','1','11','Camille Flores','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('303','1','3','1','11','Camille Flores','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('304','1','3','1','11','Camille Flores','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('305','1','3','1','11','Camille Flores','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('306','1','3','1','12','Bianca Garcia','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('307','1','3','1','12','Bianca Garcia','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('308','1','3','1','12','Bianca Garcia','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('309','1','3','1','12','Bianca Garcia','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('310','1','3','1','12','Bianca Garcia','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('311','1','3','1','13','Rafael Gonzales','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('312','1','3','1','13','Rafael Gonzales','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('313','1','3','1','13','Rafael Gonzales','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('314','1','3','1','13','Rafael Gonzales','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('315','1','3','1','13','Rafael Gonzales','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('316','1','3','1','14','Renz Javier','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('317','1','3','1','14','Renz Javier','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('318','1','3','1','14','Renz Javier','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('319','1','3','1','14','Renz Javier','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('320','1','3','1','14','Renz Javier','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('321','1','3','1','15','Gabriel Lopez','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('322','1','3','1','15','Gabriel Lopez','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('323','1','3','1','15','Gabriel Lopez','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('324','1','3','1','15','Gabriel Lopez','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('325','1','3','1','15','Gabriel Lopez','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('326','1','3','1','16','Patricia Mendoza','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('327','1','3','1','16','Patricia Mendoza','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('328','1','3','1','16','Patricia Mendoza','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('329','1','3','1','16','Patricia Mendoza','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('330','1','3','1','16','Patricia Mendoza','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('331','1','3','1','17','Andrea Navarro','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('332','1','3','1','17','Andrea Navarro','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('333','1','3','1','17','Andrea Navarro','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('334','1','3','1','17','Andrea Navarro','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('335','1','3','1','17','Andrea Navarro','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('336','1','3','1','18','Nathaniel Nolasco','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('337','1','3','1','18','Nathaniel Nolasco','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('338','1','3','1','18','Nathaniel Nolasco','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('339','1','3','1','18','Nathaniel Nolasco','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('340','1','3','1','18','Nathaniel Nolasco','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('341','1','3','1','19','Joshua Ramirez','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('342','1','3','1','19','Joshua Ramirez','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('343','1','3','1','19','Joshua Ramirez','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('344','1','3','1','19','Joshua Ramirez','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('345','1','3','1','19','Joshua Ramirez','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('346','1','3','1','20','Carlos Reyes','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('347','1','3','1','20','Carlos Reyes','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('348','1','3','1','20','Carlos Reyes','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('349','1','3','1','20','Carlos Reyes','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('350','1','3','1','20','Carlos Reyes','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('351','1','3','1','21','Marco Rosales','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('352','1','3','1','21','Marco Rosales','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('353','1','3','1','21','Marco Rosales','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('354','1','3','1','21','Marco Rosales','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('355','1','3','1','21','Marco Rosales','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('356','1','3','1','22','Kevin Salazar','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('357','1','3','1','22','Kevin Salazar','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('358','1','3','1','22','Kevin Salazar','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('359','1','3','1','22','Kevin Salazar','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('360','1','3','1','22','Kevin Salazar','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('361','1','3','1','23','Juan Santos','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('362','1','3','1','23','Juan Santos','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('363','1','3','1','23','Juan Santos','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('364','1','3','1','23','Juan Santos','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('365','1','3','1','23','Juan Santos','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('366','1','3','1','24','Miguel Torres','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('367','1','3','1','24','Miguel Torres','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('368','1','3','1','24','Miguel Torres','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('369','1','3','1','24','Miguel Torres','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('370','1','3','1','24','Miguel Torres','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('371','1','3','1','25','Mark Villanueva','1','Seatwork','Computer System Servicing','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('372','1','3','1','25','Mark Villanueva','4','Quiz','Basic Computer Hardware Quiz','5',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('373','1','3','1','25','Mark Villanueva','5','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('374','1','3','1','25','Mark Villanueva','6','Quiz','Computer Hardware Fundamentals Quiz','10',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('375','1','3','1','25','Mark Villanueva','7','Homework','PC Hardware Identification and Safety Reflection','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:22:00');
+INSERT INTO `tbl_class_records` VALUES ('396','1','3','1','3','Rogelio Amoyan','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('397','1','3','1','4','Sofia Aquino','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('398','1','3','1','5','Anna Bautista','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('399','1','3','1','6','Nicole Castillo','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('400','1','3','1','7','Diego Cruz','8','Seatwork','Cultural Identity and Social Influences','100','41',NULL,NULL,'pending','2026-10-14 15:52:55','2026-10-20 20:13:06');
+INSERT INTO `tbl_class_records` VALUES ('401','1','3','1','8','Maria Dela Cruz','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('402','1','3','1','9','Angel Domingo','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('403','1','3','1','10','Kristine Fernandez','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('404','1','3','1','11','Camille Flores','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('405','1','3','1','12','Bianca Garcia','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('406','1','3','1','13','Rafael Gonzales','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('407','1','3','1','14','Renz Javier','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('408','1','3','1','15','Gabriel Lopez','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('409','1','3','1','16','Patricia Mendoza','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('410','1','3','1','17','Andrea Navarro','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('411','1','3','1','18','Nathaniel Nolasco','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('412','1','3','1','19','Joshua Ramirez','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('413','1','3','1','20','Carlos Reyes','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('414','1','3','1','21','Marco Rosales','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('415','1','3','1','22','Kevin Salazar','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('416','1','3','1','23','Juan Santos','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('417','1','3','1','24','Miguel Torres','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('418','1','3','1','25','Mark Villanueva','8','Seatwork','Cultural Identity and Social Influences','100',NULL,NULL,NULL,'missing',NULL,'2026-10-06 04:54:24');
+INSERT INTO `tbl_class_records` VALUES ('597','1','4','1','49','Emmanuel Aguilar','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('598','1','4','1','50','Trisha Bernardo','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('599','1','4','1','51','Adrian Castro','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('600','1','4','1','52','Kyla De Guzman','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('601','1','4','1','53','Vincent Diaz','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('602','1','4','1','54','Michelle Enriquez','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('603','1','4','1','55','Francis Fabros','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('604','1','4','1','56','Angelica Gutierrez','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('605','1','4','1','57','Christian Hernandez','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('606','1','4','1','58','Kimberly Ilagan','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('607','1','4','1','59','Renz Javier','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('608','1','4','1','60','Danica Katigbak','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('609','1','4','1','61','Danica Katigbak','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('610','1','4','1','62','Paolo Lacson','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('611','1','4','1','63','Erika Manalo','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('612','1','4','1','64','Nathaniel Nolasco','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('613','1','4','1','65','Cassandra Ocampo','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('614','1','4','1','66','Cassandra Ocampo','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('615','1','4','1','67','Julian Pascual','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('616','1','4','1','68','Alyssa Quiambao','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('617','1','4','1','69','Marco Rosales','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('618','1','4','1','70','Jasmine Sandoval','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('619','1','4','1','71','Jasmine Sandoval','9','Seatwork','Understanding the Nature of Reality and Knowledge','100',NULL,NULL,NULL,'missing',NULL,'2026-10-10 21:21:06');
+INSERT INTO `tbl_class_records` VALUES ('649','1','4','1','49','Emmanuel Aguilar','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('650','1','4','1','50','Trisha Bernardo','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('651','1','4','1','51','Adrian Castro','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('652','1','4','1','52','Kyla De Guzman','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('653','1','4','1','53','Vincent Diaz','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('654','1','4','1','54','Michelle Enriquez','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('655','1','4','1','55','Francis Fabros','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('656','1','4','1','56','Angelica Gutierrez','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('657','1','4','1','57','Christian Hernandez','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('658','1','4','1','58','Kimberly Ilagan','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('659','1','4','1','59','Renz Javier','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('660','1','4','1','60','Danica Katigbak','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('661','1','4','1','61','Danica Katigbak','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('662','1','4','1','62','Paolo Lacson','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('663','1','4','1','63','Erika Manalo','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('664','1','4','1','64','Nathaniel Nolasco','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('665','1','4','1','65','Cassandra Ocampo','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('666','1','4','1','66','Cassandra Ocampo','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('667','1','4','1','67','Julian Pascual','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('668','1','4','1','68','Alyssa Quiambao','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('669','1','4','1','69','Marco Rosales','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('670','1','4','1','70','Jasmine Sandoval','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('671','1','4','1','71','Jasmine Sandoval','10','Seatwork','Understanding the Nature','100',NULL,NULL,NULL,'missing',NULL,'2026-10-12 12:00:38');
+INSERT INTO `tbl_class_records` VALUES ('762','1','3','1','3','Rogelio Amoyan','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('763','1','3','1','4','Sofia Aquino','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('764','1','3','1','5','Anna Bautista','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('765','1','3','1','6','Nicole Castillo','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('766','1','3','1','7','Diego Cruz','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('767','1','3','1','8','Maria Dela Cruz','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('768','1','3','1','9','Angel Domingo','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('769','1','3','1','10','Kristine Fernandez','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('770','1','3','1','11','Camille Flores','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('771','1','3','1','12','Bianca Garcia','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('772','1','3','1','13','Rafael Gonzales','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('773','1','3','1','14','Renz Javier','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('774','1','3','1','15','Gabriel Lopez','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('775','1','3','1','16','Patricia Mendoza','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('776','1','3','1','17','Andrea Navarro','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('777','1','3','1','18','Nathaniel Nolasco','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('778','1','3','1','19','Joshua Ramirez','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('779','1','3','1','20','Carlos Reyes','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('780','1','3','1','21','Marco Rosales','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('781','1','3','1','22','Kevin Salazar','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('782','1','3','1','23','Juan Santos','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('783','1','3','1','24','Miguel Torres','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+INSERT INTO `tbl_class_records` VALUES ('784','1','3','1','25','Mark Villanueva','11','Quiz','quiz','2',NULL,NULL,NULL,'missing',NULL,'2026-10-14 16:21:50');
+
+DROP TABLE IF EXISTS `tbl_connectpairs_results`;
+CREATE TABLE `tbl_connectpairs_results` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `lesson_id` int(11) NOT NULL,
+  `game_title` varchar(255) NOT NULL,
+  `student_id` int(11) NOT NULL,
+  `left_text` varchar(500) NOT NULL,
+  `student_answer` varchar(500) DEFAULT NULL,
+  `correct_answer` varchar(500) DEFAULT NULL,
+  `is_correct` tinyint(1) NOT NULL DEFAULT 0,
+  `completed_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_cp` (`lesson_id`,`game_title`,`student_id`,`left_text`)
+) ENGINE=InnoDB AUTO_INCREMENT=43 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_connectpairs_results` VALUES ('25','68','Match the Motherboard Part','5','CPU Socket','Holds the processor','Holds the processor','1','2026-10-08 13:44:33');
+INSERT INTO `tbl_connectpairs_results` VALUES ('26','68','Match the Motherboard Part','5','RAM Slot','Holds memory modules','Holds memory modules','1','2026-10-08 13:44:33');
+INSERT INTO `tbl_connectpairs_results` VALUES ('27','68','Match the Motherboard Part','5','M.2 Slot','Supports compatible M.2 devices','Supports compatible M.2 devices','1','2026-10-08 13:44:33');
+INSERT INTO `tbl_connectpairs_results` VALUES ('28','68','Match the Motherboard Part','5','SATA Port','Connects SATA devices','Connects SATA devices','1','2026-10-08 13:44:33');
+INSERT INTO `tbl_connectpairs_results` VALUES ('29','68','Match the Motherboard Part','5','PCIe Slot','Connects expansion cards','Connects expansion cards','1','2026-10-08 13:44:33');
+INSERT INTO `tbl_connectpairs_results` VALUES ('30','68','Match the Motherboard Part','5','Power Connector','Supplies electrical power','Supplies electrical power','1','2026-10-08 13:44:33');
+INSERT INTO `tbl_connectpairs_results` VALUES ('31','68','Match the Motherboard Part','7','Power Connector','Supplies electrical power','Supplies electrical power','1','2026-10-08 14:46:47');
+INSERT INTO `tbl_connectpairs_results` VALUES ('32','68','Match the Motherboard Part','7','RAM Slot','Holds memory modules','Holds memory modules','1','2026-10-08 14:46:47');
+INSERT INTO `tbl_connectpairs_results` VALUES ('33','68','Match the Motherboard Part','7','CPU Socket','Holds the processor','Holds the processor','1','2026-10-08 14:46:47');
+INSERT INTO `tbl_connectpairs_results` VALUES ('34','68','Match the Motherboard Part','7','SATA Port','Connects SATA devices','Connects SATA devices','1','2026-10-08 14:46:47');
+INSERT INTO `tbl_connectpairs_results` VALUES ('35','68','Match the Motherboard Part','7','M.2 Slot','Supports compatible M.2 devices','Supports compatible M.2 devices','1','2026-10-08 14:46:47');
+INSERT INTO `tbl_connectpairs_results` VALUES ('36','68','Match the Motherboard Part','7','PCIe Slot','Connects expansion cards','Connects expansion cards','1','2026-10-08 14:46:47');
+INSERT INTO `tbl_connectpairs_results` VALUES ('37','68','Match the Motherboard Part','10','CPU Socket','Connects SATA devices','Holds the processor','0','2026-10-13 18:09:45');
+INSERT INTO `tbl_connectpairs_results` VALUES ('38','68','Match the Motherboard Part','10','Power Connector','Supports compatible M.2 devices','Supplies electrical power','0','2026-10-13 18:09:45');
+INSERT INTO `tbl_connectpairs_results` VALUES ('39','68','Match the Motherboard Part','10','M.2 Slot','Supplies electrical power','Supports compatible M.2 devices','0','2026-10-13 18:09:45');
+INSERT INTO `tbl_connectpairs_results` VALUES ('40','68','Match the Motherboard Part','10','SATA Port','Connects expansion cards','Connects SATA devices','0','2026-10-13 18:09:45');
+INSERT INTO `tbl_connectpairs_results` VALUES ('41','68','Match the Motherboard Part','10','PCIe Slot','Holds the processor','Connects expansion cards','0','2026-10-13 18:09:45');
+INSERT INTO `tbl_connectpairs_results` VALUES ('42','68','Match the Motherboard Part','10','RAM Slot','Holds memory modules','Holds memory modules','1','2026-10-13 18:09:45');
 
 DROP TABLE IF EXISTS `tbl_dragdrop_results`;
 CREATE TABLE `tbl_dragdrop_results` (
@@ -418,6 +788,25 @@ INSERT INTO `tbl_interactive_modules` VALUES ('34','1','1','Module 34: asas','as
 INSERT INTO `tbl_interactive_modules` VALUES ('35','1','1','Module 35: asas','asasa','2026-09-01 10:19:01');
 INSERT INTO `tbl_interactive_modules` VALUES ('36','1','1','Module 36: adsasd','asdasdasd','2026-09-01 10:23:22');
 
+DROP TABLE IF EXISTS `tbl_landing_content`;
+CREATE TABLE `tbl_landing_content` (
+  `content_key` varchar(64) NOT NULL,
+  `content_value` text DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`content_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_landing_content` VALUES ('compare_eyebrow','Compare Tracks','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('compare_heading','What Each Track Focuses On','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('compare_intro','Every strand belongs to one of four major tracks. Here\'s what sets each track apart — the subjects, skills, and overall focus.','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('why_eyebrow','Why It Matters','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('why_heading','Your Strand Shapes Your Next Step','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('why_heading_bold','Your Next Step','2026-09-28 14:53:55');
+INSERT INTO `tbl_landing_content` VALUES ('why_paragraph_1','Choosing a Senior High School strand is one of the biggest decisions before college or work. Every track — Academic, Technical-Vocational-Livelihood, Sports, and Arts & Design — leads to a different mix of subjects, skills, and opportunities after graduation.','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('why_paragraph_2','This page brings every option together so you can compare what each strand teaches, the tools and equipment you\'ll actually use, and the careers or college courses each one prepares you for — before you have to choose.','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('why_tags','Academic Track, TVL Track, Sports Track, Arts & Design, DepEd K-12, Career Guidance','2026-09-28 07:58:53');
+INSERT INTO `tbl_landing_content` VALUES ('why_video_id','','2026-09-28 07:58:53');
+
 DROP TABLE IF EXISTS `tbl_landing_videos`;
 CREATE TABLE `tbl_landing_videos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -633,6 +1022,52 @@ CREATE TABLE `tbl_modules` (
 
 INSERT INTO `tbl_modules` VALUES ('1','1','3','1','Module 1: Week 1 - 2','Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London','APPLIED-PRACTICAL-RESEARCH-1_Q1_Mod1-V2.pdf','uploads/modules/6a3f8059c7c3a_APPLIED-PRACTICAL-RESEARCH-1_Q1_Mod1-V2.pdf','pdf','1030215','2026-06-27 01:48:41');
 
+DROP TABLE IF EXISTS `tbl_notification_reads`;
+CREATE TABLE `tbl_notification_reads` (
+  `user_id` int(11) NOT NULL,
+  `item_key` varchar(40) NOT NULL,
+  `read_at` datetime NOT NULL,
+  PRIMARY KEY (`user_id`,`item_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_notification_reads` VALUES ('3','ml:9','2026-10-11 06:08:00');
+INSERT INTO `tbl_notification_reads` VALUES ('3','sub:27','2026-10-07 06:58:31');
+INSERT INTO `tbl_notification_reads` VALUES ('3','sub:29','2026-10-07 17:38:26');
+INSERT INTO `tbl_notification_reads` VALUES ('3','sub:30','2026-10-07 07:01:09');
+INSERT INTO `tbl_notification_reads` VALUES ('3','sub:33','2026-10-10 13:35:13');
+INSERT INTO `tbl_notification_reads` VALUES ('3','sub:37','2026-10-11 16:39:08');
+INSERT INTO `tbl_notification_reads` VALUES ('3','sub:39','2026-10-10 13:36:10');
+INSERT INTO `tbl_notification_reads` VALUES ('3','sub:40','2026-10-12 07:28:52');
+INSERT INTO `tbl_notification_reads` VALUES ('7','a:4','2026-10-06 17:19:52');
+INSERT INTO `tbl_notification_reads` VALUES ('7','a:5','2026-10-06 17:19:48');
+INSERT INTO `tbl_notification_reads` VALUES ('7','a:6','2026-10-06 17:19:47');
+INSERT INTO `tbl_notification_reads` VALUES ('7','a:7','2026-10-06 17:07:35');
+INSERT INTO `tbl_notification_reads` VALUES ('7','a:8','2026-10-06 17:07:28');
+INSERT INTO `tbl_notification_reads` VALUES ('8','a:7','2026-10-10 00:16:51');
+INSERT INTO `tbl_notification_reads` VALUES ('8','a:8','2026-10-13 17:03:10');
+INSERT INTO `tbl_notification_reads` VALUES ('8','d:8','2026-10-13 17:03:18');
+INSERT INTO `tbl_notification_reads` VALUES ('9','a:4','2026-10-07 09:42:50');
+INSERT INTO `tbl_notification_reads` VALUES ('9','a:5','2026-10-06 22:36:22');
+INSERT INTO `tbl_notification_reads` VALUES ('9','a:7','2026-10-06 22:30:07');
+INSERT INTO `tbl_notification_reads` VALUES ('9','a:8','2026-10-06 22:30:02');
+INSERT INTO `tbl_notification_reads` VALUES ('9','d:5','2026-10-08 14:11:30');
+INSERT INTO `tbl_notification_reads` VALUES ('9','d:8','2026-10-06 23:16:42');
+INSERT INTO `tbl_notification_reads` VALUES ('11','a:7','2026-10-09 10:10:31');
+INSERT INTO `tbl_notification_reads` VALUES ('12','d:8','2026-10-10 13:46:33');
+INSERT INTO `tbl_notification_reads` VALUES ('12','ret:39:20261010134015','2026-10-10 13:50:56');
+INSERT INTO `tbl_notification_reads` VALUES ('18','o:4','2026-10-10 23:12:58');
+
+DROP TABLE IF EXISTS `tbl_notification_seen`;
+CREATE TABLE `tbl_notification_seen` (
+  `user_id` int(11) NOT NULL,
+  `seen_at` datetime NOT NULL,
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_notification_seen` VALUES ('3','2026-10-07 06:33:56');
+INSERT INTO `tbl_notification_seen` VALUES ('7','2026-10-06 16:58:16');
+INSERT INTO `tbl_notification_seen` VALUES ('8','2026-10-04 11:36:22');
+
 DROP TABLE IF EXISTS `tbl_notifications`;
 CREATE TABLE `tbl_notifications` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -661,6 +1096,24 @@ INSERT INTO `tbl_notifications` VALUES ('5','0','3','2',NULL,NULL,'New Masterlis
 INSERT INTO `tbl_notifications` VALUES ('6','0','3','2',NULL,NULL,'New Masterlist Available','20 student(s) were added to the official roster for Grade 12 - CSS 12-1. Open Bulk Enrollment to add them to your class.','masterlist_import','2026-09-05 06:10:26','3','0');
 INSERT INTO `tbl_notifications` VALUES ('7','0','3','2',NULL,NULL,'New Masterlist Available','20 student(s) were added to the official roster for Grade 12 - CSS 12-2. Open Bulk Enrollment to add them to your class.','masterlist_import','2026-09-05 06:10:26','4','0');
 INSERT INTO `tbl_notifications` VALUES ('8','3',NULL,NULL,NULL,'1','Reminder: Submit Module 1 Assignment','Hi everyone,\r\n\r\nThis is a reminder to submit your Module 1: Week 1-2 assignment on or before September 5, 2026 . Please make sure your output is complete and uploaded through the Classwork tab.\r\n\r\nLate submissions may not be accepted, so kindly submit ahead of time if possible. Let me know if you have any questions or concerns.\r\n\r\nThank you!','announcement','2026-09-05 19:21:02','3','0');
+
+DROP TABLE IF EXISTS `tbl_password_reset_requests`;
+CREATE TABLE `tbl_password_reset_requests` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `student_id` int(11) NOT NULL,
+  `section_id` int(11) NOT NULL DEFAULT 0,
+  `status` varchar(15) NOT NULL DEFAULT 'pending',
+  `requested_ip` varchar(45) DEFAULT NULL,
+  `requested_at` datetime NOT NULL,
+  `handled_by` int(11) DEFAULT NULL,
+  `handled_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_section_status` (`section_id`,`status`),
+  KEY `idx_student_status` (`student_id`,`status`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `tbl_password_reset_requests` VALUES ('1','22','18','3','approved','::1','2026-10-21 06:25:42','3','2026-10-21 06:43:07');
 
 DROP TABLE IF EXISTS `tbl_quiz_results`;
 CREATE TABLE `tbl_quiz_results` (
@@ -1758,7 +2211,7 @@ CREATE TABLE `tbl_system_backups` (
   `size_mb` decimal(10,2) DEFAULT NULL,
   `created_by` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
 DROP TABLE IF EXISTS `tbl_teacher_assignments`;

@@ -4,6 +4,25 @@ require_once "../core/Model.php";
 class Teacher extends Model
 {
 
+    // Adds section_id / teacher_id to tbl_interactive_modules if missing (runs once per session)
+    public function ensureInteractiveModuleSchema(): void
+    {
+        if (!empty($_SESSION['_im_schema_ok'])) {
+            return;
+        }
+        try {
+            foreach (['section_id', 'teacher_id'] as $colName) {
+                $col = $this->db->query("SHOW COLUMNS FROM tbl_interactive_modules LIKE '$colName'");
+                if ($col && $col->num_rows === 0) {
+                    $this->db->query("ALTER TABLE tbl_interactive_modules ADD COLUMN $colName INT NULL DEFAULT NULL");
+                }
+            }
+            $_SESSION['_im_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensureInteractiveModuleSchema] ' . $e->getMessage());
+        }
+    }
+
     // ============================================================
     // PASSWORD RESET REQUESTS (student asks -> teacher approves)
     // ============================================================
@@ -38,6 +57,8 @@ class Teacher extends Model
     // Pending requests (oldest first) or history (newest first) for this teacher's sections
     public function getPasswordResetRequests(int $teacherId, bool $pending = true, int $limit = 100): array
     {
+        $this->ensurePasswordResetSchema(); 
+
         $statusSql = $pending ? "r.status = 'pending'" : "r.status <> 'pending'";
         $order = $pending ? "r.requested_at ASC" : "r.handled_at DESC";
 
@@ -65,6 +86,8 @@ class Teacher extends Model
 
     public function countPendingPasswordRequests(int $teacherId): int
     {
+        $this->ensurePasswordResetSchema();
+
         $stmt = $this->db->prepare("
             SELECT COUNT(*) AS total
             FROM tbl_password_reset_requests r
@@ -82,6 +105,8 @@ class Teacher extends Model
     // Returns ['student_name','lrn','temp_password'] or null if not allowed / already handled.
     public function approvePasswordReset(int $requestId, int $teacherId, int $teacherUserId): ?array
     {
+        $this->ensurePasswordResetSchema();
+
         $this->db->begin_transaction();
         try {
             $stmt = $this->db->prepare("
@@ -143,6 +168,8 @@ class Teacher extends Model
 
     public function rejectPasswordReset(int $requestId, int $teacherId, int $teacherUserId): bool
     {
+        $this->ensurePasswordResetSchema();
+        
         $stmt = $this->db->prepare("
             UPDATE tbl_password_reset_requests r
             SET r.status = 'rejected', r.handled_by = ?, r.handled_at = NOW()
@@ -210,6 +237,8 @@ class Teacher extends Model
 
     public function getTeacherClasses($teacher_id)
     {
+        $this->ensureInteractiveModuleSchema();
+
         $sql = "
     SELECT
         ta.subject_id,
