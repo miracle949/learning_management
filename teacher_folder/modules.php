@@ -164,7 +164,6 @@
         }
 
         .bread-crambs {
-            /* margin: 0 0 21px; */
             color: var(--text-dim);
             font-size: 13.5px;
             display: flex;
@@ -188,7 +187,6 @@
             gap: 6px;
             font-size: 13.5px;
             font-weight: 500;
-            /* color: var(--text-dim); */
             color: #ffffff;
             font-weight: 600;
             text-decoration: none;
@@ -201,6 +199,276 @@
         .mv-back-link .fa {
             font-size: 11px;
         }
+
+        /* ── Tabs: Modules / Student Results ── */
+        .mt-tabs {
+            display: flex;
+            gap: 8px;
+            margin: 1rem 0 1.2rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .mt-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: none;
+            border: 0;
+            border-bottom: 3px solid transparent;
+            font-size: 14px;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            margin-bottom: -1px;
+        }
+
+        .mt-tab:hover {
+            color: var(--neon-cyan, #0077cc);
+        }
+
+        .mt-tab.active {
+            color: var(--neon-cyan, #0077cc);
+            border-bottom-color: var(--neon-cyan, #0077cc);
+        }
+
+        .mt-count {
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 20px;
+            background: #e7f1ff;
+            color: #0077cc;
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mt-pane {
+            display: none;
+        }
+
+        .mt-pane.active {
+            display: block;
+        }
+
+        .mt-filters {
+            display: flex;
+            /* flex-wrap: wrap; */
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .mt-filters .form-select {
+            /* max-width: 220px; */
+            /* width: calc(100% / 2); */
+            width: 40%;
+        }
+
+        .mt-search {
+            width: 100%;
+            /* flex: 1; */
+            /* min-width: 180px;
+            max-width: 260px; */
+            padding: 10px 16px;
+            font-size: 13px;
+            border: 1px solid #e2e8f0;
+            border-radius: 28px;
+            outline: none;
+        }
+
+        .mt-search:focus {
+            border-color: #0077cc;
+        }
+
+        .mt-table-wrap {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow-x: auto;
+        }
+
+        .mt-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+        }
+
+        .mt-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 11.5px;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            color: #64748b;
+            background: #f4f7fb;
+            white-space: nowrap;
+        }
+
+        .mt-table td {
+            padding: 12px 16px;
+            border-top: 1px solid #eef1f0;
+            vertical-align: middle;
+        }
+
+        .mt-table td small {
+            display: block;
+            font-size: 11.5px;
+            color: #94a3b8;
+        }
+
+        .mt-kind {
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .mt-kind.purple {
+            background: #f2ebff;
+            color: #8b5cf6;
+        }
+
+        .mt-kind.orange {
+            background: #fff2e6;
+            color: #f97316;
+        }
+
+        .mt-kind.blue {
+            background: #e7f1ff;
+            color: #3b82f6;
+        }
+
+        .mt-kind.pink {
+            background: #ffe9f2;
+            color: #ec4899;
+        }
+
+        .mt-score {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .mt-score.pass {
+            background: #e8f5ee;
+            color: #4CAF7D;
+        }
+
+        .mt-score.fail {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .mt-empty {
+            text-align: center;
+            padding: 48px 16px;
+            color: #94a3b8;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+        }
+
+        .mt-empty i {
+            font-size: 28px;
+        }
+
+        .mt-empty p {
+            margin: 8px 0 0;
+            font-size: 14px;
+        }
+
+        .mt-no-match td {
+            text-align: center;
+            color: #94a3b8;
+        }
+
+        /* ── Results pagination (same style as assignments.php) ── */
+        .mt-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            /* margin-top: 1.8rem; */
+            margin-top: 1.5rem;
+        }
+
+        .mt-pagination.is-hidden {
+            display: none;
+        }
+
+        .mt-page-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #6b7280;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mt-page-btn .fa {
+            font-size: 13.5px;
+        }
+
+        .mt-page-btn:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+
+        .mt-page-info {
+            font-size: 13.5px;
+            color: #6b7280;
+            min-width: 75px;
+            text-align: center;
+        }
+
+        @media (max-width: 800px) {
+            .mt-filters {
+                flex-direction: column;
+            }
+
+            .mt-filters .form-select {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .mt-table thead {
+                display: none;
+            }
+
+            .mt-table,
+            .mt-table tbody,
+            .mt-table tr,
+            .mt-table td {
+                display: block;
+                width: 100%;
+            }
+
+            .mt-table tr {
+                padding: 10px 14px;
+                border-top: 1px solid #eef1f0;
+            }
+
+            .mt-table td {
+                padding: 3px 0;
+                border: 0;
+            }
+
+            .mt-table td[data-label]::before {
+                content: attr(data-label) ": ";
+                font-weight: 600;
+                color: #64748b;
+            }
+        }
     </style>
 </head>
 
@@ -209,7 +477,7 @@
     <div class="container-fluid p-0">
         <?php include("sidebar.php") ?>
         <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
-        
+
         <div class="rightbar">
             <main>
 
@@ -240,13 +508,6 @@
                         <b>View Module</b>
                     </div>
 
-                    <!-- <div class="nav-banner">
-                        <a href="/learning_management/public/?url=modules_teacher<?= !empty($gradeLevelId) ? '&grade_id=' . (int) $gradeLevelId : '' ?>"
-                            class="back-breadcrumb">
-                            <i class="fa fa-arrow-left"></i> Back to Modules
-                        </a>
-                    </div> -->
-
                     <a href="/learning_management/public/?url=modules_teacher<?= !empty($gradeLevelId) ? '&grade_id=' . (int) $gradeLevelId : '' ?>"
                         class="mv-back-link">
                         <i class="fa fa-chevron-left"></i>
@@ -254,6 +515,7 @@
                     </a>
 
                     <?php
+                    $results = $results ?? [];
                     $totalModules = count($modules ?? []);
                     $totalQuizzes = 0;
                     $totalGames = 0;
@@ -275,7 +537,7 @@
                                 </p>
                                 <?php if (!empty($sectionInfo)): ?>
                                     <div class="grade-section">
-                                        <span style="">
+                                        <span>
                                             <i class="fa fa-layer-group"></i>
                                             <?= htmlspecialchars($sectionInfo['grade'] ?? '') ?>
                                         </span>
@@ -341,135 +603,257 @@
                                 </div>
                             </div>
 
-                            <div class="learning-module grid-view" id="learningModule">
-                                <?php if (empty($modules)): ?>
-                                    <div class="modules-empty">
-                                        <i class="fa fa-book-open"></i>
-                                        <p>No modules yet for this subject.</p>
+                            <!-- ── TABS ── -->
+                            <div class="mt-tabs" id="mtTabs">
+                                <button type="button" class="mt-tab active" data-tab="modules">
+                                    <i class="fa fa-book"></i> Modules
+                                    <span class="mt-count"><?= count($modules ?? []) ?></span>
+                                </button>
+                                <button type="button" class="mt-tab" data-tab="results">
+                                    <i class="fa fa-chart-simple"></i> Student Results
+                                    <span class="mt-count"><?= count($results) ?></span>
+                                </button>
+                            </div>
+
+                            <!-- ── TAB 1: MODULES ── -->
+                            <div class="mt-pane active" id="mtPane-modules">
+
+                                <div class="learning-module grid-view" id="learningModule">
+                                    <?php if (empty($modules)): ?>
+                                        <div class="modules-empty">
+                                            <i class="fa fa-book-open"></i>
+                                            <p>No modules yet for this subject.</p>
+                                        </div>
+                                    <?php else: ?>
+                                        <?php
+                                        $iconColors = [
+                                            ['bg' => '#E4FCFF', 'fg' => '#00A8CC', 'icon' => 'fa-book-open'],
+                                            ['bg' => '#E9F7FF', 'fg' => '#0EA5E9', 'icon' => 'fa-laptop-code'],
+                                            ['bg' => '#EAFBFA', 'fg' => '#0D9488', 'icon' => 'fa-microchip'],
+                                            ['bg' => '#EEF9FF', 'fg' => '#3B82F6', 'icon' => 'fa-network-wired'],
+                                            ['bg' => '#FDF4FF', 'fg' => '#A855F7', 'icon' => 'fa-code'],
+                                            ['bg' => '#FFF7ED', 'fg' => '#F97316', 'icon' => 'fa-layer-group'],
+                                        ];
+                                        ?>
+                                        <?php foreach ($modules as $i => $mod):
+                                            $lessonCount = (int) ($mod['lesson_count'] ?? 0);
+                                            $videoCount = (int) ($mod['video_count'] ?? 0);
+                                            $imageCount = (int) ($mod['image_count'] ?? 0);
+                                            $activityCount = (int) ($mod['activity_count'] ?? 0);
+                                            $quizCount = (int) ($mod['quiz_count'] ?? 0);
+                                            $arrangeStepsCount = (int) ($mod['arrange_steps_count'] ?? 0);
+                                            $color = $iconColors[$i % count($iconColors)];
+                                            $connectPairsCount = (int) ($mod['connect_pairs_count'] ?? 0);
+                                            $dragDropCount = (int) ($mod['drag_drop_count'] ?? 0);
+                                            $moduleId = (int) $mod['id'];
+
+                                            $firstLesson = $teacherModel->getLessonsByModule($mod['id']);
+                                            $firstLessonId = !empty($firstLesson) ? (int) $firstLesson[0]['id'] : 0;
+                                            $lessonsUrl = "/learning_management/public/?url=subject_lessons_teacher&subject_id={$subjectId}&id={$mod['id']}"
+                                                . ($gradeLevelId ? "&grade_id={$gradeLevelId}" : '')
+                                                . ($sectionId ? "&section_id={$sectionId}" : '')
+                                                . ($firstLessonId ? "&lesson={$firstLessonId}" : '');
+                                            ?>
+                                            <div class="module-feed-card">
+
+                                                <!-- ⋮ options menu -->
+                                                <div class="card-menu-wrap">
+                                                    <button type="button" class="card-menu-toggle" aria-label="Module options"
+                                                        aria-expanded="false">
+                                                        <i class="fa fa-ellipsis-vertical"></i>
+                                                    </button>
+                                                    <div class="card-menu">
+                                                        <button type="button" class="card-menu-item btn-edit-module"
+                                                            data-module-id="<?= $moduleId ?>">
+                                                            <i class="fa fa-pen-to-square"></i> Edit module
+                                                        </button>
+                                                        <a class="card-menu-item" href="<?= htmlspecialchars($lessonsUrl) ?>">
+                                                            <i class="fa fa-eye"></i> View lessons
+                                                        </a>
+                                                    </div>
+                                                </div>
+
+                                                <div class="modal-header card-img-banner"
+                                                    style="background:<?= $color['bg'] ?>; height:120px; display:flex; align-items:center; justify-content:center; border-top-left-radius: 20px; border-top-right-radius: 20px;">
+                                                    <i class="fa <?= $color['icon'] ?>"
+                                                        style="color:<?= $color['fg'] ?>; font-size:36px;"></i>
+                                                </div>
+                                                <div class="card-body">
+                                                    <h3><?= htmlspecialchars($mod['title']) ?></h3>
+                                                    <p><?= htmlspecialchars(
+                                                        !empty($mod['description'])
+                                                        ? mb_strimwidth($mod['description'], 0, 100, '...')
+                                                        : 'No description available.'
+                                                    ) ?></p>
+                                                    <div class="card-stats">
+                                                        <?php if ($lessonCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-book-open"></i>
+                                                                <?= $lessonCount ?>
+                                                                Lesson<?= $lessonCount !== 1 ? 's' : '' ?></span>
+                                                        <?php endif; ?>
+
+                                                        <?php if ($videoCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-circle-play"></i>
+                                                                <?= $videoCount ?>
+                                                                Video<?= $videoCount !== 1 ? 's' : '' ?></span>
+                                                        <?php endif; ?>
+
+                                                        <?php if ($imageCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-image"></i> <?= $imageCount ?>
+                                                                Image<?= $imageCount !== 1 ? 's' : '' ?></span>
+                                                        <?php endif; ?>
+
+                                                        <?php if ($activityCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-pen"></i> <?= $activityCount ?>
+                                                                Activit<?= $activityCount !== 1 ? 'ies' : 'y' ?></span>
+                                                        <?php endif; ?>
+
+                                                        <?php if ($quizCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-circle-question"></i>
+                                                                <?= $quizCount ?>
+                                                                Quiz<?= $quizCount !== 1 ? 'zes' : '' ?></span>
+                                                        <?php endif; ?>
+
+                                                        <?php if ($arrangeStepsCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-random"></i>
+                                                                <?= $arrangeStepsCount ?>
+                                                                Arrange<?= $arrangeStepsCount !== 1 ? ' Games' : ' Game' ?></span>
+                                                        <?php endif; ?>
+
+                                                        <?php if ($connectPairsCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-timeline"></i>
+                                                                <?= $connectPairsCount ?>
+                                                                Connect Game<?= $connectPairsCount !== 1 ? 's' : '' ?></span>
+                                                        <?php endif; ?>
+
+                                                        <?php if ($dragDropCount > 0): ?>
+                                                            <span class="stat-pill"><i class="fa fa-up-down-left-right"></i>
+                                                                <?= $dragDropCount ?>
+                                                                Drag and Drop Game<?= $dragDropCount !== 1 ? 's' : '' ?></span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                </div>
+                                                <div class="card-actions">
+                                                    <a href="<?= htmlspecialchars($lessonsUrl) ?>" class="btn-view-lessons">
+                                                        View Lessons <i class="fa fa-arrow-right"></i>
+                                                    </a>
+                                                    <button type="button" class="btn-edit-module btn-edit-module-inline"
+                                                        data-module-id="<?= $moduleId ?>" title="Edit module"
+                                                        aria-label="Edit module">
+                                                        <i class="fa fa-pen"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </div>
+
+                                <!-- ── PAGINATION (client-side, 10 per page) ── -->
+                                <div class="modules-pagination" id="modulesPagination">
+                                    <span class="pagination-info" id="paginationInfo"></span>
+                                    <div class="pagination-controls" id="paginationControls"></div>
+                                </div>
+
+                            </div><!-- /mtPane-modules -->
+
+                            <!-- ── TAB 2: STUDENT RESULTS ── -->
+                            <div class="mt-pane" id="mtPane-results">
+                                <?php
+                                $resKind = [
+                                    'quiz' => ['Quiz', 'purple'],
+                                    'dragdrop' => ['Drag & Drop', 'orange'],
+                                    'arrange' => ['Arrange the Steps', 'blue'],
+                                    'connect' => ['Connect the Dots', 'pink'],
+                                ];
+                                $moduleOptions = [];
+                                foreach ($results as $r) {
+                                    $moduleOptions[(int) $r['module_id']] = $r['module_title'];
+                                }
+                                // order by module number: Module 1, Module 2, ... Module 10
+                                asort($moduleOptions, SORT_NATURAL | SORT_FLAG_CASE);
+                                ?>
+                                <?php if (empty($results)): ?>
+                                    <div class="mt-empty">
+                                        <i class="fa fa-circle-info"></i>
+                                        <p>No students have answered quizzes or games in this class yet.</p>
                                     </div>
                                 <?php else: ?>
-                                    <?php
-                                    $iconColors = [
-                                        ['bg' => '#E4FCFF', 'fg' => '#00A8CC', 'icon' => 'fa-book-open'],
-                                        ['bg' => '#E9F7FF', 'fg' => '#0EA5E9', 'icon' => 'fa-laptop-code'],
-                                        ['bg' => '#EAFBFA', 'fg' => '#0D9488', 'icon' => 'fa-microchip'],
-                                        ['bg' => '#EEF9FF', 'fg' => '#3B82F6', 'icon' => 'fa-network-wired'],
-                                        ['bg' => '#FDF4FF', 'fg' => '#A855F7', 'icon' => 'fa-code'],
-                                        ['bg' => '#FFF7ED', 'fg' => '#F97316', 'icon' => 'fa-layer-group'],
-                                    ];
-                                    ?>
-                                    <?php foreach ($modules as $i => $mod):
-                                        $lessonCount = (int) ($mod['lesson_count'] ?? 0);
-                                        $videoCount = (int) ($mod['video_count'] ?? 0);
-                                        $imageCount = (int) ($mod['image_count'] ?? 0);
-                                        $activityCount = (int) ($mod['activity_count'] ?? 0);
-                                        $quizCount = (int) ($mod['quiz_count'] ?? 0);
-                                        $arrangeStepsCount = (int) ($mod['arrange_steps_count'] ?? 0);
-                                        $color = $iconColors[$i % count($iconColors)];
-                                        $connectPairsCount = (int) ($mod['connect_pairs_count'] ?? 0);
-                                        $dragDropCount = (int) ($mod['drag_drop_count'] ?? 0);
-                                        $moduleId = (int) $mod['id'];
+                                    <div class="mt-filters">
+                                        <input type="search" id="mtFilterName" class="mt-search" placeholder="Search student…">
+                                        <select id="mtFilterModule" class="form-select">
+                                            <option value="">All modules</option>
+                                            <?php foreach ($moduleOptions as $mid => $mtitle): ?>
+                                                <option value="<?= $mid ?>"><?= htmlspecialchars($mtitle) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <select id="mtFilterKind" class="form-select">
+                                            <option value="">All types</option>
+                                            <?php foreach ($resKind as $k => $meta): ?>
+                                                <option value="<?= $k ?>"><?= $meta[0] ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
 
-                                        $firstLesson = $teacherModel->getLessonsByModule($mod['id']);
-                                        $firstLessonId = !empty($firstLesson) ? (int) $firstLesson[0]['id'] : 0;
-                                        $lessonsUrl = "/learning_management/public/?url=subject_lessons_teacher&subject_id={$subjectId}&id={$mod['id']}"
-                                            . ($gradeLevelId ? "&grade_id={$gradeLevelId}" : '')
-                                            . ($sectionId ? "&section_id={$sectionId}" : '')
-                                            . ($firstLessonId ? "&lesson={$firstLessonId}" : '');
-                                        ?>
-                                        <div class="module-feed-card">
+                                    <div class="mt-table-wrap">
+                                        <table class="mt-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Student</th>
+                                                    <th>Module · Lesson</th>
+                                                    <th>Type</th>
+                                                    <th>Quiz / Game</th>
+                                                    <th>Score</th>
+                                                    <th>Answered</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($results as $r):
+                                                    [$kindLabel, $kindColor] = $resKind[$r['kind']] ?? ['Activity', 'blue'];
+                                                    $pass = (int) $r['percentage'] >= 75;
+                                                    ?>
+                                                    <tr data-module="<?= (int) $r['module_id'] ?>"
+                                                        data-kind="<?= htmlspecialchars($r['kind']) ?>"
+                                                        data-name="<?= htmlspecialchars(strtolower($r['student_name'])) ?>">
+                                                        <td data-label="Student">
+                                                            <strong><?= htmlspecialchars($r['student_name']) ?></strong>
+                                                        </td>
+                                                        <td data-label="Module">
+                                                            <?= htmlspecialchars($r['module_title']) ?>
+                                                            <small><?= htmlspecialchars(preg_replace('/^Lesson\s*\d+\s*:\s*/i', '', $r['lesson_title'])) ?></small>
+                                                        </td>
+                                                        <td data-label="Type">
+                                                            <span class="mt-kind <?= $kindColor ?>"><?= $kindLabel ?></span>
+                                                        </td>
+                                                        <td data-label="Quiz / Game"><?= htmlspecialchars($r['item_title']) ?></td>
+                                                        <td data-label="Score">
+                                                            <span class="mt-score <?= $pass ? 'pass' : 'fail' ?>">
+                                                                <?= (int) $r['score'] ?>/<?= (int) $r['total'] ?> ·
+                                                                <?= (int) $r['percentage'] ?>%
+                                                            </span>
+                                                        </td>
+                                                        <td data-label="Answered">
+                                                            <?= date('M d, Y g:i A', strtotime($r['done_at'])) ?>
+                                                        </td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                                <tr class="mt-no-match" style="display:none">
+                                                    <td colspan="6">No results match your filters.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
 
-                                            <!-- ⋮ options menu -->
-                                            <div class="card-menu-wrap">
-                                                <button type="button" class="card-menu-toggle" aria-label="Module options"
-                                                    aria-expanded="false">
-                                                    <i class="fa fa-ellipsis-vertical"></i>
-                                                </button>
-                                                <div class="card-menu">
-                                                    <button type="button" class="card-menu-item btn-edit-module"
-                                                        data-module-id="<?= $moduleId ?>">
-                                                        <i class="fa fa-pen-to-square"></i> Edit module
-                                                    </button>
-                                                    <a class="card-menu-item" href="<?= htmlspecialchars($lessonsUrl) ?>">
-                                                        <i class="fa fa-eye"></i> View lessons
-                                                    </a>
-                                                </div>
-                                            </div>
-
-                                            <div class="modal-header card-img-banner"
-                                                style="background:<?= $color['bg'] ?>; height:120px; display:flex; align-items:center; justify-content:center; border-top-left-radius: 20px; border-top-right-radius: 20px;">
-                                                <i class="fa <?= $color['icon'] ?>"
-                                                    style="color:<?= $color['fg'] ?>; font-size:36px;"></i>
-                                            </div>
-                                            <div class="card-body">
-                                                <h3><?= htmlspecialchars($mod['title']) ?></h3>
-                                                <p><?= htmlspecialchars(
-                                                    !empty($mod['description'])
-                                                    ? mb_strimwidth($mod['description'], 0, 100, '...')
-                                                    : 'No description available.'
-                                                ) ?></p>
-                                                <div class="card-stats">
-                                                    <?php if ($lessonCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-book-open"></i> <?= $lessonCount ?>
-                                                            Lesson<?= $lessonCount !== 1 ? 's' : '' ?></span>
-                                                    <?php endif; ?>
-
-                                                    <?php if ($videoCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-circle-play"></i> <?= $videoCount ?>
-                                                            Video<?= $videoCount !== 1 ? 's' : '' ?></span>
-                                                    <?php endif; ?>
-
-                                                    <?php if ($imageCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-image"></i> <?= $imageCount ?>
-                                                            Image<?= $imageCount !== 1 ? 's' : '' ?></span>
-                                                    <?php endif; ?>
-
-                                                    <?php if ($activityCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-pen"></i> <?= $activityCount ?>
-                                                            Activit<?= $activityCount !== 1 ? 'ies' : 'y' ?></span>
-                                                    <?php endif; ?>
-
-                                                    <?php if ($quizCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-circle-question"></i> <?= $quizCount ?>
-                                                            Quiz<?= $quizCount !== 1 ? 'zes' : '' ?></span>
-                                                    <?php endif; ?>
-
-                                                    <?php if ($arrangeStepsCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-random"></i> <?= $arrangeStepsCount ?>
-                                                            Arrange<?= $arrangeStepsCount !== 1 ? ' Games' : ' Game' ?></span>
-                                                    <?php endif; ?>
-
-                                                    <?php if ($connectPairsCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-timeline"></i> <?= $connectPairsCount ?>
-                                                            Connect Game<?= $connectPairsCount !== 1 ? 's' : '' ?></span>
-                                                    <?php endif; ?>
-
-                                                    <?php if ($dragDropCount > 0): ?>
-                                                        <span class="stat-pill"><i class="fa fa-up-down-left-right"></i>
-                                                            <?= $dragDropCount ?>
-                                                            Drag and Drop Game<?= $dragDropCount !== 1 ? 's' : '' ?></span>
-                                                    <?php endif; ?>
-                                                </div>
-                                            </div>
-                                            <div class="card-actions">
-                                                <a href="<?= htmlspecialchars($lessonsUrl) ?>" class="btn-view-lessons">
-                                                    View Lessons <i class="fa fa-arrow-right"></i>
-                                                </a>
-                                                <button type="button" class="btn-edit-module btn-edit-module-inline"
-                                                    data-module-id="<?= $moduleId ?>" title="Edit module" aria-label="Edit module">
-                                                    <i class="fa fa-pen"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
+                                    <div class="mt-pagination is-hidden" id="mtPagination">
+                                        <button type="button" class="mt-page-btn" id="mtPrevPage" aria-label="Previous page">
+                                            <i class="fa fa-chevron-left"></i>
+                                        </button>
+                                        <span class="mt-page-info" id="mtPageInfo">1 of 1</span>
+                                        <button type="button" class="mt-page-btn" id="mtNextPage" aria-label="Next page">
+                                            <i class="fa fa-chevron-right"></i>
+                                        </button>
+                                    </div>
                                 <?php endif; ?>
-                            </div>
-
-                            <!-- ── PAGINATION (client-side, 10 per page) ── -->
-                            <div class="modules-pagination" id="modulesPagination">
-                                <span class="pagination-info" id="paginationInfo"></span>
-                                <div class="pagination-controls" id="paginationControls"></div>
-                            </div>
+                            </div><!-- /mtPane-results -->
 
                         </div><!-- /learning-module-wrap -->
 
@@ -561,6 +945,84 @@
 
         // pagination was defined but never started — run it once on load
         document.addEventListener('DOMContentLoaded', paginateModules);
+
+        // ── TABS: Modules / Student Results ──
+        (function () {
+            var tabs = document.querySelectorAll('#mtTabs .mt-tab');
+            if (!tabs.length) return;
+
+            function openTab(name) {
+                tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.tab === name); });
+                document.querySelectorAll('.mt-pane').forEach(function (p) {
+                    p.classList.toggle('active', p.id === 'mtPane-' + name);
+                });
+            }
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function () {
+                    openTab(t.dataset.tab);
+                    history.replaceState(null, '', '#' + t.dataset.tab);
+                });
+            });
+            if (location.hash === '#results') openTab('results');
+
+
+            var fm = document.getElementById('mtFilterModule');
+            var fk = document.getElementById('mtFilterKind');
+            var fn = document.getElementById('mtFilterName');
+            if (!fm) return;
+
+            var rows = Array.prototype.slice.call(document.querySelectorAll('.mt-table tbody tr[data-module]'));
+            var none = document.querySelector('.mt-no-match');
+            var pager = document.getElementById('mtPagination');
+            var pageInfo = document.getElementById('mtPageInfo');
+            var prevBtn = document.getElementById('mtPrevPage');
+            var nextBtn = document.getElementById('mtNextPage');
+            var PER_PAGE = 10;
+            var page = 1;
+
+            function render() {
+                var m = fm.value, k = fk.value, n = fn.value.trim().toLowerCase();
+
+                var matches = rows.filter(function (r) {
+                    return (!m || r.dataset.module === m)
+                        && (!k || r.dataset.kind === k)
+                        && (!n || r.dataset.name.indexOf(n) !== -1);
+                });
+
+                var totalPages = Math.max(1, Math.ceil(matches.length / PER_PAGE));
+                if (page > totalPages) page = totalPages;
+                if (page < 1) page = 1;
+
+                var start = (page - 1) * PER_PAGE;
+                var end = start + PER_PAGE;
+
+                rows.forEach(function (r) { r.style.display = 'none'; });
+                matches.slice(start, end).forEach(function (r) { r.style.display = ''; });
+
+                none.style.display = matches.length ? 'none' : '';
+
+                pager.classList.toggle('is-hidden', totalPages <= 1);
+                pageInfo.textContent = page + ' of ' + totalPages;
+                prevBtn.disabled = page <= 1;
+                nextBtn.disabled = page >= totalPages;
+            }
+
+            function reset() { page = 1; render(); }
+
+            fm.addEventListener('change', reset);
+            fk.addEventListener('change', reset);
+            fn.addEventListener('input', reset);
+
+            prevBtn.addEventListener('click', function () {
+                if (page > 1) { page--; render(); }
+            });
+            nextBtn.addEventListener('click', function () {
+                page++;
+                render();
+            });
+
+            render();
+        })();
     </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>

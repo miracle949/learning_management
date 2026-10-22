@@ -57,7 +57,7 @@ class Teacher extends Model
     // Pending requests (oldest first) or history (newest first) for this teacher's sections
     public function getPasswordResetRequests(int $teacherId, bool $pending = true, int $limit = 100): array
     {
-        $this->ensurePasswordResetSchema(); 
+        $this->ensurePasswordResetSchema();
 
         $statusSql = $pending ? "r.status = 'pending'" : "r.status <> 'pending'";
         $order = $pending ? "r.requested_at ASC" : "r.handled_at DESC";
@@ -169,7 +169,7 @@ class Teacher extends Model
     public function rejectPasswordReset(int $requestId, int $teacherId, int $teacherUserId): bool
     {
         $this->ensurePasswordResetSchema();
-        
+
         $stmt = $this->db->prepare("
             UPDATE tbl_password_reset_requests r
             SET r.status = 'rejected', r.handled_by = ?, r.handled_at = NOW()
@@ -1989,6 +1989,149 @@ class Teacher extends Model
         $stmt->bind_param("ii", $teacher_id, $limit);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // ============================================================
+// DASHBOARD — Students' scores in interactive lessons
+// (lesson quizzes + Drag & Drop + Arrange the Steps + Connect the Dots)
+// One row per student per quiz/game, only for this teacher's classes.
+// subject_id / section_id / grade_level_id match the dashboard tabs.
+// ============================================================
+    public function getInteractiveResultsForTeacher(int $teacherId, int $limit = 200): array
+    {
+        if ($teacherId <= 0) {
+            return [];
+        }
+
+        $sources = [
+            ['kind' => 'quiz', 'table' => 'tbl_quiz_results', 'title' => 'quiz_title', 'time' => 'taken_at'],
+            ['kind' => 'dragdrop', 'table' => 'tbl_dragdrop_results', 'title' => 'game_title', 'time' => 'completed_at'],
+            ['kind' => 'arrange', 'table' => 'tbl_arrange_steps_results', 'title' => 'game_title', 'time' => 'submitted_at'],
+            ['kind' => 'connect', 'table' => 'tbl_connectpairs_results', 'title' => 'game_title', 'time' => 'completed_at'],
+        ];
+
+        $visible = $this->visibleClassSql('ta.teacher_id', 'ta.subject_id', 'ta.section_id');
+        $all = [];
+
+        foreach ($sources as $src) {
+            $sql = "
+            SELECT st.id AS student_id, u.name AS student_name,
+                   ta.subject_id, ta.section_id, ta.grade_level_id,
+                   s.subject_name, sec.section_name,
+                   l.title AS lesson_title,
+                   x.{$src['title']} AS item_title,
+                   COUNT(*) AS total_items,
+                   SUM(x.is_correct) AS correct_items,
+                   MAX(x.{$src['time']}) AS done_at
+            FROM {$src['table']} x
+            JOIN tbl_students st ON st.id = x.student_id
+            JOIN tbl_users u     ON u.id  = st.user_id
+            JOIN tbl_lessons l   ON l.id  = x.lesson_id
+            JOIN tbl_interactive_modules im ON im.id = l.interactive_module_id
+            JOIN tbl_subjects s  ON s.id  = im.subject_id
+            JOIN tbl_teacher_assignments ta
+                 ON ta.teacher_id = ?
+                AND ta.subject_id = im.subject_id
+                AND ta.section_id = st.section_id
+            JOIN tbl_sections sec ON sec.id = ta.section_id
+            WHERE (im.section_id IS NULL OR im.section_id = 0 OR im.section_id = st.section_id)
+              AND {$visible}
+            GROUP BY st.id, u.name, ta.subject_id, ta.section_id, ta.grade_level_id,
+                     s.subject_name, sec.section_name, l.id, l.title, x.{$src['title']}
+            ORDER BY done_at DESC
+            LIMIT ?
+        ";
+
+            try {
+                $stmt = $this->db->prepare($sql);
+                if (!$stmt) {
+                    error_log('[getInteractiveResultsForTeacher] ' . $this->db->error);
+                    continue;
+                }
+                $stmt->bind_param("ii", $teacherId, $limit);
+                $stmt->execute();
+                foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+                    $total = (int) $r['total_items'];
+                    $correct = (int) $r['correct_items'];
+                    $r['kind'] = $src['kind'];
+                    $r['score'] = $correct;
+                    $r['total'] = $total;
+                    $r['percentage'] = $total > 0 ? (int) round(($correct / $total) * 100) : 0;
+                    $all[] = $r;
+                }
+            } catch (\Throwable $e) {
+                error_log('[getInteractiveResultsForTeacher] ' . $e->getMessage());
+            }
+        }
+
+        usort($all, fn($a, $b) => strtotime($b['done_at']) <=> strtotime($a['done_at']));
+        return array_slice($all, 0, $limit);
+    }
+
+    // ============================================================
+// MODULES PAGE — students' scores for ONE class (subject + section)
+// lesson quizzes + Drag & Drop + Arrange the Steps + Connect the Dots
+// ============================================================
+    public function getInteractiveResultsForClass(int $teacherId, int $subjectId, int $sectionId, int $limit = 500): array
+    {
+        if ($teacherId <= 0 || $subjectId <= 0) {
+            return [];
+        }
+
+        $sources = [
+            ['kind' => 'quiz', 'table' => 'tbl_quiz_results', 'title' => 'quiz_title', 'time' => 'taken_at'],
+            ['kind' => 'dragdrop', 'table' => 'tbl_dragdrop_results', 'title' => 'game_title', 'time' => 'completed_at'],
+            ['kind' => 'arrange', 'table' => 'tbl_arrange_steps_results', 'title' => 'game_title', 'time' => 'submitted_at'],
+            ['kind' => 'connect', 'table' => 'tbl_connectpairs_results', 'title' => 'game_title', 'time' => 'completed_at'],
+        ];
+
+        $all = [];
+        foreach ($sources as $src) {
+            $sql = "
+            SELECT st.id AS student_id, u.name AS student_name,
+                   im.id AS module_id, im.title AS module_title,
+                   l.title AS lesson_title,
+                   x.{$src['title']} AS item_title,
+                   COUNT(*) AS total_items,
+                   SUM(x.is_correct) AS correct_items,
+                   MAX(x.{$src['time']}) AS done_at
+            FROM {$src['table']} x
+            JOIN tbl_students st ON st.id = x.student_id
+            JOIN tbl_users u     ON u.id  = st.user_id
+            JOIN tbl_lessons l   ON l.id  = x.lesson_id
+            JOIN tbl_interactive_modules im ON im.id = l.interactive_module_id
+            WHERE im.subject_id = ?
+              AND im.teacher_id = ?
+              AND st.section_id = ?
+              AND (im.section_id IS NULL OR im.section_id = 0 OR im.section_id = ?)
+            GROUP BY st.id, u.name, im.id, im.title, l.id, l.title, x.{$src['title']}
+            ORDER BY done_at DESC
+            LIMIT ?
+        ";
+            try {
+                $stmt = $this->db->prepare($sql);
+                if (!$stmt) {
+                    error_log('[getInteractiveResultsForClass] ' . $this->db->error);
+                    continue;
+                }
+                $stmt->bind_param("iiiii", $subjectId, $teacherId, $sectionId, $sectionId, $limit);
+                $stmt->execute();
+                foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+                    $total = (int) $r['total_items'];
+                    $correct = (int) $r['correct_items'];
+                    $r['kind'] = $src['kind'];
+                    $r['score'] = $correct;
+                    $r['total'] = $total;
+                    $r['percentage'] = $total > 0 ? (int) round(($correct / $total) * 100) : 0;
+                    $all[] = $r;
+                }
+            } catch (\Throwable $e) {
+                error_log('[getInteractiveResultsForClass] ' . $e->getMessage());
+            }
+        }
+
+        usort($all, fn($a, $b) => strtotime($b['done_at']) <=> strtotime($a['done_at']));
+        return array_slice($all, 0, $limit);
     }
 
     // ============================================================

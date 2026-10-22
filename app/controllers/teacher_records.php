@@ -84,6 +84,9 @@ class teacher_records
         // (seatwork, quiz, exam, activity, homework, performance task)
         $missingList = $this->teacherModel->getMissingClassworks((int) $teacher_id, 100);
 
+        // Students' scores in interactive lessons (quiz + games), per class
+        $interactiveResults = $this->teacherModel->getInteractiveResultsForTeacher((int) $teacher_id, 200);
+
         require_once "../app/view/teacher.php";
     }
 

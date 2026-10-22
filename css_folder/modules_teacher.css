@@ -281,7 +281,7 @@ select.form-select {
     color: #374151;
     /* color: #ffffff; */
     font-weight: 600;
-    width: 100%;
+    /* width: 100%; */
     max-width: 160px;
 }
 

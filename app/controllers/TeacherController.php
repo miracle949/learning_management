@@ -1371,6 +1371,10 @@ class TeacherController
             ? $teacherModel->getClassInfo($subjectId, $gradeLevelId, $sectionId)
             : null;
 
+        $results = $subjectId
+            ? $teacherModel->getInteractiveResultsForClass((int) $teacher_id, $subjectId, $sectionId)
+            : [];
+
         extract([
             'subjectId' => $subjectId,
             'gradeLevelId' => $gradeLevelId,
@@ -1378,7 +1382,8 @@ class TeacherController
             'sectionInfo' => $sectionInfo,
             'subjectInfo' => $subjectInfo,
             'teacherModel' => $teacherModel,
-            'modules' => $modules
+            'modules' => $modules,
+            'results' => $results
         ]);
         require "../teacher_folder/modules.php";
     }

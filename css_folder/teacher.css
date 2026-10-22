@@ -1014,6 +1014,10 @@
     animation: slideIn 0.4s ease both;
 }
 
+.container-fluid main .dashboard-card.announcements{
+    margin: 1.5rem 0 0;
+}
+
 .container-fluid main .dashboard-card .dc-header {
     display: flex;
     justify-content: space-between;
@@ -1191,6 +1195,16 @@
     padding: 4px 10px;
     border-radius: 20px;
     white-space: nowrap;
+}
+
+.container-fluid main .status-badge.pass {
+    background-color: var(--green-light);
+    color: var(--green);
+}
+
+.container-fluid main .status-badge.fail {
+    background-color: #fee2e2;
+    color: #dc2626;
 }
 
 .container-fluid main .status-badge.submitted {

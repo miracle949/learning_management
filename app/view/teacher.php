@@ -427,42 +427,103 @@ $itemKey = fn($row) => (int) ($row['subject_id'] ?? 0) . '-' . (int) ($row['sect
                         </div>
                     </div>
 
-                    <!-- ANNOUNCEMENTS -->
+                    <!-- INTERACTIVE RESULTS (quiz + games scores) -->
                     <div class="dashboard-card has-tabs">
                         <div class="dc-header">
                             <div class="dc-text">
-                                <h3>Announcements</h3>
-                                <p>Share and manage important class updates</p>
+                                <h3>Interactive Results</h3>
+                                <p>Student scores in lesson quizzes and games</p>
                             </div>
                         </div>
-                        <?php $renderTabs('stream'); ?>
+                        <?php $renderTabs(); ?>
                         <div class="dc-body">
                             <?php
+                            $resKind = [
+                                'quiz' => ['fa-circle-question', 'purple', 'Quiz'],
+                                'dragdrop' => ['fa-hand-pointer', 'orange', 'Drag & Drop'],
+                                'arrange' => ['fa-list-ol', 'blue', 'Arrange the Steps'],
+                                'connect' => ['fa-link', 'pink', 'Connect the Dots'],
+                            ];
                             $cnt = [];
-                            foreach (($teacherAnnouncements ?? []) as $i => $ann):
-                                $k = $itemKey($ann);
+                            foreach (($interactiveResults ?? []) as $res):
+                                $k = $itemKey($res);
                                 $cnt[$k] = ($cnt[$k] ?? 0) + 1;
-                                if ($cnt[$k] > 5)
-                                    continue; // max 5 per class
+                                if ($cnt[$k] > 10)
+                                    continue; // max 10 per class
+                                [$icon, $color, $kindLabel] = $resKind[$res['kind']] ?? ['fa-star', 'blue', 'Activity'];
+                                $pass = (int) $res['percentage'] >= 75;
                                 ?>
-                                <a class="dc-list-item dc-link" data-class="<?= $k ?>"
-                                    href="/learning_management/public/?url=teacher_class&id=<?= (int) $ann['subject_id'] ?>&grade_id=<?= (int) $ann['grade_level_id'] ?>&section_id=<?= (int) $ann['section_id'] ?>#stream">
-                                    <div class="dc-list-icon <?= $i % 2 === 0 ? 'blue' : 'orange' ?>"><i
-                                            class="fa fa-bullhorn"></i></div>
+                                <div class="dc-list-item" data-class="<?= $k ?>">
+                                    <div class="dc-list-icon <?= $color ?>"><i class="fa <?= $icon ?>"></i></div>
                                     <div class="dc-list-body">
-                                        <p class="dc-list-title"><?= htmlspecialchars($ann['title']) ?></p>
-                                        <p class="dc-list-message"><?= nl2br(htmlspecialchars($ann['message'])) ?></p>
+                                        <div class="dc-list-title">
+                                            <p><?= htmlspecialchars($res['student_name']) ?></p>
+                                            <span class="status-badge <?= $pass ? 'pass' : 'fail' ?>">
+                                                <?= (int) $res['score'] ?>/<?= (int) $res['total'] ?> ·
+                                                <?= (int) $res['percentage'] ?>%
+                                            </span>
+                                        </div>
+                                        <p class="dc-list-sub">
+                                            <?= htmlspecialchars($kindLabel) ?> ·
+                                            <?= htmlspecialchars($res['item_title']) ?>
+                                        </p>
                                         <div class="dc-list-meta">
-                                            <span><?= htmlspecialchars($ann['subject_name'] . ' · ' . $ann['section_name']) ?></span>
-                                            <span><?= date('M d, Y', strtotime($ann['created_at'])) ?></span>
+                                            <span><?= htmlspecialchars($res['section_name']) ?> ·
+                                                <?= htmlspecialchars(preg_replace('/^Lesson\s*\d+\s*:\s*/i', '', $res['lesson_title'])) ?></span>
+                                            <span><?= date('M d, Y g:i A', strtotime($res['done_at'])) ?></span>
                                         </div>
                                     </div>
-                                </a>
+                                </div>
                             <?php endforeach; ?>
-                            <p class="dc-empty tab-empty" style="display:none">No announcements for this class yet.</p>
+                            <p class="dc-empty tab-empty" style="display:none">No students have answered quizzes or
+                                games in this class yet.</p>
                         </div>
                     </div>
 
+                </div>
+
+                <!-- ANNOUNCEMENTS -->
+                <div class="dashboard-card has-tabs announcements">
+                    <div class="dc-header">
+                        <div class="dc-text">
+                            <h3>Announcements</h3>
+                            <p>Share and manage important class updates</p>
+                        </div>
+                    </div>
+                    <?php $renderTabs('stream'); ?>
+                    <div class="dc-body">
+                        <?php
+                        $cnt = [];
+                        foreach (($teacherAnnouncements ?? []) as $i => $ann):
+                            $k = $itemKey($ann);
+                            $cnt[$k] = ($cnt[$k] ?? 0) + 1;
+                            if ($cnt[$k] > 5)
+                                continue; // max 5 per class
+                            ?>
+                            <a class="dc-list-item dc-link" data-class="<?= $k ?>"
+                                href="/learning_management/public/?url=teacher_class&id=<?= (int) $ann['subject_id'] ?>&grade_id=<?= (int) $ann['grade_level_id'] ?>&section_id=<?= (int) $ann['section_id'] ?>#stream">
+                                <div class="dc-list-icon <?= $i % 2 === 0 ? 'blue' : 'orange' ?>"><i
+                                        class="fa fa-bullhorn"></i></div>
+                                <div class="dc-list-body">
+                                    <p class="dc-list-title">
+                                        <?= htmlspecialchars($ann['title']) ?>
+                                    </p>
+                                    <p class="dc-list-message">
+                                        <?= nl2br(htmlspecialchars($ann['message'])) ?>
+                                    </p>
+                                    <div class="dc-list-meta">
+                                        <span>
+                                            <?= htmlspecialchars($ann['subject_name'] . ' · ' . $ann['section_name']) ?>
+                                        </span>
+                                        <span>
+                                            <?= date('M d, Y', strtotime($ann['created_at'])) ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </a>
+                        <?php endforeach; ?>
+                        <p class="dc-empty tab-empty" style="display:none">No announcements for this class yet.</p>
+                    </div>
                 </div>
 
         </div>
