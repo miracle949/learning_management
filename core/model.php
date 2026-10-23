@@ -9,7 +9,7 @@ class Model {
         if ($isLocal) {
             $host = "localhost"; $user = "root"; $pass = ""; $name = "ilearn_database";
         } else {
-            $host = "localhost"; $user = "u284534360_admin"; $pass = "ILearnManagement123@"; $name = "u284534360_ilearn";
+            $host = "localhost"; $user = "u284534360_admin"; $pass = "IlearnManagement123@"; $name = "u284534360_ilearn";
         }
 
         $this->db = new mysqli($host, $user, $pass, $name);
