@@ -146,7 +146,7 @@
                                         Tracks" on the landing page)</p>
                                 </div>
 
-                                <div class="sp-grid-2" style="margin-bottom: 1.75rem;">
+                                <div class="sp-grid-2" style="margin: 1.75rem 0;">
                                     <div class="sp-field">
                                         <label>Current School Year</label>
                                         <input type="text" name="current_school_year" class="form-control"
@@ -158,6 +158,25 @@
                                         <input type="text" name="grade_levels_offered" class="form-control"
                                             placeholder="e.g. Grade 11, Grade 12"
                                             value="<?= htmlspecialchars($profile['grade_levels_offered'] ?? '') ?>">
+                                    </div>
+                                </div>
+
+                                <label class="sp-subsection-label">"Explore Every Strand" Section Text</label>
+                                <div class="sp-grid-2" style="margin: 1.75rem 0;">
+                                    <div class="sp-field">
+                                        <label>Small Label</label>
+                                        <input type="text" class="form-control" name="landing[strands_eyebrow]"
+                                            value="<?= htmlspecialchars($lc['strands_eyebrow'] ?? '') ?>">
+                                    </div>
+                                    <div class="sp-field">
+                                        <label>Title</label>
+                                        <input type="text" class="form-control" name="landing[strands_heading]"
+                                            value="<?= htmlspecialchars($lc['strands_heading'] ?? '') ?>">
+                                    </div>
+                                    <div class="sp-field" style="grid-column: 1 / -1;">
+                                        <label>Description</label>
+                                        <textarea class="form-control" rows="3"
+                                            name="landing[strands_intro]"><?= htmlspecialchars($lc['strands_intro'] ?? '') ?></textarea>
                                     </div>
                                 </div>
 
@@ -180,7 +199,8 @@
                                                         <?= htmlspecialchars($strand['strand_code'] . ' — ' . $strand['strand_name']) ?>
                                                     </div>
                                                     <?php if ($track !== ''): ?>
-                                                        <span class="sp-badge <?= $trackClass ?>"><?= htmlspecialchars($track) ?></span>
+                                                        <span
+                                                            class="sp-badge <?= $trackClass ?>"><?= htmlspecialchars($track) ?></span>
                                                     <?php endif; ?>
                                                 </div>
                                                 <div class="sp-card-actions">
@@ -194,7 +214,37 @@
                                                         <i class="fa fa-trash"></i>
                                                     </button>
                                                 </div>
+                                            </div> <!-- end of .sp-strand-card-top -->
+
+                                            <?php
+                                            $trackOptions = ['Academic Track', 'TVL Track', 'Sports Track', 'Arts & Design Track'];
+                                            if ($track !== '' && !in_array($track, $trackOptions, true)) {
+                                                $trackOptions[] = $track;   // keep an unusual saved value selectable
+                                            }
+                                            ?>
+                                            <div class="sp-grid-2">
+                                                <div class="sp-field">
+                                                    <label>Strand Code</label>
+                                                    <input type="text" class="form-control" name="strand_code[<?= $sid ?>]"
+                                                        value="<?= htmlspecialchars($strand['strand_code'] ?? '') ?>">
+                                                </div>
+                                                <div class="sp-field">
+                                                    <label>Track</label>
+                                                    <select class="form-control" name="strand_track[<?= $sid ?>]">
+                                                        <?php foreach ($trackOptions as $opt): ?>
+                                                            <option value="<?= htmlspecialchars($opt) ?>" <?= $opt === $track ? 'selected' : '' ?>>
+                                                                <?= htmlspecialchars($opt) ?>
+                                                            </option>
+                                                        <?php endforeach; ?>
+                                                    </select>
+                                                </div>
                                             </div>
+                                            <div class="sp-field">
+                                                <label>Strand Name</label>
+                                                <input type="text" class="form-control" name="strand_name[<?= $sid ?>]"
+                                                    value="<?= htmlspecialchars($strand['strand_name'] ?? '') ?>">
+                                            </div>
+
                                             <div class="sp-field">
                                                 <label>Description (shown on landing page)</label>
                                                 <textarea name="strand_description[<?= $sid ?>]" class="form-control"
@@ -220,6 +270,33 @@
                                     <h3>Strands in Action Videos</h3>
                                     <p>Video highlights on the landing page — paste any YouTube link</p>
                                 </div>
+
+                                <div class="sp-grid-2" style="margin: 1.75rem 0;">
+                                    <div class="sp-field">
+                                        <label>Small Label</label>
+                                        <input type="text" class="form-control" name="landing[video_eyebrow]"
+                                            value="<?= htmlspecialchars($lc['video_eyebrow'] ?? '') ?>">
+                                    </div>
+                                    <div class="sp-field">
+                                        <label>Title</label>
+                                        <input type="text" class="form-control" name="landing[video_heading]"
+                                            value="<?= htmlspecialchars($lc['video_heading'] ?? '') ?>">
+                                    </div>
+                                    <div class="sp-field" style="grid-column: 1 / -1;">
+                                        <label>Description</label>
+                                        <textarea class="form-control" rows="3"
+                                            name="landing[video_intro]"><?= htmlspecialchars($lc['video_intro'] ?? '') ?></textarea>
+                                    </div>
+                                </div>
+                                <!-- <div class="sp-field" style="margin-bottom: 1.25rem;">
+                                    <label>Show this section on the landing page</label>
+                                    <label class="sp-toggle" title="Show / hide Compare Tracks">
+                                        <input type="hidden" name="landing[compare_visible]" value="0">
+                                        <input type="checkbox" name="landing[compare_visible]" value="1"
+                                            <?= ($lc['compare_visible'] ?? '1') === '1' ? 'checked' : '' ?>>
+                                        <span class="sp-toggle-slider"></span>
+                                    </label>
+                                </div> -->
                                 <div class="sp-card-grid" id="videosWrap">
                                     <?php foreach (($landingVideos ?? []) as $vi => $video):
                                         $vid = (int) $video['id'];
@@ -254,27 +331,29 @@
                                             </div>
                                             <div class="sp-field">
                                                 <label>YouTube URL</label>
-                                                <input type="url" name="video_url[<?= $vid ?>]" class="form-control sp-yt-input"
+                                                <input type="url" name="video_url[<?= $vid ?>]"
+                                                    class="form-control sp-yt-input"
                                                     placeholder="https://www.youtube.com/watch?v=..."
                                                     value="<?= htmlspecialchars(sp_video_url($ytId)) ?>">
                                             </div>
                                             <div class="sp-grid-2">
                                                 <div class="sp-field">
                                                     <label>Category Label</label>
-                                                    <input type="text" name="video_category[<?= $vid ?>]" class="form-control"
-                                                        placeholder="e.g. Academic Track"
+                                                    <input type="text" name="video_category[<?= $vid ?>]"
+                                                        class="form-control" placeholder="e.g. Academic Track"
                                                         value="<?= htmlspecialchars($video['category_label'] ?? '') ?>">
                                                 </div>
                                                 <div class="sp-field">
                                                     <label>Duration Label</label>
-                                                    <input type="text" name="video_duration[<?= $vid ?>]" class="form-control"
-                                                        placeholder="e.g. 14 min"
+                                                    <input type="text" name="video_duration[<?= $vid ?>]"
+                                                        class="form-control" placeholder="e.g. 14 min"
                                                         value="<?= htmlspecialchars($video['duration_label'] ?? '') ?>">
                                                 </div>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
+
 
                                 <div id="videoDeleted"></div>
                                 <button type="button" class="sp-add-btn" onclick="addVideo()">
@@ -312,24 +391,29 @@
                                             <div class="sp-grid-2">
                                                 <div class="sp-field">
                                                     <label>Strand Code</label>
-                                                    <input type="text" class="form-control" name="related[<?= $rid ?>][strand_code]"
-                                                        placeholder="e.g. ICT" value="<?= htmlspecialchars($rs['strand_code'] ?? '') ?>">
+                                                    <input type="text" class="form-control"
+                                                        name="related[<?= $rid ?>][strand_code]" placeholder="e.g. ICT"
+                                                        value="<?= htmlspecialchars($rs['strand_code'] ?? '') ?>">
                                                 </div>
                                                 <div class="sp-field">
                                                     <label>Tag</label>
-                                                    <input type="text" class="form-control" name="related[<?= $rid ?>][category_label]"
-                                                        placeholder="e.g. TVL · ICT" value="<?= htmlspecialchars($rs['category_label'] ?? '') ?>">
+                                                    <input type="text" class="form-control"
+                                                        name="related[<?= $rid ?>][category_label]"
+                                                        placeholder="e.g. TVL · ICT"
+                                                        value="<?= htmlspecialchars($rs['category_label'] ?? '') ?>">
                                                 </div>
                                             </div>
                                             <div class="sp-field">
                                                 <label>Title</label>
-                                                <input type="text" class="form-control" name="related[<?= $rid ?>][strand_name]"
+                                                <input type="text" class="form-control"
+                                                    name="related[<?= $rid ?>][strand_name]"
                                                     placeholder="e.g. Information & Communications Technology"
                                                     value="<?= htmlspecialchars($rs['strand_name'] ?? '') ?>">
                                             </div>
                                             <div class="sp-field">
                                                 <label>Description</label>
-                                                <textarea class="form-control" rows="3" name="related[<?= $rid ?>][related_blurb]"><?= htmlspecialchars($rs['related_blurb'] ?? '') ?></textarea>
+                                                <textarea class="form-control" rows="3"
+                                                    name="related[<?= $rid ?>][related_blurb]"><?= htmlspecialchars($rs['related_blurb'] ?? '') ?></textarea>
                                             </div>
                                             <?= sp_image_field("related_image_file[$rid]", "related[$rid][image_url]", $img) ?>
                                         </div>
@@ -356,29 +440,52 @@
                                             value="<?= htmlspecialchars($lc['why_eyebrow'] ?? '') ?>">
                                     </div>
                                     <div class="sp-field">
-                                        <label>Heading <span class="sp-label-hint">(second box is shown bold)</span></label>
-                                        <div class="sp-grid-2 sp-grid-tight">
+                                        <label>Heading <span class="sp-label-hint">(second box is shown
+                                                bold)</span></label>
+                                        <input type="text" class="form-control" name="landing[why_heading]"
+                                            placeholder="Your Strand Shapes"
+                                            value="<?= htmlspecialchars($lc['why_heading'] ?? '') ?>">
+                                        <!-- <div class="sp-grid-2 sp-grid-tight">
                                             <input type="text" class="form-control" name="landing[why_heading]"
                                                 placeholder="Your Strand Shapes"
                                                 value="<?= htmlspecialchars($lc['why_heading'] ?? '') ?>">
-                                            <input type="text" class="form-control" name="landing[why_heading_bold]"
-                                                placeholder="Your Next Step"
-                                                value="<?= htmlspecialchars($lc['why_heading_bold'] ?? '') ?>">
-                                        </div>
+                                        </div> -->
                                     </div>
                                     <div class="sp-field">
                                         <label>Paragraph 1</label>
-                                        <textarea class="form-control" rows="5" name="landing[why_paragraph_1]"><?= htmlspecialchars($lc['why_paragraph_1'] ?? '') ?></textarea>
+                                        <textarea class="form-control" rows="5"
+                                            name="landing[why_paragraph_1]"><?= htmlspecialchars($lc['why_paragraph_1'] ?? '') ?></textarea>
                                     </div>
                                     <div class="sp-field">
                                         <label>Paragraph 2</label>
-                                        <textarea class="form-control" rows="5" name="landing[why_paragraph_2]"><?= htmlspecialchars($lc['why_paragraph_2'] ?? '') ?></textarea>
+                                        <textarea class="form-control" rows="5"
+                                            name="landing[why_paragraph_2]"><?= htmlspecialchars($lc['why_paragraph_2'] ?? '') ?></textarea>
                                     </div>
+                                    <?php
+                                    $tagList = array_values(array_filter(array_map('trim', explode(',', $lc['why_tags'] ?? ''))));
+                                    ?>
                                     <div class="sp-field">
-                                        <label>Tags (separate with commas)</label>
-                                        <input type="text" class="form-control" name="landing[why_tags]"
-                                            placeholder="Academic Track, TVL Track, Sports Track"
-                                            value="<?= htmlspecialchars($lc['why_tags'] ?? '') ?>">
+                                        <label>Tags <span class="sp-label-hint">(shown as boxes on the landing
+                                                page)</span></label>
+                                        <div id="whyTagsWrap"
+                                            style="display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.6rem;">
+                                            <?php foreach ($tagList as $tag): ?>
+                                                <div class="why-tag-item"
+                                                    style="display:flex; gap:.25rem; align-items:center;">
+                                                    <input type="text" class="form-control why-tag-input"
+                                                        style="width:190px;" value="<?= htmlspecialchars($tag) ?>">
+                                                    <button type="button" class="sp-remove-btn" title="Remove tag"
+                                                        onclick="this.parentElement.remove(); syncWhyTags();">
+                                                        <i class="fa fa-xmark"></i>
+                                                    </button>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                        <button type="button" class="sp-add-btn" onclick="addWhyTag()">
+                                            <i class="fa fa-plus"></i> Add Tag
+                                        </button>
+                                        <input type="hidden" name="landing[why_tags]" id="whyTagsHidden"
+                                            value="<?= htmlspecialchars(implode(', ', $tagList)) ?>">
                                     </div>
                                     <div class="sp-field">
                                         <label>YouTube URL</label>
@@ -404,8 +511,18 @@
                                 <div class="sp-panel-header">
                                     <h3>Compare Tracks</h3>
                                     <p>The heading above the Academic / TVL / Sports &amp; Arts tabs. The strand cards
-                                        inside the tabs come from <a href="#" onclick="openTab('academic');return false;">Academic
+                                        inside the tabs come from <a href="#"
+                                            onclick="openTab('academic');return false;">Academic
                                             Setup</a> (description + image).</p>
+                                </div>
+                                <div class="sp-field" style="margin-bottom: 1.25rem;">
+                                    <label>Show Compare Tracks on the landing page</label>
+                                    <label class="sp-toggle" title="Show / hide Compare Tracks">
+                                        <input type="hidden" name="landing[compare_visible]" value="0">
+                                        <input type="checkbox" name="landing[compare_visible]" value="1"
+                                            <?= ($lc['compare_visible'] ?? '1') === '1' ? 'checked' : '' ?>>
+                                        <span class="sp-toggle-slider"></span>
+                                    </label>
                                 </div>
                                 <div class="sp-grid-2">
                                     <div class="sp-field">
@@ -421,7 +538,8 @@
                                 </div>
                                 <div class="sp-field" style="margin-top:1rem;">
                                     <label>Intro Text</label>
-                                    <textarea class="form-control" rows="3" name="landing[compare_intro]"><?= htmlspecialchars($lc['compare_intro'] ?? '') ?></textarea>
+                                    <textarea class="form-control" rows="3"
+                                        name="landing[compare_intro]"><?= htmlspecialchars($lc['compare_intro'] ?? '') ?></textarea>
                                 </div>
                             </div>
 
@@ -548,8 +666,40 @@
                 <div class="sp-field"><label>Strand Name *</label>
                     <input type="text" class="form-control" name="new_strand[${i}][strand_name]" placeholder="e.g. Information & Communications Technology"></div>
                 <div class="sp-field"><label>Category Label</label>
-                    <input type="text" class="form-control" name="new_strand[${i}][category_label]" placeholder="e.g. TVL · ICT"></div>
-                <div class="sp-field"><label>Description (shown on landing page)</label>
+                    <input type="text" class="form-control" name="new_strand[${i}][category_label]" placeholder="e.g. TVL · ICT">
+                            </div>   <!-- end of .sp-strand-card-top -->
+
+            <?php
+            $trackOptions = ['Academic Track', 'TVL Track', 'Sports Track', 'Arts & Design Track'];
+            if ($track !== '' && !in_array($track, $trackOptions, true)) {
+                $trackOptions[] = $track;   // keep an unusual saved value selectable
+            }
+            ?>
+            <div class="sp-grid-2">
+                <div class="sp-field">
+                    <label>Strand Code</label>
+                    <input type="text" class="form-control" name="strand_code[<?= $sid ?>]"
+                        value="<?= htmlspecialchars($strand['strand_code'] ?? '') ?>">
+                </div>
+                <div class="sp-field">
+                    <label>Track</label>
+                    <select class="form-control" name="strand_track[<?= $sid ?>]">
+                        <?php foreach ($trackOptions as $opt): ?>
+                            <option value="<?= htmlspecialchars($opt) ?>" <?= $opt === $track ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($opt) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="sp-field">
+                <label>Strand Name</label>
+                <input type="text" class="form-control" name="strand_name[<?= $sid ?>]"
+                    value="<?= htmlspecialchars($strand['strand_name'] ?? '') ?>">
+            </div>
+
+            <div class="sp-field">
+                <label>Description (shown on landing page)</label>
                     <textarea class="form-control" rows="3" name="new_strand[${i}][short_description]"></textarea></div>
                 ${imageField('new_strand_image_file[' + i + ']')}`;
             document.getElementById('strandsWrap').appendChild(card);
@@ -657,6 +807,33 @@
             img.style.visibility = id ? 'visible' : 'hidden';
             if (id) img.src = 'https://img.youtube.com/vi/' + id + '/mqdefault.jpg';
         });
+
+        // ── Why It Matters: editable tags ──
+        function syncWhyTags() {
+            const tags = [...document.querySelectorAll('.why-tag-input')]
+                .map(i => i.value.replace(/,/g, ' ').trim())   // commas would split a tag in two
+                .filter(v => v !== '');
+            document.getElementById('whyTagsHidden').value = tags.join(', ');
+        }
+
+        function addWhyTag() {
+            const item = document.createElement('div');
+            item.className = 'why-tag-item';
+            item.style.cssText = 'display:flex; gap:.25rem; align-items:center;';
+            item.innerHTML = `
+        <input type="text" class="form-control why-tag-input" style="width:190px;" placeholder="New tag">
+        <button type="button" class="sp-remove-btn" title="Remove tag"
+            onclick="this.parentElement.remove(); syncWhyTags();">
+            <i class="fa fa-xmark"></i>
+        </button>`;
+            document.getElementById('whyTagsWrap').appendChild(item);
+            item.querySelector('input').focus();
+        }
+
+        document.addEventListener('input', e => {
+            if (e.target.classList.contains('why-tag-input')) syncWhyTags();
+        });
+        document.getElementById('school-profile-form').addEventListener('submit', syncWhyTags);
 
         // ── Tabs (remembers the last tab after saving) ──
         function openTab(target) {

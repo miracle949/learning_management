@@ -1816,8 +1816,15 @@ class SuperAdmin extends Model
 
     // Saves the description/image text edited on the School Profile page,
 // per strand row.
-    public function updateStrandContent(array $descriptions, array $images): void
-    {
+    public function updateStrandContent(
+        array $descriptions,
+        array $images,
+        array $codes = [],
+        array $names = [],
+        array $tracks = []
+    ): void {
+        $allowedTracks = ['Academic Track', 'TVL Track', 'Sports Track', 'Arts & Design Track'];
+
         foreach ($descriptions as $id => $desc) {
             $id = (int) $id;
             if ($id <= 0)
@@ -1825,13 +1832,24 @@ class SuperAdmin extends Model
 
             $desc = trim($desc);
             $img = trim($images[$id] ?? '');
+            $code = trim($codes[$id] ?? '');
+            $name = trim($names[$id] ?? '');
+            $track = trim($tracks[$id] ?? '');
+            if (!in_array($track, $allowedTracks, true)) {
+                $track = '';   // unknown value: keep what is saved
+            }
 
+            // An empty code / name / track keeps the current value
             $stmt = $this->db->prepare("
-            UPDATE tbl_strand_settings
-            SET short_description = ?, image_url = ?
-            WHERE id = ? AND is_related_recommendation = 0
-        ");
-            $stmt->bind_param("ssi", $desc, $img, $id);
+                UPDATE tbl_strand_settings
+                SET short_description = ?,
+                    image_url   = ?,
+                    strand_code = COALESCE(NULLIF(?, ''), strand_code),
+                    strand_name = COALESCE(NULLIF(?, ''), strand_name),
+                    track       = COALESCE(NULLIF(?, ''), track)
+                WHERE id = ? AND is_related_recommendation = 0
+            ");
+            $stmt->bind_param("sssssi", $desc, $img, $code, $name, $track, $id);
             $stmt->execute();
         }
     }
@@ -2035,7 +2053,18 @@ class SuperAdmin extends Model
         'why_tags' => 'Academic Track, TVL Track, Sports Track, Arts & Design, Deped K-12, Career Guidance',
         'compare_eyebrow' => 'Compare Tracks',
         'compare_heading' => 'What Each Track Focuses On',
-        'compare_intro' => "Every strand belongs to one of four major tracks. Here's what sets each track apart — the subjects, skills, and overall focus.",
+        'compare_intro' => "Every strand belongs to one of four major tracks. ...",
+        'compare_visible' => '1',   // 1 = show section on landing page, 0 = hide
+
+        // Explore Every Strand section
+        'strands_eyebrow' => 'All Strands',
+        'strands_heading' => 'Explore Every Strand',
+        'strands_intro' => 'A quick look at the strands offered under each Senior High School track, so you can see the full picture before narrowing things down.',
+
+        // Strands in Action (video) section
+        'video_eyebrow' => 'Watch & Learn',
+        'video_heading' => 'Strands in Action',
+        'video_intro' => 'See what day-to-day life actually looks like across different strands — straight from real classrooms and labs.',
     ];
 
     public function getLandingContent(): array

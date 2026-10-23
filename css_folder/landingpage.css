@@ -573,6 +573,9 @@ html {
     bottom: 85px;
     right: -18px;
     animation-delay: 1.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
 }
 
 .hero-badge-icon {
@@ -610,18 +613,19 @@ html {
 .hero-badge-num {
     font-family: 'Orbitron', sans-serif;
     font-weight: 700;
-    font-size: 1.3rem;
+    /* font-size: 1.3rem; */
+    font-size: 13px;
     color: var(--text-bright);
     line-height: 1;
 }
 
 .hero-badge-label {
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 500;
+    /* letter-spacing: .06em; */
+    /* text-transform: uppercase; */
     color: var(--text-dim);
-    margin-top: 4px;
+    /* margin-top: 4px; */
 }
 
 @keyframes badgeFloat {
@@ -1785,8 +1789,8 @@ html {
 
 .container-fluid .section3 {
     padding: 7rem 2.5rem;
-    background-color: var(--bg-page);
-    border-bottom: 1px solid var(--panel-border);
+    /* background-color: var(--bg-page);
+    border-bottom: 1px solid var(--panel-border); */
 }
 
 .container-fluid .section3 .create-manage-parents {
@@ -2112,6 +2116,7 @@ html {
 
 .container-fluid .section5 {
     padding: 7rem 2.5rem;
+    border-bottom: 1px solid var(--panel-border);
     /* background-color: var(--bg-section-alt); */
 }
 
@@ -2822,7 +2827,7 @@ html {
     }
 
     .hero-badge-num {
-        font-size: 19px;
+        font-size: 13px;
     }
 
     .hero-eyebrow {
@@ -3070,7 +3075,7 @@ body {
     flex: 1;
 }
 
-.lp-oc-text{
+.lp-oc-text {
     font-size: 14px;
     font-weight: 600;
 }
@@ -3173,7 +3178,7 @@ body {
     background: rgba(0, 119, 204, 0.1);
     color: var(--neon-cyan);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 14px;
     text-decoration: none;
     transition: background .18s ease, color .18s ease;
 }
@@ -3181,6 +3186,231 @@ body {
 .lp-oc-login:hover {
     background: var(--neon-cyan);
     color: #ffffff;
+}
+
+/* ===== LEARN BY PLAYING (replaces Student Stories) ===== */
+.play-head {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto 2.5rem;
+}
+
+.play-head .play-tag {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--neon-cyan);
+    margin: 0 0 12px;
+}
+
+.play-head .play-tag::before {
+    content: '';
+    width: 20px;
+    height: 1px;
+    background-color: var(--neon-cyan);
+}
+
+.play-head h2 {
+    font-size: 40px;
+    font-family: "Orbitron", sans-serif;
+    color: var(--text-bright);
+    margin: 0 0 16px;
+}
+
+.play-head p {
+    color: var(--text-dim);
+    line-height: 30px;
+    margin: 0;
+}
+
+.play-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.play-card {
+    background: #fff;
+    border: 1px solid #dde5f0;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.play-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 35px -20px rgba(0, 102, 194, .5);
+}
+
+.play-pv {
+    height: 170px;
+    background: #e6f0fb;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .5rem;
+}
+
+.play-body {
+    padding: 1.3rem 1.2rem 1.5rem;
+}
+
+.play-body h3 {
+    font-family: "Orbitron", sans-serif;
+    font-size: .92rem;
+    color: var(--text-bright);
+    margin: 0 0 .4rem;
+}
+
+.play-body p {
+    font-size: .87rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* quiz preview */
+.pq-bar {
+    height: 14px;
+    width: 80%;
+    border-radius: 4px;
+    background: #0b1f3a;
+    margin-bottom: .3rem;
+}
+
+.pq-opt {
+    background: #fff;
+    border: 2px solid #dde5f0;
+    border-radius: 6px;
+    height: 22px;
+    position: relative;
+}
+
+.pq-opt.on {
+    border-color: #0066c2;
+    background: #f2f8ff;
+}
+
+.pq-opt.on::after {
+    content: "\2713";
+    position: absolute;
+    right: 8px;
+    top: 0;
+    line-height: 18px;
+    color: #0066c2;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+/* drag and drop preview */
+.pd-chips {
+    display: flex;
+    gap: .4rem;
+}
+
+.pd-chip {
+    background: #0066c2;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 600;
+    padding: .25rem .7rem;
+    border-radius: 6px;
+}
+
+.pd-chip.drag {
+    background: #e8890c;
+    transform: rotate(-6deg);
+    box-shadow: 0 8px 14px -6px rgba(11, 31, 58, .5);
+    margin-left: .6rem;
+}
+
+.pd-slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+    margin-top: .3rem;
+}
+
+.pd-slot {
+    height: 36px;
+    border: 2px dashed #7cb2e8;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: .7rem;
+    color: #0066c2;
+    background: #f5faff;
+}
+
+.pd-slot.ok {
+    border-style: solid;
+    background: #fff;
+    font-weight: 600;
+}
+
+/* connect the dots preview */
+.pc-dots {
+    width: 100%;
+    height: 100%;
+}
+
+/* arrange the steps preview */
+.pa-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: #fff;
+    border: 1px solid #dde5f0;
+    border-radius: 6px;
+    padding: .3rem .5rem;
+    font-size: .72rem;
+    font-weight: 600;
+    color: #0b1f3a;
+}
+
+.pa-row::before {
+    content: "\22EE\22EE";
+    color: #9db6d3;
+    letter-spacing: -2px;
+    font-size: .9rem;
+}
+
+.pa-row i {
+    margin-left: auto;
+    width: 50px;
+    height: 6px;
+    border-radius: 3px;
+    background: #e6f0fb;
+}
+
+.pa-row.lift {
+    border-color: #0066c2;
+    box-shadow: 0 8px 14px -8px rgba(0, 102, 194, .6);
+    transform: translateX(8px);
+}
+
+@media only screen and (max-width: 1175px) {
+    .play-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media only screen and (max-width: 650px) {
+    .play-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .play-head h2 {
+        font-size: 32px;
+    }
 }
 
 /* @media only screen and (min-width: 1350px) {

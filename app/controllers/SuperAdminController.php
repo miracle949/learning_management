@@ -998,7 +998,14 @@ class SuperAdminController
                 if ($uploaded)
                     $strandImages[$sid] = $uploaded;
             }
-            $this->superAdminModel->updateStrandContent($strandDescriptions, $strandImages);
+            
+            $this->superAdminModel->updateStrandContent(
+                $strandDescriptions,
+                $strandImages,
+                $_POST['strand_code'] ?? [],
+                $_POST['strand_name'] ?? [],
+                $_POST['strand_track'] ?? []
+            );
 
             // strands added with "+ Add Strand"
             foreach (($_POST['new_strand'] ?? []) as $i => $ns) {

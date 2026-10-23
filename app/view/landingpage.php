@@ -25,6 +25,20 @@ $sportsArtsStrands = array_merge(
     $strandsByTrack['Arts & Design Track'] ?? [],
     $strandsByTrack['Arts and Design Track'] ?? []
 );
+
+// ── Hide strand-based sections when no strand is switched ON ──
+$academicStrands = $strandsByTrack['Academic Track'] ?? [];
+$tvlStrands = $strandsByTrack['TVL Track'] ?? [];
+
+$hasOfferedStrands = !empty($offeredStrands);
+$hasTracks = !empty($academicStrands) || !empty($tvlStrands) || !empty($sportsArtsStrands);
+
+// First tab that actually has strands (becomes the default open tab)
+$firstTab = !empty($academicStrands) ? 'hardware'
+    : (!empty($tvlStrands) ? 'software' : 'network');
+
+// Compare Tracks shows only if the switch is ON and there are strands to show
+$showTracks = $hasTracks && (($landingContent['compare_visible'] ?? '1') === '1');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -69,24 +83,28 @@ $sportsArtsStrands = array_merge(
                         <span class="lp-oc-text">About</span>
                         <i class="fa fa-chevron-right lp-oc-chevron"></i>
                     </a>
-                    <a href="#features" class="lp-oc-item">
-                        <span class="lp-oc-icon"><i class="fa fa-graduation-cap"></i></span>
-                        <span class="lp-oc-text">Strands</span>
-                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
-                    </a>
-                    <a href="#components" class="lp-oc-item">
-                        <span class="lp-oc-icon"><i class="fa fa-route"></i></span>
-                        <span class="lp-oc-text">Tracks</span>
+                    <?php if ($hasOfferedStrands): ?>
+                        <a href="#features" class="lp-oc-item">
+                            <span class="lp-oc-icon"><i class="fa fa-graduation-cap"></i></span>
+                            <span class="lp-oc-text">Strands</span>
+                            <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($showTracks): ?>
+                        <a href="#components" class="lp-oc-item">
+                            <span class="lp-oc-icon"><i class="fa fa-route"></i></span>
+                            <span class="lp-oc-text">Tracks</span>
+                            <i class="fa fa-chevron-right lp-oc-chevron"></i>
+                        </a>
+                    <?php endif; ?>
+                    <a href="#games" class="lp-oc-item">
+                        <span class="lp-oc-icon"><i class="fa fa-gamepad"></i></span>
+                        <span class="lp-oc-text">Games</span>
                         <i class="fa fa-chevron-right lp-oc-chevron"></i>
                     </a>
                     <a href="#how-it-works" class="lp-oc-item">
                         <span class="lp-oc-icon"><i class="fa fa-list-check"></i></span>
                         <span class="lp-oc-text">How it Works</span>
-                        <i class="fa fa-chevron-right lp-oc-chevron"></i>
-                    </a>
-                    <a href="#stories" class="lp-oc-item">
-                        <span class="lp-oc-icon"><i class="fa fa-comments"></i></span>
-                        <span class="lp-oc-text">Stories</span>
                         <i class="fa fa-chevron-right lp-oc-chevron"></i>
                     </a>
                 </div>
@@ -126,17 +144,17 @@ $sportsArtsStrands = array_merge(
                     <li>
                         <a href="#about">About</a>
                     </li>
+                    <?php if ($hasOfferedStrands): ?>
+                        <li><a href="#features">Strands</a></li>
+                    <?php endif; ?>
+                    <?php if ($showTracks): ?>
+                        <li><a href="#components">Tracks</a></li>
+                    <?php endif; ?>
                     <li>
-                        <a href="#features">Strands</a>
-                    </li>
-                    <li>
-                        <a href="#components">Tracks</a>
+                        <a href="#games">Games</a>
                     </li>
                     <li>
                         <a href="#how-it-works">How it Works</a>
-                    </li>
-                    <li>
-                        <a href="#stories">Stories</a>
                     </li>
                 </ul>
             </div>
@@ -155,34 +173,32 @@ $sportsArtsStrands = array_merge(
             <div class="hero">
                 <div class="hero-text">
                     <div class="hero-content">
-                        <div class="hero-eyebrow">Academic & Career Pathways</div>
+                        <div class="hero-eyebrow">Computer System Servicing</div>
                         <h1 class="hero-title">
-                            Choose the Path That, <b>Matches Your Passion</b>
+                            Build the Skills That <b>Power Every Computer</b>
                         </h1>
                         <p class="hero-sub">
-                            Every great journey starts with the right direction. Discover the strand that best fits your
-                            passion, talents, and career aspirations. Explore opportunities that will develop your
-                            skills,
-                            unlock your potential, and prepare you for a successful future.
+                            In this hands-on elective, you'll assemble PCs, set up networks, configure servers, and fix
+                            problems. You'll build skills you can use every day.
                         </p>
                         <div class="hero-cta-row">
-                            <a href="#about" class="btn-primary">Explore the Strand</a>
+                            <a href="#about" class="btn-primary">Explore CSS Electives</a>
                             <a href="#modules" class="btn-secondary">View Modules</a>
                         </div>
                     </div>
 
                     <div class="hero-stats">
                         <div class="stat-item">
-                            <div class="stat-number">NC II</div>
-                            <div class="stat-label">Tesda Certification</div>
+                            <div class="stat-number">8</div>
+                            <div class="stat-label">Hands-on Skills</div>
                         </div>
                         <div class="stat-item">
-                            <div class="stat-number">160+</div>
-                            <div class="stat-label">Training Hours</div>
+                            <div class="stat-number">6</div>
+                            <div class="stat-label">Modules</div>
                         </div>
                         <div class="stat-item">
-                            <div class="stat-number">1,000+</div>
-                            <div class="stat-label">Job Openings/Year</div>
+                            <div class="stat-number">20</div>
+                            <div class="stat-label">LMS Access</div>
                         </div>
                     </div>
                 </div>
@@ -194,14 +210,14 @@ $sportsArtsStrands = array_merge(
                     <div class="hero-badge hero-badge-top">
                         <div class="hero-badge-icon"><i class="fa fa-star"></i></div>
                         <div class="hero-badge-text">
-                            <div class="hero-badge-title">NC II Ready</div>
-                            <div class="hero-badge-sub">TESDA Certified Track</div>
+                            <div class="hero-badge-title">CSS Electives</div>
+                            <div class="hero-badge-sub">Build Skills, Create Opportunities</div>
                         </div>
                     </div>
 
                     <div class="hero-badge hero-badge-bottom">
-                        <div class="hero-badge-num">98%</div>
-                        <div class="hero-badge-label">Pass Rate</div>
+                        <div class="hero-badge-num">Practical Skills</div>
+                        <div class="hero-badge-label">for Your Future</div>
                     </div>
                 </div>
             </div>
@@ -218,7 +234,7 @@ $sportsArtsStrands = array_merge(
                             <div class="strand-card-eyebrow"><?= htmlspecialchars($rs['category_label']) ?></div>
                             <div class="strand-card-title"><?= htmlspecialchars($rs['strand_name']) ?></div>
                             <div class="strand-card-desc"><?= htmlspecialchars($rs['related_blurb']) ?></div>
-                            <a href="#" class="strand-card-btn">View Strand →</a>
+                            <!-- <a href="#" class="strand-card-btn">View Strand →</a> -->
                         </div>
                     </div>
                 <?php endforeach; ?>
@@ -323,35 +339,35 @@ $sportsArtsStrands = array_merge(
             </div>
         </div>
 
-        <section class="section2" id="features">
-            <div class="learn-own-parents">
+        <?php if ($hasOfferedStrands): ?>
+            <section class="section2" id="features">
+                <div class="learn-own-parents">
 
-                <div class="learn-text reveal">
-                    <div class="student-icon">
-                        All Strands
-                    </div>
-                    <h2>Explore Every Strand</h2>
-
-                    <p>A quick look at the strands offered under each Senior High School track, so you can see the full
-                        picture before narrowing things down..</p>
-                </div>
-
-                <div class="learn-body">
-                    <?php foreach ($offeredStrands as $i => $strand): ?>
-                        <div class="card-features reveal reveal-delay-<?= min(4, $i + 1) ?>">
-                            <div class="card-features-header">
-                                <img class="module-img" src="<?= htmlspecialchars($strand['image_url']) ?>" alt="">
-                            </div>
-                            <div class="card-features-body">
-                                <div class="module-id"><?= htmlspecialchars($strand['track']) ?></div>
-                                <h5><?= htmlspecialchars($strand['strand_code'] . ' - ' . $strand['strand_name']) ?></h5>
-                                <p><?= htmlspecialchars($strand['short_description']) ?></p>
-                            </div>
+                    <div class="learn-text reveal">
+                        <div class="student-icon">
+                            <?= htmlspecialchars($landingContent['strands_eyebrow']) ?>
                         </div>
-                    <?php endforeach; ?>
+                        <h2><?= htmlspecialchars($landingContent['strands_heading']) ?></h2>
+                        <p><?= nl2br(htmlspecialchars($landingContent['strands_intro'])) ?></p>
+                    </div>
+
+                    <div class="learn-body">
+                        <?php foreach ($offeredStrands as $i => $strand): ?>
+                            <div class="card-features reveal reveal-delay-<?= min(4, $i + 1) ?>">
+                                <div class="card-features-header">
+                                    <img class="module-img" src="<?= htmlspecialchars($strand['image_url']) ?>" alt="">
+                                </div>
+                                <div class="card-features-body">
+                                    <div class="module-id"><?= htmlspecialchars($strand['track']) ?></div>
+                                    <h5><?= htmlspecialchars($strand['strand_code'] . ' - ' . $strand['strand_name']) ?></h5>
+                                    <p><?= htmlspecialchars($strand['short_description']) ?></p>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        <?php endif; ?>
 
         <!-- <section class="section4" id="skills-training">
             <div class="skills-training-parent">
@@ -431,85 +447,95 @@ $sportsArtsStrands = array_merge(
 
 
         <!-- TRACKS COMPARISON -->
-        <section id="components">
-            <div class="components-parent">
-                <div class="components-header">
-                    <div class="section-label"><?= htmlspecialchars($landingContent['compare_eyebrow']) ?></div>
-                    <div class="section-title"><?= htmlspecialchars($landingContent['compare_heading']) ?></div>
-                    <p class="section-desc"><?= nl2br(htmlspecialchars($landingContent['compare_intro'])) ?></p>
-                </div>
+        <?php if ($showTracks): ?>
+            <section id="components">
+                <div class="components-parent">
+                    <div class="components-header">
+                        <div class="section-label"><?= htmlspecialchars($landingContent['compare_eyebrow']) ?></div>
+                        <div class="section-title"><?= htmlspecialchars($landingContent['compare_heading']) ?></div>
+                        <p class="section-desc"><?= nl2br(htmlspecialchars($landingContent['compare_intro'])) ?></p>
+                    </div>
 
-                <div class="tab-buttons">
-                    <button class="tab-btn active" onclick="switchTab('hardware', this)">Academic Track</button>
-                    <button class="tab-btn" onclick="switchTab('software', this)">TVL Track</button>
-                    <button class="tab-btn" onclick="switchTab('network', this)">Sports &amp; Arts Tracks</button>
-                </div>
-
-                <!-- ACADEMIC TAB -->
-                <div class="tab-pane active" id="tab-hardware">
-                    <div class="parts-grid">
-                        <?php if (empty($strandsByTrack['Academic Track'])): ?>
-                            <p class="text-muted">No strands currently offered under this track.</p>
-                        <?php else: ?>
-                            <?php foreach ($strandsByTrack['Academic Track'] as $strand): ?>
-                                <div class="part-card">
-                                    <img class="part-img" src="<?= htmlspecialchars($strand['image_url']) ?>"
-                                        alt="<?= htmlspecialchars($strand['strand_name']) ?>">
-                                    <div class="part-name"><?= htmlspecialchars($strand['strand_code']) ?></div>
-                                    <div class="part-desc"><?= htmlspecialchars($strand['short_description']) ?></div>
-                                </div>
-                            <?php endforeach; ?>
+                    <div class="tab-buttons">
+                        <?php if (!empty($academicStrands)): ?>
+                            <button class="tab-btn <?= $firstTab === 'hardware' ? 'active' : '' ?>"
+                                onclick="switchTab('hardware', this)">Academic Track</button>
+                        <?php endif; ?>
+                        <?php if (!empty($tvlStrands)): ?>
+                            <button class="tab-btn <?= $firstTab === 'software' ? 'active' : '' ?>"
+                                onclick="switchTab('software', this)">TVL Track</button>
+                        <?php endif; ?>
+                        <?php if (!empty($sportsArtsStrands)): ?>
+                            <button class="tab-btn <?= $firstTab === 'network' ? 'active' : '' ?>"
+                                onclick="switchTab('network', this)">Sports &amp; Arts Tracks</button>
                         <?php endif; ?>
                     </div>
-                </div>
 
-                <!-- TVL TAB -->
-                <div class="tab-pane" id="tab-software">
-                    <div class="parts-grid">
-                        <?php if (empty($strandsByTrack['TVL Track'])): ?>
-                            <p class="text-muted">No strands currently offered under this track.</p>
-                        <?php else: ?>
-                            <?php foreach ($strandsByTrack['TVL Track'] as $strand): ?>
-                                <div class="part-card">
-                                    <img class="part-img" src="<?= htmlspecialchars($strand['image_url']) ?>"
-                                        alt="<?= htmlspecialchars($strand['strand_name']) ?>">
-                                    <div class="part-name"><?= htmlspecialchars($strand['strand_code']) ?></div>
-                                    <div class="part-desc"><?= htmlspecialchars($strand['short_description']) ?></div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
+                    <!-- ACADEMIC TAB -->
+                    <div class="tab-pane <?= $firstTab === 'hardware' ? 'active' : '' ?>" id="tab-hardware">
+                        <div class="parts-grid">
+                            <?php if (empty($strandsByTrack['Academic Track'])): ?>
+                                <p class="text-muted">No strands currently offered under this track.</p>
+                            <?php else: ?>
+                                <?php foreach ($strandsByTrack['Academic Track'] as $strand): ?>
+                                    <div class="part-card">
+                                        <img class="part-img" src="<?= htmlspecialchars($strand['image_url']) ?>"
+                                            alt="<?= htmlspecialchars($strand['strand_name']) ?>">
+                                        <div class="part-name"><?= htmlspecialchars($strand['strand_code']) ?></div>
+                                        <div class="part-desc"><?= htmlspecialchars($strand['short_description']) ?></div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- TVL TAB -->
+                    <div class="tab-pane <?= $firstTab === 'software' ? 'active' : '' ?>" id="tab-software">
+                        <div class="parts-grid">
+                            <?php if (empty($strandsByTrack['TVL Track'])): ?>
+                                <p class="text-muted">No strands currently offered under this track.</p>
+                            <?php else: ?>
+                                <?php foreach ($strandsByTrack['TVL Track'] as $strand): ?>
+                                    <div class="part-card">
+                                        <img class="part-img" src="<?= htmlspecialchars($strand['image_url']) ?>"
+                                            alt="<?= htmlspecialchars($strand['strand_name']) ?>">
+                                        <div class="part-name"><?= htmlspecialchars($strand['strand_code']) ?></div>
+                                        <div class="part-desc"><?= htmlspecialchars($strand['short_description']) ?></div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- SPORTS & ARTS TAB -->
+                    <div class="tab-pane <?= $firstTab === 'network' ? 'active' : '' ?>" id="tab-network">
+                        <div class="parts-grid">
+                            <?php if (empty($sportsArtsStrands)): ?>
+                                <p class="text-muted">This school doesn't currently offer strands under this track.</p>
+                            <?php else: ?>
+                                <?php foreach ($sportsArtsStrands as $strand): ?>
+                                    <div class="part-card">
+                                        <img class="part-img" src="<?= htmlspecialchars($strand['image_url']) ?>"
+                                            alt="<?= htmlspecialchars($strand['strand_name']) ?>">
+                                        <div class="part-name"><?= htmlspecialchars($strand['strand_code']) ?></div>
+                                        <div class="part-desc"><?= htmlspecialchars($strand['short_description']) ?></div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
-
-                <!-- SPORTS & ARTS TAB -->
-                <div class="tab-pane" id="tab-network">
-                    <div class="parts-grid">
-                        <?php if (empty($sportsArtsStrands)): ?>
-                            <p class="text-muted">This school doesn't currently offer strands under this track.</p>
-                        <?php else: ?>
-                            <?php foreach ($sportsArtsStrands as $strand): ?>
-                                <div class="part-card">
-                                    <img class="part-img" src="<?= htmlspecialchars($strand['image_url']) ?>"
-                                        alt="<?= htmlspecialchars($strand['strand_name']) ?>">
-                                    <div class="part-name"><?= htmlspecialchars($strand['strand_code']) ?></div>
-                                    <div class="part-desc"><?= htmlspecialchars($strand['short_description']) ?></div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        </section>
+            </section>
+        <?php endif; ?>
 
         <!-- VIDEO SECTION -->
         <div class="video">
             <div class="video-section">
                 <div class="inner">
                     <div class="video-header">
-                        <div class="section-label">Watch &amp; Learn</div>
-                        <div class="section-title">Strands in Action</div>
-                        <p class="section-desc">See what day-to-day life actually
-                            looks like across different strands — straight from real classrooms and labs.</p>
+                        <div class="section-label"><?= htmlspecialchars($landingContent['video_eyebrow']) ?></div>
+                        <div class="section-title"><?= htmlspecialchars($landingContent['video_heading']) ?></div>
+                        <p class="section-desc"><?= nl2br(htmlspecialchars($landingContent['video_intro'])) ?></p>
                     </div>
 
                     <div class="video-grid">
@@ -539,6 +565,97 @@ $sportsArtsStrands = array_merge(
                             <?php endforeach; ?>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section5" id="games">
+            <div class="stories-parent">
+
+                <div class="play-head reveal">
+                    <div class="play-tag">Learn by Playing</div>
+                    <h2>Games That Make Practice Fun</h2>
+                    <p>Lessons don't stop at reading. Try four kinds of interactive activities inside the LMS and see
+                        right away if you got it right.</p>
+                </div>
+
+                <div class="play-grid">
+
+                    <article class="play-card reveal reveal-delay-1">
+                        <div class="play-pv" aria-hidden="true">
+                            <div class="pq-bar"></div>
+                            <div class="pq-opt"></div>
+                            <div class="pq-opt on"></div>
+                            <div class="pq-opt"></div>
+                            <div class="pq-opt"></div>
+                        </div>
+                        <div class="play-body">
+                            <h3>Quiz</h3>
+                            <p>Pick the right answer about hardware, networks, and software. You get instant feedback so
+                                you can review your mistakes.</p>
+                        </div>
+                    </article>
+
+                    <article class="play-card reveal reveal-delay-2">
+                        <div class="play-pv" aria-hidden="true">
+                            <div class="pd-chips">
+                                <span class="pd-chip">RAM</span>
+                                <span class="pd-chip">CPU</span>
+                                <span class="pd-chip drag">SSD</span>
+                            </div>
+                            <div class="pd-slots">
+                                <div class="pd-slot ok">Memory slot</div>
+                                <div class="pd-slot ok">Socket</div>
+                                <div class="pd-slot">Drop here</div>
+                                <div class="pd-slot">Drop here</div>
+                            </div>
+                        </div>
+                        <div class="play-body">
+                            <h3>Drag and Drop</h3>
+                            <p>Drag each part to its correct place. Build a computer on screen before you touch the real
+                                parts.</p>
+                        </div>
+                    </article>
+
+                    <article class="play-card reveal reveal-delay-3">
+                        <div class="play-pv" aria-hidden="true">
+                            <svg class="pc-dots" viewBox="0 0 200 140">
+                                <g stroke="#0066c2" stroke-width="3" stroke-linecap="round">
+                                    <line x1="40" y1="25" x2="160" y2="55" />
+                                    <line x1="40" y1="70" x2="160" y2="25" />
+                                </g>
+                                <line x1="40" y1="115" x2="160" y2="105" stroke="#e8890c" stroke-width="3"
+                                    stroke-dasharray="6 6" stroke-linecap="round" />
+                                <g fill="#fff" stroke="#0066c2" stroke-width="3">
+                                    <circle cx="40" cy="25" r="9" />
+                                    <circle cx="40" cy="70" r="9" />
+                                    <circle cx="40" cy="115" r="9" />
+                                    <circle cx="160" cy="25" r="9" />
+                                    <circle cx="160" cy="55" r="9" />
+                                    <circle cx="160" cy="105" r="9" />
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="play-body">
+                            <h3>Connect the Dots</h3>
+                            <p>Match each term, port, or cable to its meaning by drawing a line between them.</p>
+                        </div>
+                    </article>
+
+                    <article class="play-card reveal reveal-delay-4">
+                        <div class="play-pv" aria-hidden="true">
+                            <div class="pa-row">Turn off and unplug<i></i></div>
+                            <div class="pa-row lift">Open the case<i></i></div>
+                            <div class="pa-row">Install the RAM<i></i></div>
+                            <div class="pa-row">Close and test<i></i></div>
+                        </div>
+                        <div class="play-body">
+                            <h3>Arrange the Steps</h3>
+                            <p>Put the steps of a task in the right order, like assembling a PC or making a LAN cable,
+                                until the process feels natural.</p>
+                        </div>
+                    </article>
+
                 </div>
             </div>
         </div>
@@ -647,96 +764,6 @@ $sportsArtsStrands = array_merge(
                 </div>
             </div>
         </section>
-
-        <div class="section5" id="stories">
-            <div class="stories-parent">
-                <div class="stories-text reveal">
-                    <div class="stories-tag">Student Stories</div>
-                    <h2>What Our CSS Students Say</h2>
-
-                    <p>Real students who used TechVoc Hub to prepare for their TESDA assessments and land their first
-                        tech
-                        jobs.</p>
-                </div>
-
-                <div class="stories-body">
-                    <div class="card-box reveal reveal-delay-1">
-                        <div class="parent-stars">
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                        </div>
-
-                        <p>"The hardware assembly videos helped me so much. I used to be scared of opening a PC, but
-                            after
-                            practicing with TechVoc Hub's modules I assembled my own PC at home and passed the TESDA
-                            hardware task with no problem."</p>
-
-                        <div class="profile">
-                            <div class="profile-icon">
-
-                            </div>
-                            <div class="profile-text">
-                                <h5>Marco Santos</h5>
-                                <p>CSS Grade 12 · Cavite</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card-box reveal reveal-delay-2">
-                        <div class="parent-stars">
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                        </div>
-
-                        <p>"The hardware assembly videos helped me so much. I used to be scared of opening a PC, but
-                            after
-                            practicing with TechVoc Hub's modules I assembled my own PC at home and passed the TESDA
-                            hardware task with no problem."</p>
-
-                        <div class="profile">
-                            <div class="profile-icon">
-
-                            </div>
-                            <div class="profile-text">
-                                <h5>Marco Santos</h5>
-                                <p>CSS Grade 12 · Cavite</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card-box reveal reveal-delay-3">
-                        <div class="parent-stars">
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                            <i class="fa fa-star"></i>
-                        </div>
-
-                        <p>"The hardware assembly videos helped me so much. I used to be scared of opening a PC, but
-                            after
-                            practicing with TechVoc Hub's modules I assembled my own PC at home and passed the TESDA
-                            hardware task with no problem."</p>
-
-                        <div class="profile">
-                            <div class="profile-icon">
-
-                            </div>
-                            <div class="profile-text">
-                                <h5>Marco Santos</h5>
-                                <p>CSS Grade 12 · Cavite</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <div class="section6" id="cta-section">
             <h2 class="reveal">Are You Ready To Start Your Journey?</h2>
@@ -869,7 +896,7 @@ $sportsArtsStrands = array_merge(
             }
 
             // Highlight the section currently on screen
-            var ids = ['home', 'about', 'features', 'components', 'how-it-works', 'stories'];
+            var ids = ['home', 'about', 'features', 'components', 'how-it-works', 'games'];
 
             function updateActive() {
                 var current = 'home';
