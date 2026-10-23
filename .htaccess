@@ -1,0 +1,7 @@
+RewriteEngine On
+
+# Old local-style URLs go to the real root
+RewriteRule ^learning_management/public/?(.*)$ /$1 [R=302,L,QSA]
+
+# Homepage and routes go to public/index.php
+RewriteRule ^$ public/index.php [L,QSA]
