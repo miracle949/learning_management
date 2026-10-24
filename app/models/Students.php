@@ -766,7 +766,9 @@ class Students extends Model
         (SELECT 'module' AS type, m.id, 'New Material' AS label,
                 m.title AS heading, m.description AS subtext, m.posted_at AS date,
                 NULL AS total_points, NULL AS points_earned,
-                NULL AS item_type
+                NULL AS item_type,
+                NULL AS due_date, NULL AS due_time,
+                NULL AS submission_id, NULL AS attempt_id
          FROM tbl_modules m
          JOIN tbl_subjects s ON m.subject_id = s.id
          WHERE s.subject_code = ? AND $mod)
@@ -777,12 +779,19 @@ class Students extends Model
                 a.task, a.description, a.posted_at,
                 a.points AS total_points,
                 sub.points_earned AS points_earned,
-                a.type AS item_type
+                a.type AS item_type,
+                a.due_date AS due_date,
+                a.due_time AS due_time,
+                sub.id AS submission_id,
+                qa.id AS attempt_id
          FROM tbl_assignments a
          JOIN tbl_subjects s ON a.subject_id = s.id
          LEFT JOIN tbl_assignment_submissions sub
                 ON sub.assignment_id = a.id
                 AND sub.student_id = ?
+         LEFT JOIN tbl_assignment_quiz_attempts qa
+                ON qa.assignment_id = a.id
+                AND qa.student_id = ?
          WHERE s.subject_code = ? AND $asg)
 
         UNION ALL
@@ -790,7 +799,9 @@ class Students extends Model
         (SELECT 'announcement', n.id, 'Announcement',
                 n.title, n.message, n.created_at,
                 NULL AS total_points, NULL AS points_earned,
-                NULL AS item_type
+                NULL AS item_type,
+                NULL AS due_date, NULL AS due_time,
+                NULL AS submission_id, NULL AS attempt_id
          FROM tbl_notifications n
          JOIN tbl_subjects s ON n.subject_id = s.id
          WHERE s.subject_code = ? AND n.type = 'announcement' AND $ann)
@@ -798,7 +809,8 @@ class Students extends Model
         ORDER BY date DESC
     ");
 
-        $stmt->bind_param("siss", $subjectSlug, $studentId, $subjectSlug, $subjectSlug);
+        // slug, student (submission), student (quiz attempt), slug, slug
+        $stmt->bind_param("siiss", $subjectSlug, $studentId, $studentId, $subjectSlug, $subjectSlug);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
@@ -2603,6 +2615,7 @@ class Students extends Model
         )
         AND a.due_date IS NOT NULL
         AND a.due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY)
+        GROUP BY a.id
         ORDER BY a.due_date ASC, a.due_time ASC
         LIMIT ?
     ");
@@ -3119,6 +3132,7 @@ ORDER BY sub.submitted_at DESC
     WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
     AND a.id NOT IN (SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?)
     AND (a.due_date IS NULL OR a.due_date >= CURDATE())
+    GROUP BY a.id
     ORDER BY a.due_date ASC
     ");
         $stmt->bind_param("ii", $studentId, $studentId);
@@ -3209,6 +3223,7 @@ ORDER BY sub.submitted_at DESC
     WHERE " . $this->inMySection('a.section_id', 'e.student_id') . "
     AND a.id NOT IN (SELECT assignment_id FROM tbl_assignment_submissions WHERE student_id = ?)
     AND a.due_date IS NOT NULL AND a.due_date < CURDATE()
+    GROUP BY a.id
     ORDER BY a.due_date ASC
     ");
         $stmt->bind_param("ii", $studentId, $studentId);

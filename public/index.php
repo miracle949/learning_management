@@ -24,6 +24,8 @@ function requireAuth(...$allowed_roles)
         'approveTeacherPasswordReset',
         'rejectTeacherPasswordReset',
         'resetTeacherPasswordDirect',
+        'approve_password_reset',
+        'reject_password_reset',
     ], true);
 
     if (!isset($_SESSION['user_id'])) {
@@ -669,16 +671,16 @@ switch ($url) {
         }
 
     case 'password_requests':
-        requireAuth('teacher');
-        $teacherDashboard->password_requests();
+        requireAuth('admin');
+        $admin->studentPasswordRequests();
         break;
     case 'approve_password_reset':
-        requireAuth('teacher');
-        $teacherDashboard->approve_password_reset();
+        requireAuth('admin');
+        $admin->approveStudentPasswordReset();
         break;
     case 'reject_password_reset':
-        requireAuth('teacher');
-        $teacherDashboard->reject_password_reset();
+        requireAuth('admin');
+        $admin->rejectStudentPasswordReset();
         break;
 
     case 'teacher_users':

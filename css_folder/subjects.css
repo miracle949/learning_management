@@ -399,17 +399,40 @@
 }
 
 .subject-tab-btn {
+    position: relative;
     padding: 12px 22px;
     font-size: 14px;
     font-weight: 600;
     border: none;
     background: none;
     cursor: pointer;
-    /* color: #6b7280; */
     color: var(--text-dim);
     border-bottom: 3px solid transparent;
     margin-bottom: -2px;
     transition: color .15s, border-color .15s;
+    white-space: nowrap;          /* ← add this */
+}
+
+/* ── Pending count on the Classwork tab ── */
+.tab-badge {
+    position: static;            /* sits next to the word, not on top of it */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 0px;
+    margin-top: -20px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--danger-red);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+    box-shadow: none;
+    pointer-events: none;
 }
 
 .subject-tab-btn.active {
@@ -900,7 +923,7 @@
     z-index: -1;
 }
 
-.burger-notification{
+.burger-notification {
     display: none;
     overflow: hidden;
 }
@@ -991,18 +1014,75 @@
 
 /* ── Stream filter chips ── */
 .stream-filter-bar {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 20px;
-    /* padding: 14px 20px 0; */
-    /* padding: 15px 10px; */
-    /* padding: 10px; */
-    flex-wrap: wrap;
-    /* background-color: var(--bg-card); */
-    /* background-color: #ffffff;
-    border: 1px solid var(--page-border);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05); */
+    gap: 10px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    padding: 2px 2px 6px;
     border-radius: 12px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+/* ── Scroll arrows for the chip rows ── */
+.chip-scroll {
+    position: relative;
+}
+
+.chip-arrow {
+    position: absolute;
+    top: calc(50% - 3px);
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--neon-cyan);
+    box-shadow: 0 2px 8px rgba(0, 85, 170, .18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, background .15s, color .15s;
+}
+
+.chip-arrow .fa {
+    font-size: 11px;
+}
+
+.chip-arrow.left {
+    left: 0;
+}
+
+.chip-arrow.right {
+    right: 0;
+}
+
+.chip-arrow.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.chip-arrow:hover {
+    background: var(--neon-cyan);
+    color: #ffffff;
+}
+
+.stream-filter-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.stream-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .stream-filter-label {
@@ -1017,12 +1097,13 @@
     align-items: center;
     gap: 6px;
     /* padding: 7px 14px; */
-    padding: 6px 10px;
+    /* padding: 6px 10px; */
+    padding: 8px 15px;
     /* border-radius: 20px; */
     border-radius: 28px;
     /* font-size: 0.78rem; */
-    /* font-size: 13px; */
-    font-size: 12px;
+    font-size: 13px;
+    /* font-size: 12px; */
     font-weight: 600;
     /* border: 1.5px solid #e4e7eb; */
     border: none;
@@ -1072,7 +1153,8 @@
     height: 18px;
     padding: 0 6px;
     border-radius: 20px;
-    font-size: 0.7rem;
+    /* font-size: 0.7rem; */
+    font-size: 12px;
     font-weight: 700;
     /* background: rgba(0, 0, 0, 0.12); */
     background: rgba(255, 255, 255, 0.06);
@@ -1116,6 +1198,18 @@
 
 .module-icon.announcement-icon i {
     color: #cc7700 !important;
+}
+
+/* "Overdue" label, shown on the right like the score */
+.container-fluid .module-parent-progress .module-progress .module-date .overdue-label {
+    margin: 0;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--danger-red);
+    background: rgba(204, 34, 68, .06);
+    border: 1px solid rgba(204, 34, 68, .25);
+    padding: 5px 15px;
+    border-radius: 28px;
 }
 
 @keyframes slideIn {
@@ -1170,6 +1264,13 @@
         display: none;
     }
 }
+
+/* @media (max-width: 800px) {
+    .stream-filter-bar {
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    }
+} */
 
 @media only screen and (max-width: 570px) {
     .container-fluid .rightbar {

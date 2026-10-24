@@ -253,17 +253,55 @@
             display: block;
         }
 
+        /* ── Stop the results pane from stretching past the screen ── */
+        .modules-main,
+        .learning-module-wrap,
+        .mt-pane {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        /* ── Tabs scroll sideways instead of overflowing ── */
+        .mt-tabs {
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+        }
+
+        .mt-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .mt-tab {
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* ── Filters: grid instead of flex ── */
         .mt-filters {
-            display: flex;
-            /* flex-wrap: wrap; */
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
             gap: 10px;
             margin-bottom: 14px;
         }
 
+        .mt-filters .mt-search,
         .mt-filters .form-select {
-            /* max-width: 220px; */
-            /* width: calc(100% / 2); */
-            width: 40%;
+            width: 100%;
+            min-width: 100%;
+            margin: 0;
+        }
+
+        .mt-search {
+            padding: 10px 16px;
+            font-size: 13px;
+            border: 1px solid #e2e8f0;
+            border-radius: 28px;
+            outline: none;
+        }
+
+        .mt-search:focus {
+            border-color: #0077cc;
         }
 
         .mt-search {
@@ -430,17 +468,38 @@
             text-align: center;
         }
 
-        @media (max-width: 800px) {
-            .mt-filters {
-                flex-direction: column;
-            }
-
-            .mt-filters .form-select {
-                width: 100%;
+        @media (max-width: 1081px) {
+            .container-fluid .rightbar {
+                padding: 1.4rem;
             }
         }
 
-        @media (max-width: 700px) {
+        /* tablet: search on its own row, the two selects share the next row */
+        @media (max-width: 900px) {
+            .mt-filters {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .mt-filters .mt-search {
+                grid-column: 1 / -1;
+            }
+        }
+
+        /* phone: everything stacked, full width */
+        @media (max-width: 576px) {
+            .mt-filters {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Table becomes cards on tablet and phone ── */
+        @media (max-width: 800px) {
+            .mt-table-wrap {
+                background: transparent;
+                border: 0;
+                overflow: visible;
+            }
+
             .mt-table thead {
                 display: none;
             }
@@ -454,12 +513,15 @@
             }
 
             .mt-table tr {
-                padding: 10px 14px;
-                border-top: 1px solid #eef1f0;
+                background: #fff;
+                border: 1px solid #e2e8f0;
+                border-radius: 14px;
+                padding: 12px 16px;
+                margin-bottom: 10px;
             }
 
             .mt-table td {
-                padding: 3px 0;
+                padding: 4px 0;
                 border: 0;
             }
 
@@ -467,6 +529,19 @@
                 content: attr(data-label) ": ";
                 font-weight: 600;
                 color: #64748b;
+            }
+
+            .mt-table td small {
+                display: inline;
+                margin-left: 6px;
+            }
+
+            .mt-table tr.mt-no-match {
+                text-align: center;
+            }
+
+            .mt-pagination {
+                justify-content: end;
             }
         }
     </style>

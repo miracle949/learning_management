@@ -100,7 +100,6 @@ $tnIcons = [
     'masterlist' => ['fa-users', 'tn-ic-blue'],
     'submission' => ['fa-file-circle-check', 'tn-ic-purple'],
     'quiz' => ['fa-clipboard-check', 'tn-ic-orange'],
-    'password_request' => ['fa-key', 'tn-ic-red'],
 ];
 ?>
 

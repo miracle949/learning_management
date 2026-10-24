@@ -1044,7 +1044,7 @@
 }
 
 .aq-subject {
-    margin-bottom: 1.8rem;
+    /* margin-bottom: 1.8rem; */
 }
 
 .aq-subject.is-hidden {
@@ -1183,8 +1183,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: color-mix(in srgb, var(--accent, var(--aq-cyan)) 16%, transparent);
-    color: var(--accent, var(--aq-cyan));
+    /* background: color-mix(in srgb, var(--accent, var(--aq-cyan)) 16%, transparent); */
+    background: #fef3c7;
+    color: #cc7700;
+    /* color: var(--accent, var(--aq-cyan)); */
     flex-shrink: 0;
     font-size: 25px;
 }
@@ -1206,7 +1208,7 @@
     font-weight: 700;
 }
 
-.burger-notification{
+.burger-notification {
     display: none;
     overflow: hidden;
 }
@@ -1350,8 +1352,10 @@
 }
 
 .aq-badge.normal {
-    background: var(--aq-cyan-dim);
-    color: var(--aq-cyan);
+    /* background: var(--aq-cyan-dim); */
+    /* color: var(--aq-cyan); */
+    background: #fef3c7;
+    color: #cc7700;
 }
 
 .aq-badge.done {
@@ -1423,7 +1427,7 @@
     transition: border-color .15s ease, color .15s ease;
 }
 
-.aq-page-btn .fa{
+.aq-page-btn .fa {
     font-size: 13.5px;
 }
 

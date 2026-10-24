@@ -50,16 +50,6 @@ try {
                     <span>Modules</span>
                 </a>
             </li>
-
-            <li class="<?= $current_url === 'password_requests' ? 'active' : '' ?>">
-                <a href="/learning_management/public/?url=password_requests" class="text-decoration-none">
-                    <i class="fa fa-key"></i>
-                    <span>Password Reset</span>
-                    <?php if ($prPending > 0): ?>
-                        <span class="pr-badge"><?= (int) $prPending ?></span>
-                    <?php endif; ?>
-                </a>
-            </li>
             <!-- <li class="<?= $current_url === 'assignments' ? 'active' : '' ?>">
                 <a href="#" class="text-decoration-none">
                     <i class="fa fa-pen"></i>

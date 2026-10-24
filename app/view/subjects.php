@@ -24,6 +24,8 @@
             require_once "../app/models/Students.php";
             $studentModel = new Students();
 
+            date_default_timezone_set('Asia/Manila');
+
             $subject = $_GET['subject'] ?? null;
             $activeTab = (($_GET['tab'] ?? '') === 'classwork') ? 'classwork' : 'stream';
 
@@ -65,8 +67,6 @@
 
                     <!-- ── HERO BANNER — fully dynamic from DB ── -->
 
-                    <!-- <p>My Class <i class="fa fa-chevron-right"></i> <b>Computer System Servicing</b></p> -->
-
                     <div class="navbar-bread">
                         <div class="burger-notification">
                             <?php include("../components/burder-button.php"); ?>
@@ -84,47 +84,16 @@
                         </div>
 
                         <div class="notification">
-                            <!-- <button>
-                                <i class="fa fa-bell"></i>
-                            </button> -->
                             <?php include("../components/navbar.php"); ?>
                         </div>
                     </div>
-                    <!-- <div class="subject-nav">
-                        <div class="subject-text">
-                            <h2>My Subject</h2>
-                            <p>Announcements, Materials, Assignments</p>
-                        </div>
 
-                        <div class="subject-acc">
-                            <button>
-                                <div class="notification-icon">
-                                    <i class="fa fa-message"></i>
-                                </div>
-                            </button>
-                            <button>
-                                <div class="notification-icon">
-                                    <i class="fa fa-bell"></i>
-                                </div>
-                            </button>
-
-                            <button>
-                                <?php
-                                $initial = isset($_SESSION['name']) ? strtoupper(substr($_SESSION['name'], 0, 1)) : '';
-                                echo $initial;
-                                ?>
-                            </button>
-                        </div>
-                    </div> -->
                     <a href="/learning_management/public/?url=all_subjects" class="mv-back-link">
                         <i class="fa fa-chevron-left"></i>
                         Back to My Classes
                     </a>
                     <div class="header">
                         <div class="module-title">
-                            <!-- <div class="module-picture">
-                                <img src="/learning_management/<?= htmlspecialchars($subjectInfo['subject_image']) ?>" alt="">
-                            </div> -->
                             <div class="module-body">
                                 <div class="module-body-child">
                                     <div class="module-links">
@@ -146,12 +115,6 @@
                                             </div>
                                         </div>
                                         <div class="module-buttons">
-                                            <!-- <div class="module-icon">
-                                                <i class="fa fa-book-open"></i>
-                                            </div>
-                                            <div class="module-text">
-                                                <p>Hardware · Software · TroubleShooting</p>
-                                            </div> -->
                                             <div class="speech-bubble">
                                                 <strong>BonBon</strong>
                                                 <p id="bonbonMessage"></p>
@@ -164,12 +127,34 @@
                         </div>
                     </div>
 
+                    <?php
+                    // Pending classwork = not turned in AND deadline not passed yet
+                    $cwPending = 0;
+                    foreach ($feedItems as $fi) {
+                        if ($fi['type'] !== 'assignment')
+                            continue;
+                        if (!empty($fi['submission_id']) || !empty($fi['attempt_id']))
+                            continue;
+                        if (!empty($fi['due_date'])) {
+                            $fiDue = strtotime($fi['due_date'] . ' ' . ($fi['due_time'] ?: '23:59:59'));
+                            if ($fiDue < time())
+                                continue;
+                        }
+                        $cwPending++;
+                    }
+                    ?>
+
                     <!-- ── TABS NAV ── -->
                     <div class="subject-tabs">
                         <button class="subject-tab-btn <?= $activeTab === 'stream' ? 'active' : '' ?>"
                             data-tab="stream">Stream</button>
-                        <button class="subject-tab-btn <?= $activeTab === 'classwork' ? 'active' : '' ?>"
-                            data-tab="classwork">Classwork</button>
+                        <button class="subject-tab-btn <?= $activeTab === 'classwork' ? 'active' : '' ?>" data-tab="classwork">
+                            Classwork
+                            <?php if ($cwPending > 0): ?>
+                                <span class="tab-badge"
+                                    title="<?= $cwPending ?> pending classwork"><?= $cwPending > 9 ? '9+' : $cwPending ?></span>
+                            <?php endif; ?>
+                        </button>
                     </div>
 
                     <!-- ── FEED ── -->
@@ -210,24 +195,35 @@
                                 ?>
 
                                 <!-- Filter chips -->
-                                <div class="stream-filter-bar">
-                                    <!-- <span class="stream-filter-label">Show:</span> -->
-                                    <button class="stream-chip active" data-filter="all" onclick="filterStream('all', this)">
-                                        <i class="fa fa-bars" style="font-size:11px;"></i>
-                                        All
+                                <div class="chip-scroll">
+                                    <button type="button" class="chip-arrow left" aria-label="Scroll left">
+                                        <i class="fa fa-chevron-left"></i>
                                     </button>
-                                    <button class="stream-chip" data-filter="module" onclick="filterStream('module', this)">
-                                        <i class="fa fa-book" style="font-size:11px;"></i>
-                                        Materials
-                                        <span class="chip-count"><?= $totalMaterials ?></span>
+
+                                    <div class="stream-filter-bar">
+                                        <button class="stream-chip active" data-filter="all"
+                                            onclick="filterStream('all', this)">
+                                            <i class="fa fa-bars" style="font-size:11px;"></i>
+                                            All
+                                            <!-- <span class="chip-count"><?= $totalMaterials ?></span> -->
+                                        </button>
+                                        <button class="stream-chip" data-filter="module" onclick="filterStream('module', this)">
+                                            <i class="fa fa-book" style="font-size:11px;"></i>
+                                            Materials
+                                            <span class="chip-count"><?= $totalMaterials ?></span>
+                                        </button>
+                                        <button class="stream-chip" data-filter="announcement"
+                                            onclick="filterStream('announcement', this)">
+                                            <i class="fa fa-bell" style="font-size:11px;"></i>
+                                            Announcements
+                                            <span class="chip-count"><?= $totalAnnouncements ?></span>
+                                        </button>
+                                    </div>
+
+                                    <button type="button" class="chip-arrow right" aria-label="Scroll right">
+                                        <i class="fa fa-chevron-right"></i>
                                     </button>
-                                    <button class="stream-chip" data-filter="announcement"
-                                        onclick="filterStream('announcement', this)">
-                                        <i class="fa fa-bell" style="font-size:11px;"></i>
-                                        Announcements
-                                        <span class="chip-count"><?= $totalAnnouncements ?></span>
-                                    </button>
-                                </div>
+                                </div><!-- /chip-scroll -->
 
                                 <?php if (!empty($streamItems)): ?>
                                     <?php foreach ($streamItems as $item): ?>
@@ -270,11 +266,64 @@
                                         announcements posted yet.</p>
                                 <?php endif; ?>
 
-                            </div>
+                            </div><!-- /subject-tab-stream -->
 
                             <!-- CLASSWORK TAB -->
                             <div class="subject-tab-pane <?= $activeTab === 'classwork' ? 'active' : '' ?>"
                                 id="subject-tab-classwork">
+                                <?php
+                                $cwTypes = [
+                                    'seatwork' => ['Seatwork', 'fa-chair'],
+                                    'homework' => ['Homework', 'fa-house'],
+                                    'project' => ['Project', 'fa-diagram-project'],
+                                    'quiz' => ['Quiz', 'fa-circle-question'],
+                                    'exam' => ['Exam', 'fa-file-pen'],
+                                    'performance' => ['Performance Task', 'fa-star'],
+                                ];
+                                $cwCounts = [];
+                                foreach ($classworkItems as $cw) {
+                                    $slug = strtolower(trim((string) ($cw['item_type'] ?? '')));
+                                    if ($slug !== '') {
+                                        $cwCounts[$slug] = ($cwCounts[$slug] ?? 0) + 1;
+                                    }
+                                }
+                                ?>
+
+                                <?php if (!empty($classworkItems)): ?>
+                                    <div class="chip-scroll">
+                                        <button type="button" class="chip-arrow left" aria-label="Scroll left">
+                                            <i class="fa fa-chevron-left"></i>
+                                        </button>
+
+                                        <div class="stream-filter-bar">
+                                            <button class="stream-chip active" data-filter="all"
+                                                onclick="filterClasswork('all', this)">
+                                                <i class="fa fa-bars" style="font-size:11px;"></i>
+                                                All
+                                                <span class="chip-count">
+                                                    <?= count($classworkItems) ?>
+                                                </span>
+                                            </button>
+                                            <?php foreach ($cwTypes as $slug => [$cwLabel, $cwIcon]):
+                                                if (empty($cwCounts[$slug]))
+                                                    continue; // only show types this class actually has ?>
+                                                <button class="stream-chip" data-filter="<?= $slug ?>"
+                                                    onclick="filterClasswork('<?= $slug ?>', this)">
+                                                    <i class="fa <?= $cwIcon ?>" style="font-size:11px;"></i>
+                                                    <?= $cwLabel ?>
+                                                    <span class="chip-count">
+                                                        <?= $cwCounts[$slug] ?>
+                                                    </span>
+                                                </button>
+                                            <?php endforeach; ?>
+                                        </div>
+
+                                        <button type="button" class="chip-arrow right" aria-label="Scroll right">
+                                            <i class="fa fa-chevron-right"></i>
+                                        </button>
+                                    </div><!-- /chip-scroll -->
+                                <?php endif; ?>
+
                                 <?php if (!empty($classworkItems)): ?>
                                     <?php foreach ($classworkItems as $item): ?>
                                         <?php
@@ -284,8 +333,17 @@
                                             : ($labelMap[$item['type']] ?? $item['type']);
                                         $date = date('M j', strtotime($item['date']));
                                         $subtext = mb_strimwidth(strip_tags($item['subtext']), 0, 120, '...');
+
+                                        // Overdue = has a due date that already passed AND nothing turned in
+                                        $isSubmitted = !empty($item['submission_id']) || !empty($item['attempt_id']);
+                                        $isOverdue = false;
+                                        if (!$isSubmitted && !empty($item['due_date'])) {
+                                            $dueTs = strtotime($item['due_date'] . ' ' . ($item['due_time'] ?: '23:59:59'));
+                                            $isOverdue = $dueTs < time();
+                                        }
                                         ?>
-                                        <a href="<?= $pageUrl ?>">
+                                        <a href="<?= $pageUrl ?>"
+                                            data-cw-type="<?= htmlspecialchars(strtolower(trim((string) ($item['item_type'] ?? '')))) ?>">
                                             <div class="module-progress">
                                                 <div class="module-parent">
                                                     <div class="module-icon"><i class="fa fa-layer-group"></i></div>
@@ -301,10 +359,11 @@
                                                 <div class="module-date"
                                                     style="display:flex; justify-content:space-between; align-items:center;">
                                                     <p style="margin:0;">Date Received: <?= $date ?></p>
+
                                                     <?php if (isset($item['points_earned']) && $item['points_earned'] !== null): ?>
                                                         <?php
                                                         $percent = $item['total_points'] > 0 ? ($item['points_earned'] / $item['total_points']) * 100 : 0;
-                                                        $scoreColor = $percent >= 75 ? '#4CAF7D' : '#C82525';
+                                                        $scoreColor = $percent >= 75 ? 'var(--text-bright)' : 'var(--text-bright)';
                                                         ?>
                                                         <p style="margin:0; font-weight:700;">
                                                             <span
@@ -312,18 +371,24 @@
                                                             <span style="color:var(--text-bright);"> /
                                                                 <?= (int) $item['total_points'] ?></span>
                                                         </p>
+                                                    <?php elseif ($isOverdue): ?>
+                                                        <p class="overdue-label">Overdue</p>
                                                     <?php endif; ?>
                                                 </div>
                                             </div>
                                         </a>
                                     <?php endforeach; ?>
+                                    <p id="classwork-empty-msg"
+                                        style="display:none; color:#aaa; padding:2rem; font-size:14px; text-align:center;">
+                                        No classwork in this type yet.
+                                    </p>
                                 <?php else: ?>
                                     <p style="color:#aaa; padding:2rem; font-size:14px; text-align:center;">No assignments yet.</p>
                                 <?php endif; ?>
-                            </div>
+                            </div><!-- /subject-tab-classwork -->
 
-                        </div>
-                    </div>
+                        </div><!-- /module-parent-progress -->
+                    </div><!-- /parent -->
 
                     <?php
                 else:
@@ -344,8 +409,8 @@
                 </div>
             <?php endif; ?>
 
-        </div>
-    </div>
+        </div><!-- /rightbar -->
+    </div><!-- /container-fluid -->
 
     <script>
         (function typewriter() {
@@ -395,7 +460,7 @@
 
         // STREAM FILTER
         function filterStream(type, btn) {
-            document.querySelectorAll('.stream-chip').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('#subject-tab-stream .stream-chip').forEach(c => c.classList.remove('active'));
             btn.classList.add('active');
 
             const items = document.querySelectorAll('#subject-tab-stream a[data-feed-type]');
@@ -410,6 +475,55 @@
             const empty = document.getElementById('stream-empty-msg');
             if (empty) empty.style.display = visible === 0 ? 'block' : 'none';
         }
+
+        // CLASSWORK FILTER (by type)
+        function filterClasswork(type, btn) {
+            document.querySelectorAll('#subject-tab-classwork .stream-chip').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+
+            const items = document.querySelectorAll('#subject-tab-classwork a[data-cw-type]');
+            let visible = 0;
+
+            items.forEach(item => {
+                const show = type === 'all' || item.dataset.cwType === type;
+                item.style.display = show ? 'block' : 'none';
+                if (show) visible++;
+            });
+
+            const empty = document.getElementById('classwork-empty-msg');
+            if (empty) empty.style.display = visible === 0 ? 'block' : 'none';
+        }
+
+        // CHIP ROW ARROWS (shown only when the row can scroll)
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.chip-scroll').forEach(function (wrap) {
+                const bar = wrap.querySelector('.stream-filter-bar');
+                const left = wrap.querySelector('.chip-arrow.left');
+                const right = wrap.querySelector('.chip-arrow.right');
+                if (!bar || !left || !right) return;
+
+                function update() {
+                    const max = bar.scrollWidth - bar.clientWidth;
+                    left.classList.toggle('show', bar.scrollLeft > 4);
+                    right.classList.toggle('show', max > 4 && bar.scrollLeft < max - 4);
+                }
+
+                left.addEventListener('click', function () {
+                    bar.scrollBy({ left: -180, behavior: 'smooth' });
+                });
+                right.addEventListener('click', function () {
+                    bar.scrollBy({ left: 180, behavior: 'smooth' });
+                });
+
+                bar.addEventListener('scroll', update, { passive: true });
+                window.addEventListener('resize', update);
+
+                // also fires when a hidden tab becomes visible
+                if ('ResizeObserver' in window) new ResizeObserver(update).observe(bar);
+
+                update();
+            });
+        });
     </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>

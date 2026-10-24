@@ -14,8 +14,7 @@
 <body>
     <div class="container-fluid p-0">
 
-        <?php include("../teacher_folder/sidebar.php") ?>
-        <?php include("../teacher_folder/teacher_offcanvas.php"); ?>
+        <?php include("../admin_folder/sidebar.php") ?>
 
         <div class="rightbar">
             <main class="main">
@@ -23,16 +22,10 @@
                 <!-- Page header -->
                 <div class="pr-header">
                     <div class="welcome-nav-text">
-                        <?php include("../components/burder-button.php"); ?>
                         <div class="welcome-nav-text-sub">
                             <h1>Password Requests</h1>
                             <p>Students who forgot their password. Confirm it is really the student before approving.
                             </p>
-                        </div>
-                    </div>
-                    <div class="header-nav-acc">
-                        <div class="welcome-nav-acc">
-                            <?php include("../components/navbar2.php"); ?>
                         </div>
                     </div>
                     <!-- <div class="pr-count">

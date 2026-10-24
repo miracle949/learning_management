@@ -4929,18 +4929,6 @@ class Teacher extends Model
         }
 
         // Student password reset requests (still pending only).
-        // Added to $masterItems so the 15-item cap on submissions never hides them.
-        foreach ($this->getPasswordResetRequests($teacherId, true, 20) as $r) {
-            $masterItems[] = [
-                'key' => 'pr:' . (int) $r['id'],
-                'kind' => 'password_request',
-                'title' => $r['student_name'] . ' requested a password reset',
-                'text' => 'LRN ' . $r['student_LRN'] . ' is asking for a new password. Confirm it is really the student before approving.',
-                'subject' => trim(($r['grade_name'] ?? '') . ' - ' . ($r['section_name'] ?? ''), ' -'),
-                'date' => $r['requested_at'],
-                'link' => '/learning_management/public/?url=password_requests',
-            ];
-        }
 
         // New submissions: ungraded work + every quiz/exam (those are auto-graded)
         $stmt = $this->db->prepare("

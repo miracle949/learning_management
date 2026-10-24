@@ -26,9 +26,10 @@
     --text-dim: #4a6080;
     --accent-gold: #cc7700;
     --danger-red: #cc2244;
-    --bg-main: #ffffff;
+    --deep-navy: #ffffff;
     --bg-section-alt: #f0f5fc;
     --panel-bg: #f5f7fb;
+    --border: rgba(0, 100, 200, 0.18);
 }
 
 html {
@@ -168,17 +169,23 @@ html {
 }
 
 .container-fluid nav .nav-menu button {
-    background: none;
-    border: none;
-    display: flex;
+    background-color: var(--deep-navy);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-weight: 600;
+    outline: none;
+    width: 43px;
+    height: 43px;
+    border-radius: 10px;
+    font-size: 17px;
+    /* display: none; */
     justify-content: center;
     align-items: center;
-    padding: 0;
 }
 
-.container-fluid nav .nav-menu .fa {
+/* .container-fluid nav .nav-menu .fa {
     font-size: 23px;
-}
+} */
 
 /* ── HERO ── */
 
@@ -2781,7 +2788,7 @@ html {
     }
 
     .container-fluid nav {
-        padding: 1rem;
+        padding: 1rem 1.5rem;
     }
 
     .container-fluid nav .nav-logo {
@@ -2789,12 +2796,14 @@ html {
     }
 
     .container-fluid nav .nav-logo img {
-        width: 40px;
-        height: 40px;
+        /* width: 40px;
+        height: 40px; */
+        width: 34px;
+        height: 34px;
     }
 
     .container-fluid nav .nav-logo h3 {
-        font-size: 18px;
+        font-size: 17px;
     }
 
     .hero-content {

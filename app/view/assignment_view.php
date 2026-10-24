@@ -1771,7 +1771,7 @@
                                                 $percent = $assignment['points'] > 0
                                                     ? ($shownScore / $assignment['points']) * 100
                                                     : 0;
-                                                $scoreColor = $percent >= 75 ? '#ffffff' : '#cc2244';
+                                                $scoreColor = $percent >= 75 ? '#ffffff' : '#ffffff';
                                                 ?>
                                                 <span style="color:<?= $scoreColor ?>; font-size:13.5px; font-weight:700;">
                                                     <?= $shownScore ?>

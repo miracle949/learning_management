@@ -40,7 +40,7 @@ if (!empty($assignment['due_date'])) {
         }
 
         body {
-            background: var(--bg-section-alt, #f0f5fc);
+            background-image: radial-gradient(circle at 15% 0%, rgba(0, 119, 204, 0.06), transparent 45%), radial-gradient(circle at 100% 30%, rgba(85, 51, 204, 0.06), transparent 40%), repeating-linear-gradient(0deg, rgba(0, 100, 200, 0.035) 0px, rgba(0, 100, 200, 0.035) 1px, transparent 1px, transparent 42px), repeating-linear-gradient(90deg, rgba(0, 100, 200, 0.035) 0px, rgba(0, 100, 200, 0.035) 1px, transparent 1px, transparent 42px);
             color: var(--text-bright);
             position: relative;
             /* display: flex;
@@ -59,8 +59,9 @@ if (!empty($assignment['due_date'])) {
             color: #ffffff;
         } */
 
-        .qz-topbar{
-            padding: 28px;  
+        .qz-topbar {
+            /* padding: 28px; */
+            padding: 1.8rem;
         }
 
         /* .qz-back {
@@ -156,7 +157,9 @@ if (!empty($assignment['due_date'])) {
             /* padding: 32px 20px 48px; */
             /* padding: 0 20px 48px; */
             /* padding: 48px 20px 48px; */
-            padding: 0 20px 48px;
+            /* padding: 0 20px 48px; */
+            /* padding: 0 20px 20px; */
+            padding: 0 1.8rem 1.8rem;
             /* padding: 0 20px 0; */
         }
 
@@ -695,27 +698,104 @@ if (!empty($assignment['due_date'])) {
         }
 
         /* ── answer review ── */
-        .rv-list {
-            list-style: none;
-            padding: 0;
-            margin: 22px 0 0;
-            display: none;
-            gap: 14px;
+        /* ── Offcanvas (answer review) ── */
+        .oc-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .45);
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .25s ease, visibility .25s ease;
         }
 
-        .rv-list.open {
-            display: grid;
+        .oc-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .oc-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100%;
+            width: 520px;
+            max-width: 100%;
+            background: #ffffff;
+            z-index: 10001;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -12px 0 40px rgba(0, 0, 0, .18);
+            transform: translateX(100%);
+            transition: transform .3s ease;
+        }
+
+        .oc-panel.open {
+            transform: translateX(0);
+        }
+
+        .oc-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 18px 20px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .oc-head h5 {
+            font-family: "Orbitron", sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .oc-head small {
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .oc-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--text-dim);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .oc-close:hover {
+            color: var(--text-bright);
+            border-color: var(--cyan-dim, rgba(0, 119, 204, .3));
+        }
+
+        .oc-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px 28px;
+            background: var(--bg-section-alt, #f0f5fc);
+        }
+
+        body.oc-lock {
+            overflow: hidden;
         }
 
         .rv-filter {
-            display: none;
+            display: flex;
             gap: 6px;
-            margin-top: 22px;
             flex-wrap: wrap;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
         }
 
-        .rv-filter.open {
-            display: flex;
+        .rv-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 14px;
         }
 
         .rv-filter button {
@@ -831,7 +911,8 @@ if (!empty($assignment['due_date'])) {
 
         @media (max-width: 640px) {
             .qz-topbar {
-                padding: 12px 16px;
+                /* padding: 12px 16px; */
+                padding: 1.5rem;
                 flex-wrap: wrap;
             }
 
@@ -854,6 +935,10 @@ if (!empty($assignment['due_date'])) {
 
             .qz-qtext {
                 font-size: 16px;
+            }
+
+            .qz-main {
+                padding: 0 1.5rem 1.5rem;
             }
         }
     </style>
@@ -937,59 +1022,76 @@ if (!empty($assignment['due_date'])) {
                     </div> -->
             </div>
 
-            <!-- ── Answer review ── -->
-            <div class="rv-filter" id="rvFilter">
-                <button type="button" class="active" data-f="all">All (<?= $rTotal ?>)</button>
-                <button type="button" data-f="ok">Correct (<?= $rScore ?>)</button>
-                <button type="button" data-f="bad">Wrong (<?= $rWrong ?>)</button>
-            </div>
+            <!-- ── Answer review (offcanvas) ── -->
+            <div class="oc-backdrop" id="ocBackdrop"></div>
 
-            <ol class="rv-list" id="rvList">
-                <?php foreach ($quizReview as $i => $q):
-                    $picked = $q['student_answer'] ?? null;
-                    $correct = $q['correct_answer'] ?? null;
-                    $isOk = (int) ($q['is_correct'] ?? 0) === 1;
-                    ?>
-                    <li class="rv-q <?= $isOk ? 'ok' : 'bad' ?>" data-r="<?= $isOk ? 'ok' : 'bad' ?>">
-                        <div class="rv-head">
-                            <div class="qz-qnum" style="margin:0;">Question <?= $i + 1 ?></div>
-                            <span class="rv-tag">
-                                <i class="fa <?= $isOk ? 'fa-check' : 'fa-xmark' ?>"></i>
-                                <?= $isOk ? 'Correct' : 'Wrong' ?>
-                            </span>
-                        </div>
-                        <div class="qz-qtext" style="font-size:16px;margin-bottom:0;">
-                            <?= htmlspecialchars($q['question']) ?>
-                        </div>
+            <aside class="oc-panel" id="ocPanel" role="dialog" aria-modal="true" aria-labelledby="ocTitle"
+                aria-hidden="true">
+                <div class="oc-head">
+                    <div>
+                        <h5 id="ocTitle">Answer review</h5>
+                        <small><?= $rScore ?> correct · <?= $rWrong ?> wrong · <?= $rTotal ?> questions</small>
+                    </div>
+                    <button type="button" class="oc-close" id="ocClose" aria-label="Close">
+                        <i class="fa fa-xmark"></i>
+                    </button>
+                </div>
 
-                        <div class="rv-choices">
-                            <?php foreach (['a', 'b', 'c', 'd'] as $L):
-                                if (($q['choice_' . $L] ?? '') === '')
-                                    continue;
-                                $cls = '';
-                                $note = '';
-                                if ($L === $correct) {
-                                    $cls = 'correct';
-                                    $note = $L === $picked ? 'Your answer · Correct' : 'Correct answer';
-                                } elseif ($L === $picked) {
-                                    $cls = 'wrong';
-                                    $note = 'Your answer';
-                                }
-                                ?>
-                                <div class="rv-choice <?= $cls ?>">
-                                    <span class="qz-letter"><?= strtoupper($L) ?></span>
-                                    <span><?= htmlspecialchars($q['choice_' . $L]) ?></span>
-                                    <?php if ($note): ?>
-                                        <span class="rv-note">
-                                            <i class="fa <?= $cls === 'correct' ? 'fa-check' : 'fa-xmark' ?>"></i> <?= $note ?>
-                                        </span>
-                                    <?php endif; ?>
+                <div class="rv-filter" id="rvFilter">
+                    <button type="button" class="active" data-f="all">All (<?= $rTotal ?>)</button>
+                    <button type="button" data-f="ok">Correct (<?= $rScore ?>)</button>
+                    <button type="button" data-f="bad">Wrong (<?= $rWrong ?>)</button>
+                </div>
+
+                <div class="oc-body">
+                    <ol class="rv-list" id="rvList">
+                        <?php foreach ($quizReview as $i => $q):
+                            $picked = $q['student_answer'] ?? null;
+                            $correct = $q['correct_answer'] ?? null;
+                            $isOk = (int) ($q['is_correct'] ?? 0) === 1;
+                            ?>
+                            <li class="rv-q <?= $isOk ? 'ok' : 'bad' ?>" data-r="<?= $isOk ? 'ok' : 'bad' ?>">
+                                <div class="rv-head">
+                                    <div class="qz-qnum" style="margin:0;">Question <?= $i + 1 ?></div>
+                                    <span class="rv-tag">
+                                        <i class="fa <?= $isOk ? 'fa-check' : 'fa-xmark' ?>"></i>
+                                        <?= $isOk ? 'Correct' : 'Wrong' ?>
+                                    </span>
                                 </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
+                                <div class="qz-qtext" style="font-size:16px;margin-bottom:0;">
+                                    <?= htmlspecialchars($q['question']) ?>
+                                </div>
+
+                                <div class="rv-choices">
+                                    <?php foreach (['a', 'b', 'c', 'd'] as $L):
+                                        if (($q['choice_' . $L] ?? '') === '')
+                                            continue;
+                                        $cls = '';
+                                        $note = '';
+                                        if ($L === $correct) {
+                                            $cls = 'correct';
+                                            $note = $L === $picked ? 'Your answer · Correct' : 'Correct answer';
+                                        } elseif ($L === $picked) {
+                                            $cls = 'wrong';
+                                            $note = 'Your answer';
+                                        }
+                                        ?>
+                                        <div class="rv-choice <?= $cls ?>">
+                                            <span class="qz-letter"><?= strtoupper($L) ?></span>
+                                            <span><?= htmlspecialchars($q['choice_' . $L]) ?></span>
+                                            <?php if ($note): ?>
+                                                <span class="rv-note">
+                                                    <i class="fa <?= $cls === 'correct' ? 'fa-check' : 'fa-xmark' ?>"></i> <?= $note ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                </div>
+            </aside>
 
         <?php else: ?>
 
@@ -1081,19 +1183,37 @@ if (!empty($assignment['due_date'])) {
 
     <?php if ($quizAttempt): ?>
         <script>
-            // ── Result screen: show/hide the answer review + filter ──
+            // ── Result screen: answer review offcanvas ──
             (function () {
                 const btn = document.getElementById('rvToggle');
+                const panel = document.getElementById('ocPanel');
+                const backdrop = document.getElementById('ocBackdrop');
+                const closeBtn = document.getElementById('ocClose');
                 const list = document.getElementById('rvList');
                 const filter = document.getElementById('rvFilter');
-                if (!btn || !list) return;
+                if (!btn || !panel) return;
 
-                btn.addEventListener('click', () => {
-                    const open = !list.classList.contains('open');
-                    list.classList.toggle('open', open);
-                    filter.classList.toggle('open', open);
-                    btn.querySelector('span').textContent = open ? 'Hide answers' : 'See correct & wrong answers';
-                    if (open) filter.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                function openPanel() {
+                    panel.classList.add('open');
+                    backdrop.classList.add('open');
+                    panel.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('oc-lock');
+                    closeBtn.focus();
+                }
+
+                function closePanel() {
+                    panel.classList.remove('open');
+                    backdrop.classList.remove('open');
+                    panel.setAttribute('aria-hidden', 'true');
+                    document.body.classList.remove('oc-lock');
+                    btn.focus();
+                }
+
+                btn.addEventListener('click', openPanel);
+                closeBtn.addEventListener('click', closePanel);
+                backdrop.addEventListener('click', closePanel);
+                document.addEventListener('keydown', e => {
+                    if (e.key === 'Escape' && panel.classList.contains('open')) closePanel();
                 });
 
                 filter.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
@@ -1101,6 +1221,7 @@ if (!empty($assignment['due_date'])) {
                     list.querySelectorAll('.rv-q').forEach(q => {
                         q.style.display = (b.dataset.f === 'all' || q.dataset.r === b.dataset.f) ? '' : 'none';
                     });
+                    panel.querySelector('.oc-body').scrollTo({ top: 0 });
                 }));
             })();
         </script>

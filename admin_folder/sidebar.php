@@ -1,5 +1,15 @@
 <?php
 $current_url = isset($_GET['url']) ? $_GET['url'] : 'admin';
+
+$prPending = 0;
+try {
+    if (!class_exists('Admin')) {
+        require_once "../app/models/Admin.php";
+    }
+    $prPending = (new Admin())->countPendingStudentPasswordRequests();
+} catch (\Throwable $e) {
+    $prPending = 0;
+}
 ?>
 <div class="sidebar">
     <div class="sidebar-logo">
@@ -57,6 +67,18 @@ $current_url = isset($_GET['url']) ? $_GET['url'] : 'admin';
                 <a href="/learning_management/public/?url=subject_access" class="text-decoration-none">
                     <i class="fa fa-unlock-keyhole"></i>
                     <span>Subject Access</span>
+                </a>
+            </li>
+
+            <li class="<?= $current_url === 'password_requests' ? 'active' : '' ?>">
+                <a href="/learning_management/public/?url=password_requests" class="text-decoration-none">
+                    <i class="fa fa-key"></i>
+                    <span>Password Reset</span>
+                    <?php if ($prPending > 0): ?>
+                        <span class="pr-badge">
+                            <?= (int) $prPending ?>
+                        </span>
+                    <?php endif; ?>
                 </a>
             </li>
 

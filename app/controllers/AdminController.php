@@ -290,6 +290,66 @@ class AdminController
         exit;
     }
 
+    // ============================================================
+// STUDENT PASSWORD REQUESTS (admin approves / rejects)
+// ============================================================
+    public function studentPasswordRequests()
+    {
+        date_default_timezone_set('Asia/Manila');
+
+        if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+            header("Location: ?url=login");
+            exit;
+        }
+
+        $this->adminModel->ensurePasswordResetSchema();
+
+        $requests = $this->adminModel->getStudentPasswordRequests(true);
+        $history = $this->adminModel->getStudentPasswordRequests(false, 20);
+        $pendingCount = count($requests);
+
+        extract(compact('requests', 'history', 'pendingCount'));
+
+        require "../admin_folder/password_requests.php";
+    }
+
+    public function approveStudentPasswordReset()
+    {
+        $this->adminJsonGuard();
+
+        $requestId = (int) ($_POST['request_id'] ?? 0);
+        $result = $requestId
+            ? $this->adminModel->approveStudentPasswordReset($requestId, (int) $_SESSION['user_id'])
+            : null;
+
+        if (!$result) {
+            echo json_encode(['success' => false, 'message' => 'This request is no longer available.']);
+            exit;
+        }
+
+        echo json_encode([
+            'success' => true,
+            'student_name' => $result['student_name'],
+            'lrn' => $result['lrn'],
+            'temp_password' => $result['temp_password'],
+        ]);
+        exit;
+    }
+
+    public function rejectStudentPasswordReset()
+    {
+        $this->adminJsonGuard();
+
+        $requestId = (int) ($_POST['request_id'] ?? 0);
+        $ok = $requestId
+            && $this->adminModel->rejectStudentPasswordReset($requestId, (int) $_SESSION['user_id']);
+
+        echo json_encode($ok
+            ? ['success' => true]
+            : ['success' => false, 'message' => 'This request is no longer available.']);
+        exit;
+    }
+
     // Admin resets a teacher directly (no request needed)
     public function resetTeacherPasswordDirect()
     {

@@ -217,19 +217,20 @@ class Admin extends Model
             // 2) the teacher's decision
             if (!$pending && !empty($r['handled_at'])) {
                 $approved = $r['status'] === 'approved';
-                $handler = $r['handler_name'] ?: 'A teacher';
+                $handler = $r['handler_name'] ?: 'An admin';
 
                 $logs[] = [
                     'action' => $approved ? 'password_reset_approved' : 'password_reset_rejected',
                     'description' => $handler . ($approved ? ' approved' : ' rejected') . ' the password reset request of '
                         . $r['student_name'] . $section,
-                    'role' => 'teacher',
+                    'role' => 'admin',
                     'user_name' => $handler,
                     'target' => 'tbl_password_reset_requests',
                     'status' => $approved ? 'Success' : 'Flagged',
                     'created_at' => $r['handled_at'],
                 ];
             }
+
         }
         return $logs;
     }
@@ -1052,6 +1053,142 @@ class Admin extends Model
             'username' => $t['username'],
             'temp_password' => self::TEACHER_DEFAULT_PASSWORD,
         ];
+    }
+
+    // ============================================================
+// STUDENT PASSWORD RESET REQUESTS (admin approves / rejects)
+// ============================================================
+    public function ensurePasswordResetSchema(): void
+    {
+        if (!empty($_SESSION['_prt_schema_ok'])) {
+            return;
+        }
+        try {
+            $this->db->query("
+            CREATE TABLE IF NOT EXISTS tbl_password_reset_requests (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                student_id INT NOT NULL,
+                section_id INT NOT NULL DEFAULT 0,
+                status VARCHAR(15) NOT NULL DEFAULT 'pending',
+                requested_ip VARCHAR(45) NULL,
+                requested_at DATETIME NOT NULL,
+                handled_by INT NULL,
+                handled_at DATETIME NULL,
+                INDEX idx_section_status (section_id, status),
+                INDEX idx_student_status (student_id, status)
+            )
+        ");
+            $_SESSION['_prt_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensurePasswordResetSchema] ' . $e->getMessage());
+        }
+    }
+
+    // Pending (oldest first) or history (newest first) — ALL sections
+    public function getStudentPasswordRequests(bool $pending = true, int $limit = 100): array
+    {
+        $this->ensurePasswordResetSchema();
+
+        $statusSql = $pending ? "r.status = 'pending'" : "r.status <> 'pending'";
+        $order = $pending ? "r.requested_at ASC" : "r.handled_at DESC";
+
+        $stmt = $this->db->prepare("
+        SELECT r.id, r.status, r.requested_at, r.handled_at,
+               u.name AS student_name, st.student_LRN,
+               gl.name AS grade_name, sec.section_name
+        FROM tbl_password_reset_requests r
+        JOIN tbl_students st ON st.id = r.student_id
+        JOIN tbl_users u     ON u.id  = r.user_id
+        LEFT JOIN tbl_sections sec   ON sec.id = r.section_id
+        LEFT JOIN tbl_grade_level gl ON gl.id  = sec.grade_level_id
+        WHERE $statusSql
+        ORDER BY $order
+        LIMIT ?
+    ");
+        $stmt->bind_param("i", $limit);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function countPendingStudentPasswordRequests(): int
+    {
+        $this->ensurePasswordResetSchema();
+        $res = $this->db->query("SELECT COUNT(*) AS total FROM tbl_password_reset_requests WHERE status = 'pending'");
+        return (int) ($res->fetch_assoc()['total'] ?? 0);
+    }
+
+    // Returns ['student_name','lrn','temp_password'] or null if already handled.
+    public function approveStudentPasswordReset(int $requestId, int $adminUserId): ?array
+    {
+        $this->ensurePasswordResetSchema();
+
+        $this->db->begin_transaction();
+        try {
+            $stmt = $this->db->prepare("
+            SELECT r.id, r.user_id, u.name AS student_name, st.student_LRN
+            FROM tbl_password_reset_requests r
+            JOIN tbl_students st ON st.id = r.student_id
+            JOIN tbl_users u     ON u.id  = r.user_id AND u.role = 'student'
+            WHERE r.id = ? AND r.status = 'pending'
+            LIMIT 1 FOR UPDATE
+        ");
+            $stmt->bind_param("i", $requestId);
+            $stmt->execute();
+            $req = $stmt->get_result()->fetch_assoc();
+            if (!$req) {
+                $this->db->rollback();
+                return null;
+            }
+
+            $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+            $temp = '';
+            for ($i = 0; $i < 8; $i++) {
+                $temp .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+            $hash = password_hash($temp, PASSWORD_DEFAULT);
+
+            $userId = (int) $req['user_id'];
+            $upd = $this->db->prepare("
+            UPDATE tbl_users SET password = ?, password_changed_at = NULL
+            WHERE id = ? AND role = 'student'
+        ");
+            $upd->bind_param("si", $hash, $userId);
+            $upd->execute();
+
+            $done = $this->db->prepare("
+            UPDATE tbl_password_reset_requests
+            SET status = 'approved', handled_by = ?, handled_at = NOW()
+            WHERE id = ? AND status = 'pending'
+        ");
+            $done->bind_param("ii", $adminUserId, $requestId);
+            $done->execute();
+
+            $this->db->commit();
+
+            return [
+                'student_name' => $req['student_name'],
+                'lrn' => $req['student_LRN'],
+                'temp_password' => $temp,
+            ];
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            error_log('[approveStudentPasswordReset] ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    public function rejectStudentPasswordReset(int $requestId, int $adminUserId): bool
+    {
+        $this->ensurePasswordResetSchema();
+        $stmt = $this->db->prepare("
+        UPDATE tbl_password_reset_requests
+        SET status = 'rejected', handled_by = ?, handled_at = NOW()
+        WHERE id = ? AND status = 'pending'
+    ");
+        $stmt->bind_param("ii", $adminUserId, $requestId);
+        $stmt->execute();
+        return $stmt->affected_rows === 1;
     }
 
     public function rejectTeacherPasswordRequest(int $requestId, int $adminUserId): bool
