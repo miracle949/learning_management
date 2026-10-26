@@ -1492,12 +1492,16 @@ class TeacherController
                 $lessonNumber = $existingLesCount + $lesIdx + 1;
                 $numberedLesTitle = 'Lesson ' . $lessonNumber . ': ' . trim($lesTitle);
 
+                $isVisible = isset($_POST['lesson_visible'][$modIdx][$lesIdx]) ? 1 : 0;
+
                 $lesResult = $teacherModel->insertLesson(
                     $interactiveModuleId,
                     $numberedLesTitle,
                     trim($lessonTopics[$lesIdx] ?? ''),
-                    ''
+                    '',
+                    $isVisible
                 );
+
                 $lessonId = $lesResult['id'] ?? null;
                 if (!$lessonId)
                     continue;
@@ -2126,9 +2130,10 @@ class TeacherController
                 $numberedLesson = 'Lesson ' . $position . ': ' . $lesTitle;
                 $topic = trim($lessonTopics[$lesIdx] ?? '');
                 $lid = (int) ($lessonIds[$lesIdx] ?? 0);
+                $isVisible = isset($_POST['lesson_visible'][0][$lesIdx]) ? 1 : 0;
 
                 if ($lid && in_array($lid, $existingIds, true)) {
-                    $teacherModel->updateLessonInfo($lid, $moduleId, $numberedLesson, $topic);
+                    $teacherModel->updateLessonInfo($lid, $moduleId, $numberedLesson, $topic, $isVisible);
 
                     // content untouched in the modal → leave its rows alone
                     if (($dirtyFlags[$lesIdx] ?? '1') !== '1')
@@ -2136,7 +2141,7 @@ class TeacherController
 
                     $teacherModel->deleteLessonContents($lid);
                 } else {
-                    $lid = $teacherModel->addLessonToModule($moduleId, $numberedLesson, $topic);
+                    $lid = $teacherModel->addLessonToModule($moduleId, $numberedLesson, $topic, $isVisible);
                 }
 
                 $this->saveLessonBlocks(

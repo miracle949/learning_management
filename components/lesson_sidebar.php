@@ -258,9 +258,8 @@ if (!empty($lessonId) && empty($lessonOutline[(int) $lessonId])) {
 
     .ls-side-head {
         padding: 24px 22px 20px;
-        border-bottom: 1px solid var(--ls-edge);
+        /* padding: 24px 12px 20px; */
         /* thin neon-cyan line on top */
-        box-shadow: inset 0 3px 0 var(--ls-cyan);
         flex-shrink: 0;
     }
 
@@ -373,6 +372,7 @@ if (!empty($lessonId) && empty($lessonOutline[(int) $lessonId])) {
         flex: 1;
         overflow-y: auto;
         padding: 16px 12px 30px;
+        border-top: 1px solid var(--border);
     }
 
     .ls-side-scroll::-webkit-scrollbar {
@@ -760,6 +760,24 @@ if (!empty($lessonId) && empty($lessonOutline[(int) $lessonId])) {
             display: none;
         }
     }
+
+    .ls-lesson.is-locked {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    .ls-lesson.is-locked .ls-lesson-sum {
+        cursor: not-allowed;
+    }
+
+    .ls-lesson.is-locked .ls-lesson-sum:hover {
+        background: transparent;
+    }
+
+    .ls-lesson.is-locked .ls-lesson-num {
+        background: #f1f5f9;
+        color: #94a3b8;
+    }
 </style>
 
 <input type="checkbox" id="lsSideToggle" class="ls-side-toggle" hidden>
@@ -805,6 +823,20 @@ if (!empty($lessonId) && empty($lessonOutline[(int) $lessonId])) {
             $pct = $partsTotal ? (int) round($partsDone / $partsTotal * 100) : ($isDone ? 100 : 0);
             $rawTitle = preg_replace('/^Lesson\s*\d+\s*:\s*/i', '', $l['title']);
             $lessonUrl = lUrl($subject, $moduleId, $lid);
+
+            $isLocked = !empty($lockedLessons[$lid] ?? false);
+            if ($isLocked): ?>
+                <div class="ls-lesson is-locked" aria-disabled="true" title="Locked by your teacher">
+                    <div class="ls-lesson-sum">
+                        <span class="ls-lesson-num"><i class="fa fa-lock"></i></span>
+                        <span class="ls-lesson-info">
+                            <span class="ls-lesson-title">Lesson <?= $i + 1 ?>: <?= htmlspecialchars($rawTitle) ?></span>
+                            <span class="ls-lesson-meta">Locked by your teacher</span>
+                        </span>
+                    </div>
+                </div>
+                <?php continue;
+            endif;
 
             // First unfinished part of the open lesson
             $currentIdx = null;

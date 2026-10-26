@@ -161,6 +161,9 @@ function renderEditForm(mod) {
         lessonEl.querySelector('.lesson-title-input').value = lesson.title || '';
         lessonEl.querySelector('.lesson-topic-input').value = lesson.topic || '';
 
+        lessonEl.querySelector('.lesson-visible-input').checked = Number(lesson.is_visible) !== 0;
+        syncLessonLock(lessonEl); 
+
         const blockList = lessonEl.querySelector('.block-list');
         (lesson.blocks || []).forEach(b => {
             if (!BLOCK_META[b.type]) return; // unknown/legacy type — skip
@@ -380,6 +383,7 @@ function sanitizeRichText(html) {
    DIRTY TRACKING — only changed lessons get rebuilt
 ============================================================ */
 function markLessonDirty(target) {
+    if (target.closest('.lesson-visibility')) return;   // NEW
     const lessonEl = target.closest('#editModuleForm .lesson-item');
     if (lessonEl) lessonEl.dataset.dirty = '1';
 }
@@ -407,6 +411,9 @@ function renumberEditForm() {
         lessonEl.querySelector('.lesson-index-label').textContent = `Lesson ${lesIdx + 1}`;
         lessonEl.querySelector('.lesson-title-input').name = `lesson_title[0][${lesIdx}]`;
         lessonEl.querySelector('.lesson-topic-input').name = `lesson_topic[0][${lesIdx}]`;
+
+        const vis = lessonEl.querySelector('.lesson-visible-input');
+        if (vis) vis.name = `lesson_visible[0][${lesIdx}]`;
 
         let idInput = lessonEl.querySelector(':scope > input.lesson-id-input');
         if (!idInput) {

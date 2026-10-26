@@ -156,6 +156,81 @@
             margin-bottom: .75rem;
         }
 
+        /* ── Lesson "Show to students" switch ── */
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0.75rem 0 1rem;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+        }
+
+        /* hide the real checkbox but keep it in the form so it still submits */
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lesson-visible-input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+            margin: 0;
+            pointer-events: none;
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lv-switch {
+            display: block;
+            position: relative;
+            flex: 0 0 44px;
+            width: 44px;
+            height: 24px;
+            border-radius: 24px;
+            background: #cbd5e1;
+            transition: background .2s;
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lv-switch::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .3);
+            transition: transform .2s;
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lesson-visible-input:checked+.lv-switch {
+            background: var(--neon-cyan, #0077cc);
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lesson-visible-input:checked+.lv-switch::after {
+            transform: translateX(20px);
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lesson-visible-input:focus-visible+.lv-switch {
+            outline: 2px solid var(--neon-cyan, #0077cc);
+            outline-offset: 2px;
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lv-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.3;
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lv-text strong {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        :is(#createModuleModal, #editModuleModal) .lesson-visibility .lv-text small {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
         .navbar-bread {
             display: flex;
             justify-content: space-between;

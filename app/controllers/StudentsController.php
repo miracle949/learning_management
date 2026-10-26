@@ -615,8 +615,23 @@ class StudentsController
             }
         }
 
-        if (!$lessonId && !empty($lessons)) {
-            $lessonId = $lessons[0]['id'];
+        // Locked lessons (is_visible = 0) are shown but can't be opened
+        $lockedLessons = [];
+        foreach ($lessons as $l) {
+            if ((int) ($l['is_visible'] ?? 1) === 0) {
+                $lockedLessons[(int) $l['id']] = true;
+            }
+        }
+
+        // No lesson chosen, or a locked one typed into the URL → first unlocked lesson
+        if (!$lessonId || isset($lockedLessons[$lessonId])) {
+            $lessonId = 0;
+            foreach ($lessons as $l) {
+                if (!isset($lockedLessons[(int) $l['id']])) {
+                    $lessonId = (int) $l['id'];
+                    break;
+                }
+            }
         }
 
         if (

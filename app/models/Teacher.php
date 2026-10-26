@@ -1816,6 +1816,22 @@ class Teacher extends Model
         return $grouped;
     }
 
+    // tbl_lessons.is_visible: 1 = students can see the lesson, 0 = hidden
+    public function ensureLessonVisibilitySchema(): void
+    {
+        if (!empty($_SESSION['_lv_schema_ok']))
+            return;
+        try {
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_lessons LIKE 'is_visible'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_lessons ADD COLUMN is_visible TINYINT(1) NOT NULL DEFAULT 1");
+            }
+            $_SESSION['_lv_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensureLessonVisibilitySchema] ' . $e->getMessage());
+        }
+    }
+
     public function getLessonDragDropData($lessonId)
     {
         $stmt = $this->db->prepare("
@@ -1875,8 +1891,9 @@ class Teacher extends Model
 
     public function getLessonsByModule($interactiveModuleId)
     {
+        $this->ensureLessonVisibilitySchema();
         $stmt = $this->db->prepare("
-        SELECT id, title, topic FROM tbl_lessons
+        SELECT id, title, topic, is_visible FROM tbl_lessons
         WHERE interactive_module_id = ? ORDER BY id ASC
     ");
         $stmt->bind_param("i", $interactiveModuleId);
@@ -2256,13 +2273,14 @@ class Teacher extends Model
         return $row ? $row['id'] : null;
     }
 
-    public function insertLesson($interactiveModuleId, $title, $topic, $content)
+    public function insertLesson($interactiveModuleId, $title, $topic, $content, int $isVisible = 1)
     {
+        $this->ensureLessonVisibilitySchema();
         $existingId = $this->getLessonByTitle($interactiveModuleId, $title);
         if ($existingId)
             return ['id' => $existingId, 'existed' => true];
-        $stmt = $this->db->prepare("INSERT INTO tbl_lessons (interactive_module_id, title, topic, content) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("isss", $interactiveModuleId, $title, $topic, $content);
+        $stmt = $this->db->prepare("INSERT INTO tbl_lessons (interactive_module_id, title, topic, content, is_visible) VALUES (?, ?, ?, ?, ?)");
+        $stmt->bind_param("isssi", $interactiveModuleId, $title, $topic, $content, $isVisible);
         $stmt->execute();
         return ['id' => $this->db->insert_id, 'existed' => false];
     }
@@ -2867,10 +2885,7 @@ class Teacher extends Model
     public function getLessonById($lessonId)
     {
         $stmt = $this->db->prepare("
-        SELECT id, title, topic, content 
-        FROM tbl_lessons 
-        WHERE id = ? 
-        LIMIT 1
+        SELECT id, title, topic, content, is_visible FROM tbl_lessons WHERE id = ? LIMIT 1
     ");
         $stmt->bind_param("i", $lessonId);
         $stmt->execute();
@@ -4491,6 +4506,7 @@ class Teacher extends Model
                 'id' => (int) $l['id'],
                 'title' => $lessonTitle,
                 'topic' => $l['topic'] ?? '',
+                'is_visible' => (int) ($l['is_visible'] ?? 1),   // NEW
                 'blocks' => $this->getLessonBlocksForEdit((int) $l['id']),
             ];
         }
@@ -4669,26 +4685,28 @@ class Teacher extends Model
         return $stmt->execute();
     }
 
-    public function updateLessonInfo(int $lessonId, int $moduleId, string $title, string $topic): bool
+    public function updateLessonInfo(int $lessonId, int $moduleId, string $title, string $topic, int $isVisible = 1): bool
     {
+        $this->ensureLessonVisibilitySchema();
         $stmt = $this->db->prepare("
-            UPDATE tbl_lessons
-            SET title = ?, topic = ?
-            WHERE id = ? AND interactive_module_id = ?
-        ");
-        $stmt->bind_param("ssii", $title, $topic, $lessonId, $moduleId);
+        UPDATE tbl_lessons
+        SET title = ?, topic = ?, is_visible = ?
+        WHERE id = ? AND interactive_module_id = ?
+    ");
+        $stmt->bind_param("ssiii", $title, $topic, $isVisible, $lessonId, $moduleId);
         return $stmt->execute();
     }
 
     // Plain insert (no title de-duplication like insertLesson())
-    public function addLessonToModule(int $moduleId, string $title, string $topic): int
+    public function addLessonToModule(int $moduleId, string $title, string $topic, int $isVisible = 1): int
     {
+        $this->ensureLessonVisibilitySchema();
         $content = '';
         $stmt = $this->db->prepare("
-            INSERT INTO tbl_lessons (interactive_module_id, title, topic, content)
-            VALUES (?, ?, ?, ?)
-        ");
-        $stmt->bind_param("isss", $moduleId, $title, $topic, $content);
+        INSERT INTO tbl_lessons (interactive_module_id, title, topic, content, is_visible)
+        VALUES (?, ?, ?, ?, ?)
+    ");
+        $stmt->bind_param("isssi", $moduleId, $title, $topic, $content, $isVisible);
         $stmt->execute();
         return (int) $this->db->insert_id;
     }

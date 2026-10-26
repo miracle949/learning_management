@@ -1040,12 +1040,13 @@ class Students extends Model
 
     public function getIMLessons($interactiveModuleId)
     {
+        $this->ensureLessonVisibilitySchema();
         $stmt = $this->db->prepare("
-            SELECT id, title, topic
-            FROM tbl_lessons
-            WHERE interactive_module_id = ?
-            ORDER BY id ASC
-        ");
+        SELECT id, title, topic, is_visible
+        FROM tbl_lessons
+        WHERE interactive_module_id = ?
+        ORDER BY id ASC
+    ");
         $stmt->bind_param("i", $interactiveModuleId);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -1071,16 +1072,17 @@ class Students extends Model
 
     public function getIMLessonsWithCounts($interactiveModuleId)
     {
+        $this->ensureLessonVisibilitySchema();
         $stmt = $this->db->prepare("
-            SELECT
-                l.id, l.title, l.topic,
-                (SELECT COUNT(*) FROM tbl_interactive_contents WHERE lesson_id = l.id AND type = 'activity')  AS activity_count,
-                (SELECT COUNT(*) FROM tbl_interactive_contents WHERE lesson_id = l.id AND type = 'quiz')      AS quiz_count,
-                (SELECT COUNT(*) FROM tbl_interactive_contents WHERE lesson_id = l.id AND type = 'flashcard') AS flashcard_count
-            FROM tbl_lessons l
-            WHERE l.interactive_module_id = ?
-            ORDER BY l.id ASC
-        ");
+        SELECT
+            l.id, l.title, l.topic, l.is_visible,
+            (SELECT COUNT(*) FROM tbl_interactive_contents WHERE lesson_id = l.id AND type = 'activity')  AS activity_count,
+            (SELECT COUNT(*) FROM tbl_interactive_contents WHERE lesson_id = l.id AND type = 'quiz')      AS quiz_count,
+            (SELECT COUNT(*) FROM tbl_interactive_contents WHERE lesson_id = l.id AND type = 'flashcard') AS flashcard_count
+        FROM tbl_lessons l
+        WHERE l.interactive_module_id = ?
+        ORDER BY l.id ASC
+    ");
         $stmt->bind_param("i", $interactiveModuleId);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -1088,8 +1090,9 @@ class Students extends Model
 
     public function getIMLessonById($lessonId)
     {
+        $this->ensureLessonVisibilitySchema();
         $stmt = $this->db->prepare("
-        SELECT l.id, l.title, l.topic,
+        SELECT l.id, l.title, l.topic, l.is_visible,
                im.id AS module_id, im.title AS module_title,
                s.subject_name, s.subject_code
         FROM tbl_lessons l
@@ -1307,6 +1310,21 @@ class Students extends Model
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         return $row['names'] ?? null;
+    }
+
+    public function ensureLessonVisibilitySchema(): void
+    {
+        if (!empty($_SESSION['_lv_schema_ok']))
+            return;
+        try {
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_lessons LIKE 'is_visible'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_lessons ADD COLUMN is_visible TINYINT(1) NOT NULL DEFAULT 1");
+            }
+            $_SESSION['_lv_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensureLessonVisibilitySchema] ' . $e->getMessage());
+        }
     }
 
     // ── CONNECT THE DOTS ────────────────────────────────────────
@@ -3710,6 +3728,10 @@ ORDER BY sub.submitted_at DESC
 
         foreach ($this->getIMLessons($moduleId) as $l) {
             $lid = (int) $l['id'];
+            if ((int) ($l['is_visible'] ?? 1) === 0) {
+                $outline[$lid] = [];
+                continue;
+            }
             $lessonDone = !empty($lessonCompletion[$lid]);
             $parts = [];
 

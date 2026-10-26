@@ -231,6 +231,15 @@ function addLesson(btn) {
           </div>
         </div>
 
+        <label class="lesson-visibility">
+          <input type="checkbox" class="lesson-visible-input" value="1" checked>
+          <span class="lv-switch"></span>
+          <span class="lv-text">
+            <strong><i class="fa fa-lock-open"></i> Unlocked for students</strong>
+            <small>Turn off to lock this lesson. Students will still see it but can't open it until you unlock it.</small>
+          </span>
+        </label>
+
         <div class="content-label">Lesson Content</div>
 
         <div class="block-list"></div>
@@ -882,6 +891,9 @@ function renumberAll() {
       lessonEl.querySelector('.lesson-title-input').name = `lesson_title[${modIdx}][${lesIdx}]`;
       lessonEl.querySelector('.lesson-topic-input').name = `lesson_topic[${modIdx}][${lesIdx}]`;
 
+      const vis = lessonEl.querySelector('.lesson-visible-input');
+      if (vis) vis.name = `lesson_visible[${modIdx}][${lesIdx}]`;
+
       const blocks = Array.from(lessonEl.querySelectorAll('.block-list > .block'));
 
       blocks.forEach((blockEl, blockIdx) => {
@@ -1011,4 +1023,21 @@ function maybeShowEmptyState() {
   empty.innerHTML = `<i class="fa fa-inbox"></i><p>No modules yet — click "Add Module" to start.</p>`;
   container.appendChild(empty);
 }
+
+/* ---------- lesson lock switch: keep the label in sync ---------- */
+function syncLessonLock(scope) {
+  (scope || document).querySelectorAll('.lesson-visible-input').forEach(input => {
+    const strong = input.closest('.lesson-visibility').querySelector('.lv-text strong');
+    if (!strong) return;
+    strong.innerHTML = input.checked
+      ? '<i class="fa fa-lock-open"></i> Unlocked for students'
+      : '<i class="fa fa-lock"></i> Locked for students';
+  });
+}
+
+document.addEventListener('change', function (e) {
+  if (e.target.classList && e.target.classList.contains('lesson-visible-input')) {
+    syncLessonLock(e.target.closest('.lesson-visibility').parentElement);
+  }
+});
 

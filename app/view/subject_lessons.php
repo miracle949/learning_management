@@ -28,6 +28,29 @@ function retryUi($att, $kind, $key = '')
     return '';
 }
 
+// Game type tag + title + description (shown before AND after the first attempt)
+function gameHeroCard($tag, $title, $game, $fallbackDesc, $showMeta = false, $att = null)
+{
+    $h = '<div class="activity-hero-card">';
+    $h .= '<div class="act-hero-tag">' . htmlspecialchars($tag) . '</div>';
+    $h .= '<div class="act-hero-title">' . htmlspecialchars($title) . '</div>';
+    $h .= '<div class="act-hero-desc">'
+        . (!empty($game['instructions'])
+            ? nl2br(htmlspecialchars($game['instructions']))
+            : htmlspecialchars($fallbackDesc))
+        . '</div>';
+
+    // time limit + "Attempt x of y" only make sense BEFORE the attempt
+    if ($showMeta) {
+        if (!empty($game['duration_minutes'])) {
+            $h .= '<div class="time-limit-pill"><i class="fa fa-clock"></i> '
+                . (int) $game['duration_minutes'] . ' min time limit</div>';
+        }
+        $h .= attemptPill($att);
+    }
+    return $h . '</div>';
+}
+
 // "Attempt 2 of 3" pill for the intro card before a quiz/game
 function attemptPill($att)
 {
@@ -91,6 +114,39 @@ function ddIconForLabel($label)
     if (strpos($l, 'cooler') !== false || strpos($l, 'fan') !== false)
         return 'fa-snowflake';
     return 'fa-cube';
+}
+
+
+// Work out current lesson number + nearest unlocked prev/next lessons
+$currentIndex  = 0;
+$prevLessonId  = null;
+$nextLessonId  = null;
+$nextLocked    = false;
+
+$lessons       = $lessons ?? [];
+$lockedLessons = $lockedLessons ?? [];
+
+foreach ($lessons as $i => $l) {
+    if ((int) $l['id'] === (int) ($lessonId ?? 0)) {
+        $currentIndex = $i + 1;
+
+        for ($k = $i - 1; $k >= 0; $k--) {
+            if (!isset($lockedLessons[(int) $lessons[$k]['id']])) {
+                $prevLessonId = $lessons[$k]['id'];
+                break;
+            }
+        }
+        for ($k = $i + 1; $k < count($lessons); $k++) {
+            if (!isset($lockedLessons[(int) $lessons[$k]['id']])) {
+                $nextLessonId = $lessons[$k]['id'];
+                break;
+            }
+        }
+        if (!$nextLessonId && $i < count($lessons) - 1) {
+            $nextLocked = true;
+        }
+        break;
+    }
 }
 
 ?>
@@ -6897,7 +6953,7 @@ function ddIconForLabel($label)
                 color: #fff;
                 font-size: 13.5px;
                 font-weight: 700;
-                box-shadow: 0 6px 16px rgba(0, 119, 204, 0.3);
+                /* box-shadow: 0 6px 16px rgba(0, 119, 204, 0.3); */
                 cursor: pointer;
             }
 
@@ -7503,6 +7559,32 @@ function ddIconForLabel($label)
             color: var(--text-dim);
             margin: 6px 0 0 !important;
         }
+
+        /* Remove the blue line at the top of the lesson sidebar */
+        .ls-side {
+            border-top: none !important;
+        }
+
+        .ls-side::before,
+        .ls-side::after {
+            display: none !important;
+        }
+
+        .ls-side> :first-child {
+            border-top: none !important;
+        }
+
+        .the-selector-you-found {
+            display: none !important;
+        }
+
+        .btn-locked-top {
+            background: #f1f5f9;
+            border: 1.5px solid #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
+            user-select: none;
+        }
     </style>
 
 
@@ -7843,7 +7925,9 @@ function ddIconForLabel($label)
                             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                             <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
                         </svg>
-                        <p>Choose a lesson from the sidebar to get started.</p>
+                        <p><?= !empty($lockedLessons) && count($lockedLessons) === count($lessons)
+                            ? 'All lessons in this module are locked for now. Please check back later.'
+                            : 'Choose a lesson from the sidebar to get started.' ?></p>
                     </div>
 
                 <?php else:
@@ -8427,6 +8511,12 @@ function ddIconForLabel($label)
                                     $arAccuracy = $arTotal > 0 ? round(($arCorrectCount / $arTotal) * 100) : 0;
                                     $arIncorrect = $arTotal - $arCorrectCount;
                                     ?>
+                                    <?= gameHeroCard(
+                                        'Arrange the Steps',
+                                        $arTitle,
+                                        $arInfo['game'] ?? [],
+                                        count($arInfo['steps']) . ' steps to arrange in the correct order.'
+                                    ) ?>
                                     <div class="content-quiz-cta">
                                         <img src="../images/robot-ai5.png" alt="">
                                         <div class="speech-bubble bubble-quiz">
@@ -8668,6 +8758,12 @@ function ddIconForLabel($label)
                                     $cpAccuracy = $cpTotal > 0 ? round(($cpCorrectCount / $cpTotal) * 100) : 0;
                                     $cpIncorrect = $cpTotal - $cpCorrectCount;
                                     ?>
+                                    <?= gameHeroCard(
+                                        'Connect the Dots',
+                                        $cpTitle,
+                                        $cpInfo['game'] ?? [],
+                                        count($cpInfo['pairs']) . ' pairs to match correctly.'
+                                    ) ?>
                                     <div class="content-quiz-cta">
                                         <img src="../images/robot-ai5.png" alt="">
                                         <div class="speech-bubble bubble-quiz">
@@ -8888,6 +8984,12 @@ function ddIconForLabel($label)
                                 $ddAccuracy = $ddTotal > 0 ? round(($ddCorrectCount / $ddTotal) * 100) : 0;
                                 $ddIncorrect = $ddTotal - $ddCorrectCount;
                                 ?>
+                                <?= gameHeroCard(
+                                    'Drag and Drop',
+                                    $ddTitle,
+                                    $ddInfo['game'] ?? [],
+                                    count($ddInfo['items']) . ' items to sort into ' . count($ddInfo['categories'] ?? []) . ' categories.'
+                                ) ?>
                                 <div class="content-quiz-cta">
                                     <img src="../images/robot-ai5.png" alt="">
                                     <div class="speech-bubble bubble-quiz">
@@ -9424,9 +9526,13 @@ function ddIconForLabel($label)
                         <?php if ($nextLessonId): ?>
                             <a class="topbar-nav-btn btn-next-top" href="<?= lUrl($subject, $moduleId, $nextLessonId) ?>"
                                 id="nextBtn">
-                                Next
-                                <i class="fa fa-arrow-right"></i>
+                                Next <i class="fa fa-arrow-right"></i>
                             </a>
+                        <?php elseif (!empty($nextLocked)): ?>
+                            <span class="topbar-nav-btn btn-locked-top" id="nextBtn"
+                                title="Your teacher hasn't unlocked the next lesson yet">
+                                <i class="fa fa-lock"></i> Next lesson locked
+                            </span>
                         <?php else: ?>
                             <?php $lastLessonDone = $isCurrentLessonDone ?? ($lessonCompletion[$lessonId] ?? false); ?>
                             <?php if ($lastLessonDone): ?>
@@ -10246,7 +10352,7 @@ function ddIconForLabel($label)
                 })();
             }
 
-            typeInto(greetEl, <?php /* not php here, static JS below */ ?> greetEl.dataset.msg || greetEl.textContent, function () {
+            typeInto(greetEl, greetEl.dataset.msg || greetEl.textContent, function () {
                     if (continueBtn) continueBtn.classList.add('btn-visible');
         }, skipGreet);
 
@@ -12166,11 +12272,18 @@ function ddIconForLabel($label)
             var main, pgPrev, pgNext, pgCount, lessonPrev, lessonNext;
 
             function resetScroll() {
+                var lm = document.querySelector('.lessons-main');
+                if (lm) lm.scrollTop = 0;
                 if (main) main.scrollTop = 0;
                 window.scrollTo(0, 0);
                 document.documentElement.scrollTop = 0;
                 document.body.scrollTop = 0;
             }
+
+            var sideToggle = document.getElementById('lsSideToggle');
+            if (sideToggle) sideToggle.addEventListener('change', function () {
+                if (!sideToggle.checked) resetScroll();
+            });
 
             function storeKey() {
                 var id = (typeof LESSON_DATA !== 'undefined' && LESSON_DATA.lessonId) ? LESSON_DATA.lessonId : 0;
@@ -12382,7 +12495,12 @@ function ddIconForLabel($label)
                 // Keep the open lesson visible in the sidebar list
                 var scroller = document.getElementById('lsSideScroll');
                 var active = scroller && scroller.querySelector('.ls-lesson.is-active');
-                if (scroller && active) scroller.scrollTop = Math.max(0, active.offsetTop - 70);
+                if (scroller && active) {
+                    var offset = active.getBoundingClientRect().top
+                        - scroller.getBoundingClientRect().top
+                        + scroller.scrollTop;
+                    scroller.scrollTop = Math.max(0, offset - 70);
+                }
 
                 // Only one highlighted item: the part on screen
                 document.querySelectorAll('.ls-part.is-current').forEach(function (a) {
