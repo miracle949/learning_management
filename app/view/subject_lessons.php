@@ -6,6 +6,39 @@ function lUrl($subject, $moduleId, $lessonId)
         . urlencode($subject) . "&id={$moduleId}&lesson={$lessonId}";
 }
 
+// "Try Again" button + attempts note, shown under a completed quiz/game
+function retryUi($att, $kind, $key = '')
+{
+    if (!$att)
+        return '';
+    $k = htmlspecialchars(addslashes($key), ENT_QUOTES);
+    $max = (int) ($att['max'] ?? 0);
+    $used = (int) ($att['used'] ?? 0);
+
+    if (!empty($att['can_retry'])) {
+        $note = $max > 0 ? "{$used} of {$max} attempts used" : 'Unlimited attempts';
+        return '<div style="margin-top:8px">'
+            . '<button type="button" class="btn-take-quiz btn-visible btn-retry" onclick="startRetry(\'' . $kind . '\', \'' . $k . '\')">'
+            . '<i class="fa fa-rotate-right"></i> Try Again</button>'
+            . '<p class="attempts-note">' . $note . '</p></div>';
+    }
+    if ($max > 0) {
+        return '<p class="attempts-note">No attempts left (' . $used . ' of ' . $max . ' used).</p>';
+    }
+    return '';
+}
+
+// "Attempt 2 of 3" pill for the intro card before a quiz/game
+function attemptPill($att)
+{
+    if (!$att)
+        return '';
+    if (empty($att['max']))
+        return '<div class="time-limit-pill"><i class="fa fa-rotate-right"></i> Unlimited attempts</div>';
+    return '<div class="time-limit-pill"><i class="fa fa-rotate-right"></i> Attempt '
+        . ((int) $att['used'] + 1) . ' of ' . (int) $att['max'] . '</div>';
+}
+
 /**
  * Convert a YouTube URL (watch, youtu.be, embed, shorts, etc.)
  * into a safe embeddable URL. Returns null if no valid video ID
@@ -7458,6 +7491,18 @@ function ddIconForLabel($label)
                 font-size: 15.5px;
             }
         }
+
+        .btn-take-quiz.btn-retry {
+            background: transparent;
+            color: var(--neon-cyan);
+            border: 1.5px solid var(--neon-cyan);
+        }
+
+        .attempts-note {
+            font-size: 12.5px;
+            color: var(--text-dim);
+            margin: 6px 0 0 !important;
+        }
     </style>
 
 
@@ -8030,6 +8075,7 @@ function ddIconForLabel($label)
                                                         <?= $quizDurationMinutes ?> min time limit
                                                     </div>
                                                 <?php endif; ?>
+                                                <?= $quizAlreadyDone ? '' : attemptPill($firstData['attempts'] ?? null) ?>
                                                 <div class="quiz-stats-strip">
                                                     <div class="quiz-stat">
                                                         <div class="qs-val"><?= $grandTotal ?></div>
@@ -8066,6 +8112,7 @@ function ddIconForLabel($label)
                                                         <i class="fa fa-bolt"></i>
                                                         <?= (isset($firstQzDoneEarly) && $firstQzDoneEarly) ? 'Review the Quiz' : 'Take the Quiz' ?>
                                                     </button>
+                                                    <?= $quizAlreadyDone ? retryUi($quizRetry, 'quiz') : '' ?>
                                                 </div>
                                             </div>
                                         </div>
@@ -8390,6 +8437,7 @@ function ddIconForLabel($label)
                                                 onclick="openArrangeReviewStage('<?= htmlspecialchars(addslashes($arTitle), ENT_QUOTES) ?>')">
                                                 <i class="fa fa-list-check"></i> Review the Activity
                                             </button>
+                                            <?= retryUi($arInfo['attempts'] ?? null, 'arrange', $arTitle) ?>
                                         </div>
                                     </div>
 
@@ -8479,6 +8527,7 @@ function ddIconForLabel($label)
                                             <div class="time-limit-pill"><i class="fa fa-clock"></i>
                                                 <?= (int) $arInfo['game']['duration_minutes'] ?> min time limit
                                             </div>
+                                            <?= attemptPill($arInfo['attempts'] ?? null) ?>
                                         <?php endif; ?>
                                     </div>
 
@@ -8630,6 +8679,7 @@ function ddIconForLabel($label)
                                                 onclick="openConnectPairsReviewStage('<?= htmlspecialchars(addslashes($cpTitle), ENT_QUOTES) ?>')">
                                                 <i class="fa fa-link"></i> Review the Activity
                                             </button>
+                                            <?= retryUi($cpInfo['attempts'] ?? null, 'connect', $cpTitle) ?>
                                         </div>
                                     </div>
 
@@ -8710,6 +8760,7 @@ function ddIconForLabel($label)
                                             <div class="time-limit-pill"><i class="fa fa-clock"></i>
                                                 <?= (int) $cpInfo['game']['duration_minutes'] ?> min time limit
                                             </div>
+                                            <?= attemptPill($cpInfo['attempts'] ?? null) ?>
                                         <?php endif; ?>
                                     </div>
 
@@ -8849,6 +8900,7 @@ function ddIconForLabel($label)
                                             onclick="openDragDropReviewStage('<?= htmlspecialchars(addslashes($ddTitle), ENT_QUOTES) ?>')">
                                             <i class="fa fa-shuffle"></i> Review the Activity
                                         </button>
+                                        <?= retryUi($ddInfo['attempts'] ?? null, 'dragdrop', $ddTitle) ?>
                                     </div>
                                 </div>
 
@@ -8933,6 +8985,7 @@ function ddIconForLabel($label)
                                             <?= (int) $ddInfo['game']['duration_minutes'] ?> min time limit
                                         </div>
                                     <?php endif; ?>
+                                    <?= attemptPill($ddInfo['attempts'] ?? null) ?>
                                 </div>
 
                                 <div class="content-quiz-cta">
@@ -10049,12 +10102,14 @@ function ddIconForLabel($label)
                     }, $d['questions']),
                 ];
             }, $activityData))) ?>,
+
             quizzes: <?= json_encode(array_values(array_map(function ($d) {
                 return [
                     'id' => (int) $d['quiz']['id'],
                     'required' => count($d['questions']),
                     'passing_score' => (int) $d['quiz']['passing_score'],
                     'done' => ($d['result'] !== null),
+                    'prev' => !empty($d['has_previous']),
                 ];
             }, $quizData))) ?>,
             dragdrops: <?= json_encode(array_map(function ($title, $d) {
@@ -10062,6 +10117,7 @@ function ddIconForLabel($label)
                     'title' => $title,
                     'required' => count($d['items']),
                     'done' => ($d['submission'] !== null),
+                    'prev' => !empty($d['has_previous']),
                 ];
             }, array_keys($dragDropData), $dragDropData)) ?>,
 
@@ -10070,8 +10126,19 @@ function ddIconForLabel($label)
                     'title' => $title,
                     'required' => count($d['steps']),
                     'done' => ($d['submission'] !== null),
+                    'prev' => !empty($d['has_previous']),
                 ];
-            }, array_keys($arrangeStepsData), $arrangeStepsData)) ?>
+            }, array_keys($arrangeStepsData), $arrangeStepsData)) ?>,
+
+            connectpairs: <?= json_encode(array_map(function ($title, $d) {
+                return [
+                    'title' => $title,
+                    'required' => count($d['pairs']),
+                    'done' => ($d['submission'] !== null),
+                    'prev' => !empty($d['has_previous']),
+                ];
+            }, array_keys($connectPairsData), $connectPairsData)) ?>
+
         };
 
         (function () {

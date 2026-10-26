@@ -1298,7 +1298,7 @@ class Teacher extends Model
     {
         $stmt = $this->db->prepare("
         SELECT title, instructions, connect_left_label, connect_right_label,
-               connect_left_text, connect_right_text, step_order
+               connect_left_text, connect_right_text, step_order, max_attempts
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'connect_pairs'
         ORDER BY id ASC
@@ -1317,6 +1317,7 @@ class Teacher extends Model
                         'instructions' => $row['instructions'],
                         'left_label' => $row['connect_left_label'] ?: 'Column A',
                         'right_label' => $row['connect_right_label'] ?: 'Column B',
+                        'max_attempts' => $row['max_attempts'],
                     ],
                     'pairs' => [],
                 ];
@@ -1778,7 +1779,7 @@ class Teacher extends Model
     public function getLessonArrangeStepsData($lessonId)
     {
         $stmt = $this->db->prepare("
-        SELECT title, arrange_category, instructions, question AS step_text, step_order
+        SELECT title, arrange_category, instructions, question AS step_text, step_order, max_attempts
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'arrange_steps'
         ORDER BY id ASC
@@ -1796,6 +1797,7 @@ class Teacher extends Model
                         'title' => $row['title'],
                         'arrange_category' => $row['arrange_category'],   // NEW
                         'instructions' => $row['instructions'],
+                        'max_attempts' => $row['max_attempts'],
                     ],
                     'steps' => [],
                 ];
@@ -1817,7 +1819,7 @@ class Teacher extends Model
     public function getLessonDragDropData($lessonId)
     {
         $stmt = $this->db->prepare("
-        SELECT title, instructions, dragdrop_item_label, dragdrop_item_description, dragdrop_category
+        SELECT title, instructions, dragdrop_item_label, dragdrop_item_description, dragdrop_category, max_attempts
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'drag_drop'
         ORDER BY id ASC
@@ -1834,6 +1836,7 @@ class Teacher extends Model
                     'game' => [
                         'title' => $row['title'],
                         'instructions' => $row['instructions'],
+                        'max_attempts' => $row['max_attempts'],
                     ],
                     'categories' => [],
                     'category_hints' => [], // kept empty so older views don't break
@@ -2300,8 +2303,9 @@ class Teacher extends Model
             'connect_right_text' => $data['connect_right_text'] ?? null,
             'step_order' => $data['step_order'] ?? null,
             'duration_minutes' => isset($data['duration_minutes']) ? (int) $data['duration_minutes'] : null,
+            'max_attempts' => isset($data['max_attempts']) ? (int) $data['max_attempts'] : null,   // NEW
         ];
-        $intColumns = ['lesson_id', 'passing_score', 'total_points', 'step_order', 'duration_minutes'];
+        $intColumns = ['lesson_id', 'passing_score', 'total_points', 'step_order', 'duration_minutes', 'max_attempts'];
 
         $names = array_keys($columns);
         $sql = "INSERT INTO tbl_interactive_contents (" . implode(', ', $names) . ", created_at)
@@ -3016,7 +3020,7 @@ class Teacher extends Model
     public function getLessonQuizData($lessonId, $studentId = 0)
     {
         $stmt = $this->db->prepare("
-        SELECT id, title, instructions, passing_score,
+        SELECT id, title, instructions, passing_score, max_attempts,
                question, question_type,
                choice_a, choice_b, choice_c, choice_d,
                correct_ans
@@ -3037,6 +3041,7 @@ class Teacher extends Model
                         'title' => $row['title'],
                         'instructions' => $row['instructions'],
                         'passing_score' => $row['passing_score'],
+                        'max_attempts' => $row['max_attempts'],
                     ],
                     'questions' => []
                 ];
@@ -4567,6 +4572,7 @@ class Teacher extends Model
                         'correct' => strtolower($r['correct_ans'] ?? 'a') ?: 'a',
                     ];
                     $blocks[$i]['duration_minutes'] = $r['duration_minutes'] ?? '';
+                    $blocks[$i]['max_attempts'] = $r['max_attempts'] ?? '';
                     break;
 
                 case 'activity':
@@ -4611,6 +4617,7 @@ class Teacher extends Model
                         'category' => $catLabel,
                     ];
                     $blocks[$i]['duration_minutes'] = $r['duration_minutes'] ?? '';
+                    $blocks[$i]['max_attempts'] = $r['max_attempts'] ?? '';
                     break;
 
                 case 'arrange_steps':
@@ -4619,6 +4626,7 @@ class Teacher extends Model
                     $blocks[$i]['arrange_instructions'] = $r['instructions'] ?? '';
                     $blocks[$i]['steps'][] = $r['question'] ?? '';
                     $blocks[$i]['duration_minutes'] = $r['duration_minutes'] ?? '';
+                    $blocks[$i]['max_attempts'] = $r['max_attempts'] ?? '';
                     break;
 
                 case 'connect_pairs':
@@ -4631,6 +4639,7 @@ class Teacher extends Model
                         'right' => $r['connect_right_text'] ?? '',
                     ];
                     $blocks[$i]['duration_minutes'] = $r['duration_minutes'] ?? '';
+                    $blocks[$i]['max_attempts'] = $r['max_attempts'] ?? '';
                     break;
             }
         }
@@ -4856,15 +4865,17 @@ class Teacher extends Model
 
     public function ensureDurationSchema(): void
     {
-        if (!empty($_SESSION['_dur_schema_ok'])) {
+        if (!empty($_SESSION['_dur_schema_ok2'])) {
             return;
         }
         try {
-            $col = $this->db->query("SHOW COLUMNS FROM tbl_interactive_contents LIKE 'duration_minutes'");
-            if ($col && $col->num_rows === 0) {
-                $this->db->query("ALTER TABLE tbl_interactive_contents ADD COLUMN duration_minutes INT NULL DEFAULT NULL");
+            foreach (['duration_minutes', 'max_attempts'] as $colName) {
+                $col = $this->db->query("SHOW COLUMNS FROM tbl_interactive_contents LIKE '$colName'");
+                if ($col && $col->num_rows === 0) {
+                    $this->db->query("ALTER TABLE tbl_interactive_contents ADD COLUMN $colName INT NULL DEFAULT NULL");
+                }
             }
-            $_SESSION['_dur_schema_ok'] = 1;
+            $_SESSION['_dur_schema_ok2'] = 1;
         } catch (\Throwable $e) {
         }
     }

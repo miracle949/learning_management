@@ -1595,6 +1595,11 @@ class TeacherController
             return $d > 0 ? min($d, 600) : null;
         };
 
+        $attempts = function ($block): ?int {
+            $n = (int) ($block['max_attempts'] ?? 0);
+            return $n > 0 ? min($n, 100) : null;   // blank / 0 = unlimited
+        };
+
         foreach ($lessonBlocks as $blockIdx => $block) {
             $type = $block['type'] ?? '';
             $sortOrder = (int) $blockIdx;
@@ -1688,6 +1693,7 @@ class TeacherController
                             'correct_ans' => strtolower($q['correct'] ?? 'a'),
                             'sort_order' => $sortOrder,
                             'duration_minutes' => $duration($block),
+                            'max_attempts' => $attempts($block),
                         ]);
                     }
                     break;
@@ -1771,6 +1777,7 @@ class TeacherController
                             'dragdrop_category' => $category,
                             'sort_order' => $sortOrder,
                             'duration_minutes' => $duration($block),
+                            'max_attempts' => $attempts($block),
                         ]);
                     }
                     break;
@@ -1795,6 +1802,7 @@ class TeacherController
                             'step_order' => (int) $stepIdx,
                             'sort_order' => $sortOrder,
                             'duration_minutes' => $duration($block),
+                            'max_attempts' => $attempts($block),
                         ]);
                     }
                     break;
@@ -1823,6 +1831,7 @@ class TeacherController
                             'step_order' => (int) $pairIdx,
                             'sort_order' => $sortOrder,
                             'duration_minutes' => $duration($block),
+                            'max_attempts' => $attempts($block),
                         ]);
                     }
                     break;

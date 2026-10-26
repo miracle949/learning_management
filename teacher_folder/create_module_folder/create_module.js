@@ -377,9 +377,11 @@ function buildBlockElement(type) {
 }
 
 function durationFieldMarkup() {
-  // must stay a direct child of .block-fields so renumberAll() names it
+  // must stay direct children of .block-fields so renumberAll() names them
   return `<input type="number" data-field="duration_minutes" min="1" max="600"
-           placeholder="⏱ Time limit in minutes (optional — leave blank for no limit)">`;
+           placeholder="⏱ Time limit in minutes (optional — leave blank for no limit)">
+          <input type="number" data-field="max_attempts" min="1" max="100"
+           placeholder="Max attempts per student (optional — leave blank for unlimited)">`;
 }
 
 function blockFieldsMarkup(type) {

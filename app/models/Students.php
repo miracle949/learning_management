@@ -1198,7 +1198,8 @@ class Students extends Model
     {
         $stmt = $this->db->prepare("
         SELECT MIN(id) AS id, title, instructions, passing_score,
-               MAX(duration_minutes) AS duration_minutes
+            MAX(duration_minutes) AS duration_minutes,
+            MAX(max_attempts) AS max_attempts
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'quiz'
         GROUP BY title, instructions, passing_score
@@ -1229,7 +1230,7 @@ class Students extends Model
                    COALESCE(dragdrop_item_label, card_front) AS item_label,
                    dragdrop_item_description                 AS item_description,
                    COALESCE(dragdrop_category, card_back)    AS category,
-                   duration_minutes
+                   duration_minutes, max_attempts
             FROM tbl_interactive_contents
             WHERE lesson_id = ? AND type = 'drag_drop'
             ORDER BY id ASC
@@ -1243,7 +1244,12 @@ class Students extends Model
             $key = $row['title'];
             if (!isset($grouped[$key])) {
                 $grouped[$key] = [
-                    'game' => ['title' => $row['title'], 'instructions' => $row['instructions'], 'duration_minutes' => 0],
+                    'game' => [
+                        'title' => $row['title'],
+                        'instructions' => $row['instructions'],
+                        'duration_minutes' => 0,
+                        'max_attempts' => 0
+                    ],
                     'categories' => [],
                     'category_hints' => [], // categories no longer have descriptions
                     'items' => [],
@@ -1253,6 +1259,11 @@ class Students extends Model
             $grouped[$key]['game']['duration_minutes'] = max(
                 (int) $grouped[$key]['game']['duration_minutes'],
                 (int) ($row['duration_minutes'] ?? 0)
+            );
+
+            $grouped[$key]['game']['max_attempts'] = max(
+                (int) $grouped[$key]['game']['max_attempts'],
+                (int) ($row['max_attempts'] ?? 0)
             );
 
             if ($row['category'] !== null && !in_array($row['category'], $grouped[$key]['categories'], true)) {
@@ -1303,7 +1314,7 @@ class Students extends Model
     {
         $stmt = $this->db->prepare("
         SELECT title, instructions, connect_left_label, connect_right_label,
-               connect_left_text, connect_right_text, step_order, duration_minutes
+               connect_left_text, connect_right_text, step_order, duration_minutes, max_attempts
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'connect_pairs'
         ORDER BY id ASC
@@ -1322,7 +1333,8 @@ class Students extends Model
                         'instructions' => $row['instructions'],
                         'left_label' => $row['connect_left_label'] ?: 'Column A',
                         'right_label' => $row['connect_right_label'] ?: 'Column B',
-                        'duration_minutes' => 0
+                        'duration_minutes' => 0,
+                        'max_attempts' => 0
                     ],
                     'pairs' => [],
                 ];
@@ -1331,6 +1343,11 @@ class Students extends Model
             $grouped[$key]['game']['duration_minutes'] = max(
                 (int) $grouped[$key]['game']['duration_minutes'],
                 (int) ($row['duration_minutes'] ?? 0)
+            );
+
+            $grouped[$key]['game']['max_attempts'] = max(
+                (int) $grouped[$key]['game']['max_attempts'],
+                (int) ($row['max_attempts'] ?? 0)
             );
 
             $grouped[$key]['pairs'][] = [
@@ -1539,7 +1556,7 @@ class Students extends Model
     public function getLessonArrangeStepsData($lessonId)
     {
         $stmt = $this->db->prepare("
-        SELECT title, arrange_category, instructions, question AS step_text, step_order, duration_minutes
+        SELECT title, arrange_category, instructions, question AS step_text, step_order, duration_minutes, max_attempts
         FROM tbl_interactive_contents
         WHERE lesson_id = ? AND type = 'arrange_steps'
         ORDER BY id ASC
@@ -1558,6 +1575,7 @@ class Students extends Model
                         'category' => $row['arrange_category'],
                         'instructions' => $row['instructions'],
                         'duration_minutes' => 0,
+                        'max_attempts' => 0
                     ],
                     'steps' => [],
                 ];
@@ -1566,6 +1584,12 @@ class Students extends Model
                 (int) $grouped[$key]['game']['duration_minutes'],
                 (int) ($row['duration_minutes'] ?? 0)
             );
+
+            $grouped[$key]['game']['max_attempts'] = max(
+                (int) $grouped[$key]['game']['max_attempts'],
+                (int) ($row['max_attempts'] ?? 0)
+            );
+
             $grouped[$key]['steps'][] = [
                 'text' => $row['step_text'],
                 'order' => $row['step_order'],
@@ -2596,6 +2620,147 @@ class Students extends Model
     public function getNextLessonForModule($moduleId, $completedCount)
     {
         return $this->getLessonByPosition($moduleId, $completedCount);
+    }
+
+    // ============================================================
+// ATTEMPTS (max attempts per quiz / game)
+// kind: quiz | dragdrop | arrange | connect
+// ============================================================
+    public function ensureAttemptSchema(): void
+    {
+        if (!empty($_SESSION['_att_schema_ok']))
+            return;
+        try {
+            $this->db->query("
+            CREATE TABLE IF NOT EXISTS tbl_game_attempts (
+                student_id INT NOT NULL,
+                lesson_id  INT NOT NULL,
+                kind       VARCHAR(20)  NOT NULL,
+                item_key   VARCHAR(190) NOT NULL,
+                attempts   INT NOT NULL DEFAULT 0,
+                last_attempt_at DATETIME NULL,
+                PRIMARY KEY (student_id, lesson_id, kind, item_key)
+            )
+        ");
+            $_SESSION['_att_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensureAttemptSchema] ' . $e->getMessage());
+        }
+    }
+
+    public function getAttemptsUsed(int $studentId, int $lessonId, string $kind, string $key): int
+    {
+        if ($studentId <= 0)
+            return 0;
+        $this->ensureAttemptSchema();
+        $key = mb_substr($key, 0, 190);
+        $stmt = $this->db->prepare("
+        SELECT attempts FROM tbl_game_attempts
+        WHERE student_id = ? AND lesson_id = ? AND kind = ? AND item_key = ? LIMIT 1
+    ");
+        $stmt->bind_param("iiss", $studentId, $lessonId, $kind, $key);
+        $stmt->execute();
+        return (int) ($stmt->get_result()->fetch_assoc()['attempts'] ?? 0);
+    }
+
+    public function recordAttempt(int $studentId, int $lessonId, string $kind, string $key): void
+    {
+        $this->ensureAttemptSchema();
+        $key = mb_substr($key, 0, 190);
+        $stmt = $this->db->prepare("
+        INSERT INTO tbl_game_attempts (student_id, lesson_id, kind, item_key, attempts, last_attempt_at)
+        VALUES (?, ?, ?, ?, 1, NOW())
+        ON DUPLICATE KEY UPDATE attempts = attempts + 1, last_attempt_at = NOW()
+    ");
+        $stmt->bind_param("iiss", $studentId, $lessonId, $kind, $key);
+        $stmt->execute();
+    }
+
+    // $type = the tbl_interactive_contents.type: quiz | drag_drop | arrange_steps | connect_pairs
+// 0 = unlimited
+    public function getMaxAttempts(int $lessonId, string $type, string $title): int
+    {
+        $stmt = $this->db->prepare("
+        SELECT MAX(max_attempts) AS m FROM tbl_interactive_contents
+        WHERE lesson_id = ? AND type = ? AND title = ?
+    ");
+        $stmt->bind_param("iss", $lessonId, $type, $title);
+        $stmt->execute();
+        return (int) ($stmt->get_result()->fetch_assoc()['m'] ?? 0);
+    }
+
+    // "retake granted" flag, kept in the session until the student submits
+    private function retryKey(int $sid, int $lid, string $kind, string $key): string
+    {
+        return $sid . '|' . $lid . '|' . $kind . '|' . $key;
+    }
+    public function setRetryFlag(int $sid, int $lid, string $kind, string $key): void
+    {
+        $_SESSION['_retry'][$this->retryKey($sid, $lid, $kind, $key)] = 1;
+    }
+    public function hasRetryFlag(int $sid, int $lid, string $kind, string $key): bool
+    {
+        return !empty($_SESSION['_retry'][$this->retryKey($sid, $lid, $kind, $key)]);
+    }
+    public function clearRetryFlag(int $sid, int $lid, string $kind, string $key): void
+    {
+        unset($_SESSION['_retry'][$this->retryKey($sid, $lid, $kind, $key)]);
+    }
+
+    // One call that answers: how many used, may they retake, is a retake in progress
+    public function attemptInfo(int $studentId, int $lessonId, string $kind, string $key, int $max, bool $hasPrevious): array
+    {
+        $used = $this->getAttemptsUsed($studentId, $lessonId, $kind, $key);
+        if ($hasPrevious && $used < 1)
+            $used = 1;          // finished before tracking existed
+        $canRetry = $hasPrevious && ($max === 0 || $used < $max);
+        $retrying = $canRetry && $this->hasRetryFlag($studentId, $lessonId, $kind, $key);
+        return [
+            'max' => $max,
+            'used' => $used,
+            'left' => $max > 0 ? max(0, $max - $used) : null,
+            'can_retry' => $canRetry,
+            'retrying' => $retrying,
+        ];
+    }
+
+    // Removes the old result so the new attempt replaces it
+    public function clearPreviousAttempt(string $kind, int $lessonId, string $key, int $studentId): void
+    {
+        switch ($kind) {
+            case 'quiz':
+                $stmt = $this->db->prepare("DELETE FROM tbl_quiz_results WHERE quiz_id = ? AND student_id = ?");
+                $quizId = (int) $key;
+                $stmt->bind_param("ii", $quizId, $studentId);
+                break;
+            case 'dragdrop':
+                $stmt = $this->db->prepare("DELETE FROM tbl_dragdrop_results WHERE lesson_id = ? AND game_title = ? AND student_id = ?");
+                $stmt->bind_param("isi", $lessonId, $key, $studentId);
+                break;
+            case 'arrange':
+                $stmt = $this->db->prepare("DELETE FROM tbl_arrange_steps_results WHERE student_id = ? AND lesson_id = ? AND game_title = ?");
+                $stmt->bind_param("iis", $studentId, $lessonId, $key);
+                break;
+            case 'connect':
+                $stmt = $this->db->prepare("DELETE FROM tbl_connectpairs_results WHERE lesson_id = ? AND game_title = ? AND student_id = ?");
+                $stmt->bind_param("isi", $lessonId, $key, $studentId);
+                break;
+            default:
+                return;
+        }
+        $stmt->execute();
+    }
+
+    public function getArrangeStepsMaxAttempts(int $lessonId, string $gameTitle): int
+    {
+        $stmt = $this->db->prepare("
+        SELECT MAX(max_attempts) AS m
+        FROM tbl_interactive_contents
+        WHERE lesson_id = ? AND type = 'arrange_steps' AND title = ?
+    ");
+        $stmt->bind_param("is", $lessonId, $gameTitle);
+        $stmt->execute();
+        return (int) ($stmt->get_result()->fetch_assoc()['m'] ?? 0);
     }
 
     // ── DASHBOARD: upcoming deadlines within a day window ──

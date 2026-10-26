@@ -3,6 +3,7 @@
 require_once "../core/Model.php";
 require_once "../app/models/subjects.php";
 require_once "../app/models/Students.php";
+require_once "../app/models/Teacher.php";
 
 class StudentsController
 {
@@ -678,42 +679,70 @@ class StudentsController
         $dragDropGames = $lessonId ? $studentModel->getLessonDragDrops($lessonId) : [];
         $dragDropData = [];
         foreach ($dragDropGames as $title => $game) {
+            $sub = $studentId ? $studentModel->getDragDropSubmission($lessonId, $title, $studentId) : null;
+            $att = $studentModel->attemptInfo((int) $studentId, (int) $lessonId, 'dragdrop', $title, (int) ($game['game']['max_attempts'] ?? 0), (bool) $sub);
             $dragDropData[$title] = [
                 'game' => $game['game'],
                 'categories' => $game['categories'],
-                'category_hints' => $game['category_hints'] ?? [],   // ← ADD THIS LINE
+                'category_hints' => $game['category_hints'] ?? [],
                 'items' => $game['items'],
-                'submission' => $studentId ? $studentModel->getDragDropSubmission($lessonId, $title, $studentId) : null,
+                'submission' => $att['retrying'] ? null : $sub,   // retake in progress = show it as new
+                'has_previous' => (bool) $sub,
+                'attempts' => $att,
             ];
         }
 
         $arrangeGames = $lessonId ? $studentModel->getLessonArrangeStepsData($lessonId) : [];
         $arrangeStepsData = [];
         foreach ($arrangeGames as $title => $game) {
+            $sub = $studentId ? $studentModel->getArrangeStepsSubmission($lessonId, $title, $studentId) : null;
+            $att = $studentModel->attemptInfo((int) $studentId, (int) $lessonId, 'arrange', $title, (int) ($game['game']['max_attempts'] ?? 0), (bool) $sub);
             $arrangeStepsData[$title] = [
                 'game' => $game['game'],
                 'steps' => $game['steps'],
-                'submission' => $studentId ? $studentModel->getArrangeStepsSubmission($lessonId, $title, $studentId) : null,
+                'submission' => $att['retrying'] ? null : $sub,
+                'has_previous' => (bool) $sub,
+                'attempts' => $att,
             ];
         }
 
         $connectGames = $lessonId ? $studentModel->getLessonConnectPairsData($lessonId) : [];
         $connectPairsData = [];
         foreach ($connectGames as $title => $game) {
+            $sub = $studentId ? $studentModel->getConnectPairsSubmission($lessonId, $title, $studentId) : null;
+            $att = $studentModel->attemptInfo((int) $studentId, (int) $lessonId, 'connect', $title, (int) ($game['game']['max_attempts'] ?? 0), (bool) $sub);
             $connectPairsData[$title] = [
                 'game' => $game['game'],
                 'pairs' => $game['pairs'],
-                'submission' => $studentId ? $studentModel->getConnectPairsSubmission($lessonId, $title, $studentId) : null,
+                'submission' => $att['retrying'] ? null : $sub,
+                'has_previous' => (bool) $sub,
+                'attempts' => $att,
             ];
         }
 
         $quizData = [];
         foreach ($quizzes as $qz) {
+            $res = $studentId ? $studentModel->getIMQuizResult($qz['id'], $studentId) : null;
+            $att = $studentModel->attemptInfo((int) $studentId, (int) $lessonId, 'quiz', (string) $qz['id'], (int) ($qz['max_attempts'] ?? 0), (bool) $res);
             $quizData[$qz['id']] = [
                 'quiz' => $qz,
                 'questions' => $studentModel->getIMQuizQuestions($qz['id']),
-                'result' => $studentId ? $studentModel->getIMQuizResult($qz['id'], $studentId) : null,
+                'result' => $att['retrying'] ? null : $res,
+                'has_previous' => (bool) $res,
+                'attempts' => $att,
             ];
+        }
+
+        // the quiz shows as one block, so a retake is offered only if every quiz in the lesson can be retaken
+        $quizRetry = ['can_retry' => false, 'max' => 0, 'used' => 0];
+        if ($quizData) {
+            $allCan = true;
+            foreach ($quizData as $d) {
+                if (!$d['has_previous'] || !$d['attempts']['can_retry'])
+                    $allCan = false;
+            }
+            $firstAtt = reset($quizData)['attempts'];
+            $quizRetry = ['can_retry' => $allCan, 'max' => $firstAtt['max'], 'used' => $firstAtt['used']];
         }
 
         $lessonCompletion = [];
@@ -2156,17 +2185,89 @@ class StudentsController
         exit;
     }
 
-    public function submit_dragdrop()
+    public function start_retry()
     {
         header('Content-Type: application/json');
 
+        $studentId = (int) ($_SESSION['student_id'] ?? 0);
+        if (!$studentId && !empty($_SESSION['user_id'])) {
+            $row = (new subjects())->getStudentByUserId($_SESSION['user_id']);
+            if ($row) {
+                $studentId = (int) $row['id'];
+                $_SESSION['student_id'] = $studentId;
+            }
+        }
+        if (!$studentId) {
+            echo json_encode(['ok' => false, 'msg' => 'not logged in']);
+            exit;
+        }
+
+        $lessonId = (int) ($_POST['lesson_id'] ?? 0);
+        $kind = trim($_POST['kind'] ?? '');
+        $key = trim($_POST['key'] ?? '');
+        $m = new Students();
+
+        if ($kind === 'quiz') {
+            foreach ($m->getLessonQuizzes($lessonId) as $qz) {
+                $res = $m->getIMQuizResult((int) $qz['id'], $studentId);
+                if (!$res)
+                    continue;
+                $att = $m->attemptInfo($studentId, $lessonId, 'quiz', (string) $qz['id'], (int) ($qz['max_attempts'] ?? 0), true);
+                if (!$att['can_retry']) {
+                    echo json_encode(['ok' => false, 'msg' => 'You have used all your attempts.']);
+                    exit;
+                }
+                $m->setRetryFlag($studentId, $lessonId, 'quiz', (string) $qz['id']);
+            }
+            echo json_encode(['ok' => true]);
+            exit;
+        }
+
+        switch ($kind) {
+            case 'dragdrop':
+                $games = $m->getLessonDragDrops($lessonId);
+                $prev = $m->getDragDropSubmission($lessonId, $key, $studentId);
+                break;
+            case 'arrange':
+                $games = $m->getLessonArrangeStepsData($lessonId);
+                $prev = $m->getArrangeStepsSubmission($lessonId, $key, $studentId);
+                break;
+            case 'connect':
+                $games = $m->getLessonConnectPairsData($lessonId);
+                $prev = $m->getConnectPairsSubmission($lessonId, $key, $studentId);
+                break;
+            default:
+                echo json_encode(['ok' => false, 'msg' => 'unknown activity']);
+                exit;
+        }
+
+        if (!isset($games[$key])) {
+            echo json_encode(['ok' => false, 'msg' => 'activity not found']);
+            exit;
+        }
+
+        $max = (int) ($games[$key]['game']['max_attempts'] ?? 0);
+        $att = $m->attemptInfo($studentId, $lessonId, $kind, $key, $max, (bool) $prev);
+        if ($prev && !$att['can_retry']) {
+            echo json_encode(['ok' => false, 'msg' => "You've used all {$max} attempt(s)."]);
+            exit;
+        }
+        if ($prev)
+            $m->setRetryFlag($studentId, $lessonId, $kind, $key);
+
+        echo json_encode(['ok' => true]);
+        exit;
+    }
+
+    public function submit_dragdrop()
+    {
+        header('Content-Type: application/json');
         try {
             $studentId = $_SESSION['student_id'] ?? 0;
             if (!$studentId && !empty($_SESSION['user_id'])) {
-                $subjectModel = new subjects();
-                $studentRow = $subjectModel->getStudentByUserId($_SESSION['user_id']);
-                if ($studentRow) {
-                    $studentId = (int) $studentRow['id'];
+                $row = (new subjects())->getStudentByUserId($_SESSION['user_id']);
+                if ($row) {
+                    $studentId = (int) $row['id'];
                     $_SESSION['student_id'] = $studentId;
                 }
             }
@@ -2174,13 +2275,11 @@ class StudentsController
                 echo json_encode(['ok' => false, 'msg' => 'not logged in']);
                 exit;
             }
+            $studentId = (int) $studentId;
 
             $lessonId = (int) ($_POST['lesson_id'] ?? 0);
             $gameTitle = trim($_POST['game_title'] ?? '');
             $answers = $_POST['answers'] ?? [];
-
-            error_log('[submit_dragdrop] lessonId=' . $lessonId . ' gameTitle=' . $gameTitle . ' studentId=' . $studentId . ' answers=' . json_encode($answers));
-
             if (!$lessonId || !$gameTitle) {
                 echo json_encode(['ok' => false, 'msg' => 'missing data']);
                 exit;
@@ -2193,6 +2292,7 @@ class StudentsController
                 echo json_encode(['ok' => false, 'msg' => 'game not found']);
                 exit;
             }
+
             // Time ran out → cards not placed are saved as wrong ('')
             if (!is_array($answers))
                 $answers = [];
@@ -2202,38 +2302,43 @@ class StudentsController
             }
 
             $existing = $studentModel->getDragDropSubmission($lessonId, $gameTitle, $studentId);
+            $max = $studentModel->getMaxAttempts($lessonId, 'drag_drop', $gameTitle);
+            $att = $studentModel->attemptInfo($studentId, $lessonId, 'dragdrop', $gameTitle, $max, (bool) $existing);
 
-            $studentModel = new Students();
-            $existing = $studentModel->getDragDropSubmission($lessonId, $gameTitle, $studentId);
+            if (!$existing || $att['retrying']) {
+                if (!$existing && $max > 0 && $att['used'] >= $max) {
+                    echo json_encode(['ok' => false, 'msg' => "You've used all {$max} attempt(s)."]);
+                    exit;
+                }
+                if ($existing)
+                    $studentModel->clearPreviousAttempt('dragdrop', $lessonId, $gameTitle, $studentId);
 
-            if (!$existing) {
-                $saved = $studentModel->saveDragDropSubmission($lessonId, $gameTitle, $studentId, $answers);
-                if (!$saved) {
-                    error_log('[submit_dragdrop] saveDragDropSubmission FAILED for lessonId=' . $lessonId . ' gameTitle=' . $gameTitle);
+                if (!$studentModel->saveDragDropSubmission($lessonId, $gameTitle, $studentId, $answers)) {
                     echo json_encode(['ok' => false, 'msg' => 'db insert failed']);
                     exit;
                 }
+                $studentModel->recordAttempt($studentId, $lessonId, 'dragdrop', $gameTitle);
+                $studentModel->clearRetryFlag($studentId, $lessonId, 'dragdrop', $gameTitle);
+
                 $studentModel->logActivity($studentId, 'dragdrop_completed', $gameTitle);
                 $studentModel->markLessonVisited($lessonId, $studentId);
                 $lessonRow = $studentModel->getIMLessonById($lessonId);
-                if ($lessonRow) {
+                if ($lessonRow)
                     $studentModel->updateModuleProgress((int) $lessonRow['module_id'], $studentId);
-                }
             }
 
-            $finalAnswers = $existing['answers'] ?? $answers;
+            $final = $studentModel->getDragDropSubmission($lessonId, $gameTitle, $studentId);
+            $finalAnswers = $final['answers'] ?? $answers;
 
             $correct = 0;
             foreach ($items as $it) {
                 $given = $finalAnswers[$it['label']] ?? null;
-                if ($given !== null && strcasecmp($given, $it['category']) === 0) {
+                if ($given !== null && strcasecmp($given, $it['category']) === 0)
                     $correct++;
-                }
             }
 
             echo json_encode(['ok' => true, 'score' => $correct, 'total' => count($items)]);
             exit;
-
         } catch (\Throwable $e) {
             error_log('[submit_dragdrop] EXCEPTION: ' . $e->getMessage());
             echo json_encode(['ok' => false, 'msg' => 'server error: ' . $e->getMessage()]);
@@ -2244,14 +2349,12 @@ class StudentsController
     public function submit_arrange_steps()
     {
         header('Content-Type: application/json');
-
         try {
             $studentId = $_SESSION['student_id'] ?? 0;
             if (!$studentId && !empty($_SESSION['user_id'])) {
-                $subjectModel = new subjects();
-                $studentRow = $subjectModel->getStudentByUserId($_SESSION['user_id']);
-                if ($studentRow) {
-                    $studentId = (int) $studentRow['id'];
+                $row = (new subjects())->getStudentByUserId($_SESSION['user_id']);
+                if ($row) {
+                    $studentId = (int) $row['id'];
                     $_SESSION['student_id'] = $studentId;
                 }
             }
@@ -2259,11 +2362,11 @@ class StudentsController
                 echo json_encode(['ok' => false, 'msg' => 'not logged in']);
                 exit;
             }
+            $studentId = (int) $studentId;
 
             $lessonId = (int) ($_POST['lesson_id'] ?? 0);
             $gameTitle = trim($_POST['game_title'] ?? '');
             $order = $_POST['order'] ?? [];
-
             if (!$lessonId || !$gameTitle || empty($order)) {
                 echo json_encode(['ok' => false, 'msg' => 'missing data']);
                 exit;
@@ -2271,28 +2374,38 @@ class StudentsController
 
             $studentModel = new Students();
             $existing = $studentModel->getArrangeStepsSubmission($lessonId, $gameTitle, $studentId);
+            $max = $studentModel->getMaxAttempts($lessonId, 'arrange_steps', $gameTitle);
+            $att = $studentModel->attemptInfo($studentId, $lessonId, 'arrange', $gameTitle, $max, (bool) $existing);
 
-            if (!$existing) {
-                $saved = $studentModel->saveArrangeStepsSubmission($lessonId, $gameTitle, $studentId, $order);
-                if (!$saved) {
+            if (!$existing || $att['retrying']) {
+                if (!$existing && $max > 0 && $att['used'] >= $max) {
+                    echo json_encode(['ok' => false, 'msg' => "You've used all {$max} attempt(s)."]);
+                    exit;
+                }
+                if ($existing)
+                    $studentModel->clearPreviousAttempt('arrange', $lessonId, $gameTitle, $studentId);
+
+                if (!$studentModel->saveArrangeStepsSubmission($lessonId, $gameTitle, $studentId, $order)) {
                     echo json_encode(['ok' => false, 'msg' => 'db insert failed']);
                     exit;
                 }
+                $studentModel->recordAttempt($studentId, $lessonId, 'arrange', $gameTitle);
+                $studentModel->clearRetryFlag($studentId, $lessonId, 'arrange', $gameTitle);
+
                 $studentModel->logActivity($studentId, 'arrange_steps_completed', $gameTitle);
                 $studentModel->markLessonVisited($lessonId, $studentId);
                 $lessonRow = $studentModel->getIMLessonById($lessonId);
-                if ($lessonRow) {
+                if ($lessonRow)
                     $studentModel->updateModuleProgress((int) $lessonRow['module_id'], $studentId);
-                }
             }
 
             $finalResult = $studentModel->getArrangeStepsSubmission($lessonId, $gameTitle, $studentId);
-            $correct = $finalResult['score'] ?? 0;
-            $total = $finalResult['total'] ?? count($order);
-
-            echo json_encode(['ok' => true, 'score' => $correct, 'total' => $total]);
+            echo json_encode([
+                'ok' => true,
+                'score' => $finalResult['score'] ?? 0,
+                'total' => $finalResult['total'] ?? count($order),
+            ]);
             exit;
-
         } catch (\Throwable $e) {
             error_log('[submit_arrange_steps] EXCEPTION: ' . $e->getMessage());
             echo json_encode(['ok' => false, 'msg' => 'server error: ' . $e->getMessage()]);
@@ -2303,14 +2416,12 @@ class StudentsController
     public function submit_connect_pairs()
     {
         header('Content-Type: application/json');
-
         try {
             $studentId = $_SESSION['student_id'] ?? 0;
             if (!$studentId && !empty($_SESSION['user_id'])) {
-                $subjectModel = new subjects();
-                $studentRow = $subjectModel->getStudentByUserId($_SESSION['user_id']);
-                if ($studentRow) {
-                    $studentId = (int) $studentRow['id'];
+                $row = (new subjects())->getStudentByUserId($_SESSION['user_id']);
+                if ($row) {
+                    $studentId = (int) $row['id'];
                     $_SESSION['student_id'] = $studentId;
                 }
             }
@@ -2318,11 +2429,11 @@ class StudentsController
                 echo json_encode(['ok' => false, 'msg' => 'not logged in']);
                 exit;
             }
+            $studentId = (int) $studentId;
 
             $lessonId = (int) ($_POST['lesson_id'] ?? 0);
             $gameTitle = trim($_POST['game_title'] ?? '');
             $answers = $_POST['answers'] ?? [];
-
             if (!$lessonId || !$gameTitle) {
                 echo json_encode(['ok' => false, 'msg' => 'missing data']);
                 exit;
@@ -2335,6 +2446,7 @@ class StudentsController
                 echo json_encode(['ok' => false, 'msg' => 'game not found']);
                 exit;
             }
+
             if (!is_array($answers))
                 $answers = [];
             foreach ($pairs as $p) {
@@ -2343,39 +2455,43 @@ class StudentsController
             }
 
             $existing = $studentModel->getConnectPairsSubmission($lessonId, $gameTitle, $studentId);
+            $max = $studentModel->getMaxAttempts($lessonId, 'connect_pairs', $gameTitle);
+            $att = $studentModel->attemptInfo($studentId, $lessonId, 'connect', $gameTitle, $max, (bool) $existing);
 
-            $studentModel = new Students();
-            $existing = $studentModel->getConnectPairsSubmission($lessonId, $gameTitle, $studentId);
+            if (!$existing || $att['retrying']) {
+                if (!$existing && $max > 0 && $att['used'] >= $max) {
+                    echo json_encode(['ok' => false, 'msg' => "You've used all {$max} attempt(s)."]);
+                    exit;
+                }
+                if ($existing)
+                    $studentModel->clearPreviousAttempt('connect', $lessonId, $gameTitle, $studentId);
 
-            if (!$existing) {
-                $saved = $studentModel->saveConnectPairsSubmission($lessonId, $gameTitle, $studentId, $answers);
-                if (!$saved) {
+                if (!$studentModel->saveConnectPairsSubmission($lessonId, $gameTitle, $studentId, $answers)) {
                     echo json_encode(['ok' => false, 'msg' => 'db insert failed']);
                     exit;
                 }
+                $studentModel->recordAttempt($studentId, $lessonId, 'connect', $gameTitle);
+                $studentModel->clearRetryFlag($studentId, $lessonId, 'connect', $gameTitle);
+
                 $studentModel->logActivity($studentId, 'connect_pairs_completed', $gameTitle);
                 $studentModel->markLessonVisited($lessonId, $studentId);
                 $lessonRow = $studentModel->getIMLessonById($lessonId);
-                if ($lessonRow) {
+                if ($lessonRow)
                     $studentModel->updateModuleProgress((int) $lessonRow['module_id'], $studentId);
-                }
             }
 
-            $allGames = $studentModel->getLessonConnectPairsData($lessonId);
-            $pairs = $allGames[$gameTitle]['pairs'] ?? [];
-            $finalAnswers = $existing['answers'] ?? $answers;
+            $final = $studentModel->getConnectPairsSubmission($lessonId, $gameTitle, $studentId);
+            $finalAnswers = $final['answers'] ?? $answers;
 
             $correct = 0;
             foreach ($pairs as $p) {
                 $given = $finalAnswers[$p['left']] ?? null;
-                if ($given !== null && strcasecmp($given, $p['right']) === 0) {
+                if ($given !== null && strcasecmp($given, $p['right']) === 0)
                     $correct++;
-                }
             }
 
             echo json_encode(['ok' => true, 'score' => $correct, 'total' => count($pairs)]);
             exit;
-
         } catch (\Throwable $e) {
             error_log('[submit_connect_pairs] EXCEPTION: ' . $e->getMessage());
             echo json_encode(['ok' => false, 'msg' => 'server error: ' . $e->getMessage()]);
@@ -2386,14 +2502,12 @@ class StudentsController
     public function submit_quiz()
     {
         header('Content-Type: application/json');
-
         try {
             $studentId = $_SESSION['student_id'] ?? 0;
             if (!$studentId && !empty($_SESSION['user_id'])) {
-                $subjectModel = new subjects();
-                $studentRow = $subjectModel->getStudentByUserId($_SESSION['user_id']);
-                if ($studentRow) {
-                    $studentId = (int) $studentRow['id'];
+                $row = (new subjects())->getStudentByUserId($_SESSION['user_id']);
+                if ($row) {
+                    $studentId = (int) $row['id'];
                     $_SESSION['student_id'] = $studentId;
                 }
             }
@@ -2401,45 +2515,49 @@ class StudentsController
                 echo json_encode(['ok' => false, 'msg' => 'not logged in']);
                 exit;
             }
+            $studentId = (int) $studentId;
 
             $quizId = (int) ($_POST['quiz_id'] ?? 0);
             $lessonId = (int) ($_POST['lesson_id'] ?? 0);
-            $passingScore = (int) ($_POST['passing_score'] ?? 75);
             $answers = $_POST['answers'] ?? [];
-
             if (!$quizId) {
                 echo json_encode(['ok' => false, 'msg' => 'missing quiz_id']);
                 exit;
             }
 
             $studentModel = new Students();
+            $quizInfo = $studentModel->getIMQuizById($quizId);
+            $quizTitle = $quizInfo['title'] ?? 'Quiz';
+            if (!$lessonId)
+                $lessonId = (int) ($quizInfo['lesson_id'] ?? 0);
 
             $existing = $studentModel->getIMQuizResult($quizId, $studentId);
+            $max = $studentModel->getMaxAttempts($lessonId, 'quiz', $quizTitle);
+            $att = $studentModel->attemptInfo($studentId, $lessonId, 'quiz', (string) $quizId, $max, (bool) $existing);
 
-            if (!$existing) {
-                $saved = $studentModel->saveIMQuizResult($quizId, $studentId, $answers, $lessonId);
-                if (!$saved) {
+            if (!$existing || $att['retrying']) {
+                if (!$existing && $max > 0 && $att['used'] >= $max) {
+                    echo json_encode(['ok' => false, 'msg' => "You've used all {$max} attempt(s)."]);
+                    exit;
+                }
+                if ($existing)
+                    $studentModel->clearPreviousAttempt('quiz', $lessonId, (string) $quizId, $studentId);
+
+                if (!$studentModel->saveIMQuizResult($quizId, $studentId, $answers, $lessonId)) {
                     echo json_encode(['ok' => false, 'msg' => 'db insert failed']);
                     exit;
                 }
+                $studentModel->recordAttempt($studentId, $lessonId, 'quiz', (string) $quizId);
+                $studentModel->clearRetryFlag($studentId, $lessonId, 'quiz', (string) $quizId);
 
-                $quizInfo = $studentModel->getIMQuizById($quizId);
-                $quizTitle = $quizInfo['title'] ?? 'Quiz';
-                $subjectName = $quizInfo['subject_name'] ?? null;
-                $moduleId = $quizInfo['module_id'] ?? null;
-                if (!$lessonId && !empty($quizInfo['lesson_id'])) {
-                    $lessonId = (int) $quizInfo['lesson_id'];
-                }
-
-                $studentModel->logActivity($studentId, 'quiz_completed', $quizTitle, $subjectName);
+                $studentModel->logActivity($studentId, 'quiz_completed', $quizTitle, $quizInfo['subject_name'] ?? null);
 
                 if ($lessonId) {
                     $studentModel->markLessonVisited($lessonId, $studentId);
-                    if ($moduleId) {
-                        $studentModel->updateModuleProgress((int) $moduleId, $studentId);
+                    if (!empty($quizInfo['module_id'])) {
+                        $studentModel->updateModuleProgress((int) $quizInfo['module_id'], $studentId);
                     }
                 }
-
                 $existing = $studentModel->getIMQuizResult($quizId, $studentId);
             }
 
@@ -2450,7 +2568,6 @@ class StudentsController
                 'passed' => (int) ($existing['passed'] ?? 0),
             ]);
             exit;
-
         } catch (\Throwable $e) {
             error_log('[submit_quiz] EXCEPTION: ' . $e->getMessage());
             echo json_encode(['ok' => false, 'msg' => 'server error: ' . $e->getMessage()]);

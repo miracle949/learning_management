@@ -2601,6 +2601,7 @@ function qzUpdateNav() {
             return;
         }
 
+
         var curBlock = blocks[UNIFIED_QZ.cur];
         var firstChoice = curBlock ? curBlock.querySelector('.qz-choice-btn') : null;
         var curQid = firstChoice ? firstChoice.dataset.qid : null;
@@ -3290,10 +3291,15 @@ function checkLessonComplete() {
         var href = nextBtn.getAttribute('href') || '';
         var isFinish = (href === '#' || href === '');
 
+        // "prev" = finished before and only retaking, so it must not lock Next
+        function finished(x) { return x.done || x.prev; }
+
         var hasPending = false;
-        (LESSON_DATA.activities || []).forEach(function (act) { if (!act.done) hasPending = true; });
-        (LESSON_DATA.quizzes || []).forEach(function (qz) { if (!qz.done) hasPending = true; });
-        (LESSON_DATA.dragdrops || []).forEach(function (dd) { if (!dd.done) hasPending = true; });
+        (LESSON_DATA.activities || []).forEach(function (a) { if (!a.done) hasPending = true; });
+        (LESSON_DATA.quizzes || []).forEach(function (q) { if (!finished(q)) hasPending = true; });
+        (LESSON_DATA.dragdrops || []).forEach(function (d) { if (!finished(d)) hasPending = true; });
+        (LESSON_DATA.arrangesteps || []).forEach(function (a) { if (!finished(a)) hasPending = true; });
+        (LESSON_DATA.connectpairs || []).forEach(function (c) { if (!finished(c)) hasPending = true; });
 
         if (!hasPending) {
             _unlock(nextBtn, lockNotice);
@@ -3308,11 +3314,20 @@ function checkLessonComplete() {
             if (Object.keys(answered).length < act.required) allDone = false;
         });
 
-        if (allDone) {
-            var totalRequired = 0;
-            (LESSON_DATA.quizzes || []).forEach(function (qz) { if (!qz.done) totalRequired += qz.required; });
-            if (Object.keys(UNIFIED_QZ.ans).length < totalRequired) allDone = false;
-        }
+        var totalRequired = 0;
+        (LESSON_DATA.quizzes || []).forEach(function (qz) {
+            if (!finished(qz)) totalRequired += qz.required;
+        });
+        if (Object.keys(UNIFIED_QZ.ans).length < totalRequired) allDone = false;
+
+        (LESSON_DATA.dragdrops || []).forEach(function (dd) {
+            if (finished(dd)) return;
+            var state = DD_STAGE[dd.title];
+            if (!state || Object.keys(state.answers).length < dd.required) allDone = false;
+        });
+
+        (LESSON_DATA.arrangesteps || []).forEach(function (a) { if (!finished(a)) allDone = false; });
+        (LESSON_DATA.connectpairs || []).forEach(function (c) { if (!finished(c)) allDone = false; });
 
         (LESSON_DATA.dragdrops || []).forEach(function (dd) {
             if (dd.done) return;
@@ -3722,6 +3737,30 @@ function dbLightbox(src) {
     document.body.dataset.prevOverflow = document.body.style.overflow || '';
     document.body.style.overflow = 'hidden';
 }
+
+/* ==========================
+   RETRY — ask the server for another attempt, then reload
+========================== */
+function startRetry(kind, key) {
+    var fd = new FormData();
+    fd.append('lesson_id', LESSON_DATA.lessonId);
+    fd.append('kind', kind);
+    fd.append('key', key || '');
+
+    fetch('/learning_management/public/?url=start_retry', { method: 'POST', body: fd })
+        .then(function (r) { return r.json().catch(function () { return null; }); })
+        .then(function (resp) {
+            if (!resp || resp.ok !== true) {
+                alert((resp && resp.msg) ? resp.msg : 'Could not start another attempt. Please try again.');
+                return;
+            }
+            window.location.reload();
+        })
+        .catch(function () {
+            alert('Could not reach the server. Please check your connection and try again.');
+        });
+}
+
 function dbLightboxClose() {
     var lb = document.getElementById('dbLightbox');
     lb.classList.remove('open');

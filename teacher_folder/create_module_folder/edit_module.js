@@ -346,6 +346,7 @@ function fillBlock(el, b) {
             break;
         }
     }
+    setBlockField(el, 'max_attempts', b.max_attempts);
 }
 
 /* ---------- keep only simple formatting tags from saved HTML ---------- */
