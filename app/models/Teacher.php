@@ -1179,6 +1179,7 @@ class Teacher extends Model
     // section's numbering starts at "Module 1".
     public function countInteractiveModules($subjectId, $sectionId = 0)
     {
+        $this->ensureInteractiveModuleSchema();
         if ($sectionId > 0) {
             $stmt = $this->db->prepare("SELECT COUNT(*) AS total FROM tbl_interactive_modules WHERE subject_id = ? AND section_id = ?");
             $stmt->bind_param("ii", $subjectId, $sectionId);
@@ -2254,17 +2255,24 @@ class Teacher extends Model
 
     public function insertInteractiveModule($subjectId, $title, $description, $sortOrder, $teacherId = null, $sectionId = null)
     {
+        $this->ensureInteractiveModuleSchema();
         $sectionId = ((int) $sectionId > 0) ? (int) $sectionId : null;
 
         $existingId = $this->getInteractiveModuleByTitle($subjectId, $title, (int) $sectionId);
         if ($existingId)
             return ['id' => $existingId, 'existed' => true];
+
         $stmt = $this->db->prepare("
-            INSERT INTO tbl_interactive_modules (subject_id, section_id, teacher_id, title, description)
-            VALUES (?, ?, ?, ?, ?)
-        ");
+        INSERT INTO tbl_interactive_modules (subject_id, section_id, teacher_id, title, description)
+        VALUES (?, ?, ?, ?, ?)
+    ");
+        if (!$stmt) {
+            throw new \RuntimeException('insertInteractiveModule prepare failed: ' . $this->db->error);
+        }
         $stmt->bind_param("iiiss", $subjectId, $sectionId, $teacherId, $title, $description);
-        $stmt->execute();
+        if (!$stmt->execute()) {
+            throw new \RuntimeException('insertInteractiveModule execute failed: ' . $stmt->error);
+        }
         return ['id' => $this->db->insert_id, 'existed' => false];
     }
 

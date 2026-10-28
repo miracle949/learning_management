@@ -1399,15 +1399,48 @@ class TeacherController
         $subjectId = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
         $subject = $subjectId ? $teacherModel->getSubjectWithGrade($subjectId) : null;
 
-        $teacher_id = $_SESSION['teacher_id'] ?? 0;
-        if (!$teacher_id) {
-            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
-            $teacher_id = (int) ($result['teacher_id'] ?? 0);
-            $_SESSION['teacher_id'] = $teacher_id;
+        $teacher_id = $this->currentTeacherId($teacherModel);
+
+        $grade_level_id = (int) ($_GET['grade_id'] ?? 0);
+        $section_id = (int) ($_GET['section_id'] ?? 0);
+
+        extract([
+            'subject' => $subject,
+            'teacher_id' => $teacher_id,
+            'subject_id' => $subjectId,
+            'grade_level_id' => $grade_level_id,
+            'gradeLevelId' => $grade_level_id,
+            'section_id' => $section_id,
+            'sectionId' => $section_id,
+        ]);
+        require "../teacher_folder/create_module.php";
+    }
+
+    // Reads subject/grade/section from POST, then the referer page, then the teacher's only assignment
+    private function moduleCtx(Teacher $teacherModel, int $teacher_id): array
+    {
+        $s = (int) ($_POST['subject_id'] ?? 0);
+        $g = (int) ($_POST['grade_level_id'] ?? 0);
+        $c = (int) ($_POST['section_id'] ?? 0);
+
+        if (!$s || !$c) {
+            parse_str((string) (parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_QUERY) ?? ''), $q);
+            $s = $s ?: (int) ($q['subject_id'] ?? 0);
+            $g = $g ?: (int) ($q['grade_id'] ?? 0);
+            $c = $c ?: (int) ($q['section_id'] ?? 0);
         }
 
-        extract(['subject' => $subject, 'teacher_id' => $teacher_id]);
-        require "../teacher_folder/create_module.php";
+        if ($s && !$c) {
+            $match = array_values(array_filter(
+                $teacherModel->getTeacherClasses($teacher_id),
+                fn($x) => (int) $x['subject_id'] === $s
+            ));
+            if (count($match) === 1) {
+                $c = (int) $match[0]['section_id'];
+                $g = $g ?: (int) $match[0]['grade_level_id'];
+            }
+        }
+        return [$s, $g, $c];
     }
     /* ============================================================
        TeacherController.php — EDIT MODULE changes
@@ -1431,18 +1464,22 @@ class TeacherController
         }
 
         $teacherModel = new Teacher();
-        $subject_id = (int) ($_POST['subject_id'] ?? 0);
-        $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
-        $section_id = (int) ($_POST['section_id'] ?? 0);
+        $teacher_id = $this->currentTeacherId($teacherModel);
+        [$subject_id, $grade_level_id, $section_id] = $this->moduleCtx($teacherModel, $teacher_id);
 
-        $teacher_id = $_SESSION['teacher_id'] ?? 0;
-        if (!$teacher_id) {
-            $result = $teacherModel->getTeacherIdByUserId($_SESSION['user_id'] ?? 0);
-            $teacher_id = (int) ($result['teacher_id'] ?? 0);
-            $_SESSION['teacher_id'] = $teacher_id;
+        $back = "/learning_management/public/?url=view_modules_teacher&subject_id={$subject_id}"
+            . ($grade_level_id ? "&grade_id={$grade_level_id}" : '')
+            . ($section_id ? "&section_id={$section_id}" : '');
+
+        if ($this->uploadLimitHit()) {
+            $_SESSION['edit_error'] = 'Upload too large. The server limit is '
+                . ini_get('post_max_size') . ' in total and ' . ini_get('upload_max_filesize') . ' per file.';
+            header("Location: " . ($subject_id ? $back : "/learning_management/public/?url=modules_teacher"));
+            exit;
         }
 
         if (!$subject_id || !$teacher_id) {
+            $_SESSION['edit_error'] = 'Could not tell which class this module belongs to.';
             header("Location: /learning_management/public/?url=modules_teacher");
             exit;
         }
@@ -1459,77 +1496,100 @@ class TeacherController
         $blockImages = $_FILES['block_image'] ?? null;
         $dragDropItemImages = $_FILES['dragdrop_item_image'] ?? null;
 
+        $created = 0;
+        $errors = [];
+        $imCount = $teacherModel->countInteractiveModules($subject_id, $section_id); // read ONCE
+        $modPos = 0;
+
         foreach ($moduleTitles as $modIdx => $modTitle) {
-            if (empty(trim($modTitle)))
+            if (trim($modTitle) === '')
                 continue;
 
-            $existingIMCount = $teacherModel->countInteractiveModules($subject_id, $section_id);
-            $imModuleNumber = $existingIMCount + $modIdx + 1;
+            $modPos++;
+            $imModuleNumber = $imCount + $modPos;
             $numberedIMTitle = 'Module ' . $imModuleNumber . ': ' . trim($modTitle);
 
-            $imResult = $teacherModel->insertInteractiveModule(
-                $subject_id,
-                $numberedIMTitle,
-                trim($moduleDescriptions[$modIdx] ?? ''),
-                $imModuleNumber,
-                $teacher_id,
-                $section_id
-            );
+            try {
+                $imResult = $teacherModel->insertInteractiveModule(
+                    $subject_id,
+                    $numberedIMTitle,
+                    trim($moduleDescriptions[$modIdx] ?? ''),
+                    $imModuleNumber,
+                    $teacher_id,
+                    $section_id
+                );
+            } catch (\Throwable $e) {
+                error_log('[iLearn] save_module insert module: ' . $e->getMessage());
+                $errors[] = "Could not save \"{$numberedIMTitle}\".";
+                continue;
+            }
+
             $interactiveModuleId = $imResult['id'] ?? null;
             if (!$interactiveModuleId)
                 continue;
             if ($imResult['existed'])
                 $skipped['im_modules'][] = $numberedIMTitle;
+            else
+                $created++;
 
             $lessonTitles = $_POST['lesson_title'][$modIdx] ?? [];
             $lessonTopics = $_POST['lesson_topic'][$modIdx] ?? [];
 
+            $lesBase = $teacherModel->countLessons($interactiveModuleId); // read ONCE per module
+            $lesPos = 0;
+
             foreach ($lessonTitles as $lesIdx => $lesTitle) {
-                if (empty(trim($lesTitle)))
+                if (trim($lesTitle) === '')
                     continue;
 
-                $existingLesCount = $teacherModel->countLessons($interactiveModuleId);
-                $lessonNumber = $existingLesCount + $lesIdx + 1;
-                $numberedLesTitle = 'Lesson ' . $lessonNumber . ': ' . trim($lesTitle);
+                $lesPos++;
+                $numberedLesTitle = 'Lesson ' . ($lesBase + $lesPos) . ': ' . trim($lesTitle);
+                // if the form sends no visibility checkboxes at all, default every lesson to visible
+                $isVisible = !isset($_POST['lesson_visible']) || isset($_POST['lesson_visible'][$modIdx][$lesIdx]) ? 1 : 0;
 
-                $isVisible = isset($_POST['lesson_visible'][$modIdx][$lesIdx]) ? 1 : 0;
+                try {
+                    $lesResult = $teacherModel->insertLesson(
+                        $interactiveModuleId,
+                        $numberedLesTitle,
+                        trim($lessonTopics[$lesIdx] ?? ''),
+                        '',
+                        $isVisible
+                    );
 
-                $lesResult = $teacherModel->insertLesson(
-                    $interactiveModuleId,
-                    $numberedLesTitle,
-                    trim($lessonTopics[$lesIdx] ?? ''),
-                    '',
-                    $isVisible
-                );
+                    $lessonId = $lesResult['id'] ?? null;
+                    if (!$lessonId)
+                        continue;
+                    if ($lesResult['existed'])
+                        $skipped['lessons'][] = $numberedLesTitle . ' (in ' . $numberedIMTitle . ')';
 
-                $lessonId = $lesResult['id'] ?? null;
-                if (!$lessonId)
-                    continue;
-                if ($lesResult['existed'])
-                    $skipped['lessons'][] = $numberedLesTitle . ' (in ' . $numberedIMTitle . ')';
-
-                $this->saveLessonBlocks(
-                    $teacherModel,
-                    (int) $lessonId,
-                    $blocksData[$modIdx][$lesIdx] ?? [],
-                    $blockImages,
-                    $dragDropItemImages,
-                    (int) $modIdx,
-                    (int) $lesIdx,
-                    $imageDir
-                );
+                    $this->saveLessonBlocks(
+                        $teacherModel,
+                        (int) $lessonId,
+                        $blocksData[$modIdx][$lesIdx] ?? [],
+                        $blockImages,
+                        $dragDropItemImages,
+                        (int) $modIdx,
+                        (int) $lesIdx,
+                        $imageDir
+                    );
+                } catch (\Throwable $e) {
+                    error_log('[iLearn] save_module lesson: ' . $e->getMessage());
+                    $errors[] = "Could not fully save \"{$numberedLesTitle}\".";
+                }
             }
         }
 
-        $hasSkipped = !empty($skipped['im_modules']) || !empty($skipped['lessons']);
-        if ($hasSkipped)
+        if ($skipped['im_modules'] || $skipped['lessons'])
             $_SESSION['save_skipped'] = $skipped;
-        $_SESSION['save_success'] = true;
 
-        header("Location: /learning_management/public/?url=view_modules_teacher&subject_id={$subject_id}"
-            . ($grade_level_id ? "&grade_id={$grade_level_id}" : '')
-            . ($section_id ? "&section_id={$section_id}" : '')
-            . "&saved=1");
+        if ($errors)
+            $_SESSION['edit_error'] = implode(' ', $errors);
+
+        if ($created > 0 || !$errors) {
+            $_SESSION['save_success'] = true;
+        }
+
+        header("Location: {$back}&saved=1");
         exit;
     }
 

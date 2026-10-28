@@ -602,10 +602,14 @@ class StudentsController
         $lessonId = isset($_GET['lesson']) ? (int) $_GET['lesson'] : 0;
         $studentId = $_SESSION['student_id'] ?? 0;
 
+        if ($moduleId && $studentId && !$studentModel->isModuleForStudent($moduleId, (int) $studentId)) {
+            header("Location: /learning_management/public/?url=all_subjects");
+            exit;
+        }
         $module = $moduleId ? $studentModel->getInteractiveModuleById($moduleId) : null;
         $lessons = $module ? $studentModel->getIMLessonsWithCounts($moduleId) : [];
 
-        $subjectModulesList = $subject ? $studentModel->getInteractiveModules($subject) : [];
+        $subjectModulesList = $subject ? $studentModel->getInteractiveModules($subject, (int) $studentId) : [];
         $moduleTotal = count($subjectModulesList);
         $modulePosition = 0;
         foreach ($subjectModulesList as $idx => $m) {
@@ -1718,7 +1722,7 @@ class StudentsController
         $gradeLevelId = $studentModel->getSectionGradeLevelId($sectionId)
             ?: (int) ($studentRow['grade_level_id'] ?? 0);
 
-        $enabledIds = array_map('intval', $subjectModel->getEnabledSubjectIdsForSection($gradeLevelId, $sectionId));
+        $enabledIds = $studentModel->getEnabledSubjectIdsForSectionDefaultOn($gradeLevelId, $sectionId);
 
         $studentModel = new Students();
         $rows = $studentModel->getSubjectsByIds($enabledIds);

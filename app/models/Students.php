@@ -942,13 +942,16 @@ class Students extends Model
         return $stmt->get_result()->fetch_assoc();
     }
 
-    public function getInteractiveModules($subjectSlug)
+    public function getInteractiveModules($subjectSlug, $studentId = 0)
     {
+        $this->ensureModuleHiddenSchema();
+        $sec = $studentId ? ' AND ' . $this->inMySection('im.section_id', (int) $studentId) : '';
         $stmt = $this->db->prepare("
         SELECT im.id, im.title, im.description, s.subject_name, s.subject_code
         FROM tbl_interactive_modules im
         JOIN tbl_subjects s ON im.subject_id = s.id
         WHERE s.subject_code = ?
+          AND COALESCE(im.is_hidden, 0) = 0 $sec
         ORDER BY im.id ASC
     ");
         $stmt->bind_param("s", $subjectSlug);
@@ -999,11 +1002,14 @@ class Students extends Model
     {
         if (!$studentId)
             return [];
+        $this->ensureModuleHiddenSchema();
         $stmt = $this->db->prepare("
         SELECT s.subject_code, COUNT(DISTINCT im.id) AS total
         FROM tbl_interactive_modules im
         JOIN tbl_subjects s ON im.subject_id = s.id
         JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
+        WHERE " . $this->inMySection('im.section_id', 'e.student_id') . "
+          AND COALESCE(im.is_hidden, 0) = 0
         GROUP BY s.subject_code
     ");
         $stmt->bind_param("i", $studentId);
@@ -1052,14 +1058,50 @@ class Students extends Model
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    public function ensureModuleHiddenSchema(): void
+    {
+        if (!empty($_SESSION['_mh_schema_ok'])) {
+            return;
+        }
+        try {
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_interactive_modules LIKE 'is_hidden'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_interactive_modules ADD COLUMN is_hidden TINYINT(1) NOT NULL DEFAULT 0");
+            }
+            $_SESSION['_mh_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensureModuleHiddenSchema] ' . $e->getMessage());
+        }
+    }
+
+    // Module is in the student's section (NULL/0 = all sections), enrolled subject, not hidden
+    public function isModuleForStudent($moduleId, $studentId): bool
+    {
+        $this->ensureModuleHiddenSchema();
+        $stmt = $this->db->prepare("
+        SELECT 1
+        FROM tbl_interactive_modules im
+        JOIN tbl_student_enrollments e ON e.subject_id = im.subject_id AND e.student_id = ?
+        WHERE im.id = ?
+          AND " . $this->inMySection('im.section_id', 'e.student_id') . "
+          AND COALESCE(im.is_hidden, 0) = 0
+        LIMIT 1
+    ");
+        $stmt->bind_param("ii", $studentId, $moduleId);
+        $stmt->execute();
+        return (bool) $stmt->get_result()->fetch_assoc();
+    }
+
     public function getInteractiveModulesForStudent($studentId)
     {
+        $this->ensureModuleHiddenSchema();
         $stmt = $this->db->prepare("
         SELECT im.id, im.title, im.description, s.subject_name, s.subject_code
         FROM tbl_interactive_modules im
         JOIN tbl_subjects s ON im.subject_id = s.id
         JOIN tbl_student_enrollments e ON e.subject_id = s.id AND e.student_id = ?
-        WHERE 1=1 " . $this->subjectAccessClause('s', (int) $studentId) . "
+        WHERE " . $this->inMySection('im.section_id', 'e.student_id') . "
+          AND COALESCE(im.is_hidden, 0) = 0
         GROUP BY im.id
         ORDER BY s.subject_name ASC, im.id ASC
     ");
@@ -3718,7 +3760,7 @@ ORDER BY sub.submitted_at DESC
         }
         $sectionId = (int) $st['section_id'];
         $gradeId = $this->getSectionGradeLevelId($sectionId) ?: (int) ($st['grade_level_id'] ?? 0);
-        $ids = $sm->getEnabledSubjectIdsForSection($gradeId, $sectionId);
+        $ids = $this->getEnabledSubjectIdsForSectionDefaultOn($gradeId, $sectionId);
         return array_map('strtolower', array_column($this->getSubjectsByIds($ids), 'subject_code'));
     }
 
@@ -3987,6 +4029,41 @@ ORDER BY sub.submitted_at DESC
         $stmt->bind_param("ii", $studentId, $assignmentId);
         $stmt->execute();
         return (bool) $stmt->get_result()->fetch_assoc();
+    }
+
+    // Subject ids visible for a section (Subject Access).
+// - explicit row: is_enabled = 1 -> ON, is_enabled = 0 -> OFF
+// - no row, CORE subject         -> ON (default)
+// - no row, ELECTIVE             -> ON only if a teacher is assigned to it in this section
+    public function getEnabledSubjectIdsForSectionDefaultOn(int $gradeLevelId, int $sectionId): array
+    {
+        if ($gradeLevelId <= 0 || $sectionId <= 0) {
+            return [];
+        }
+
+        $stmt = $this->db->prepare("
+        SELECT s.id
+        FROM tbl_subjects s
+        LEFT JOIN tbl_subject_section_access a
+               ON a.subject_id = s.id AND a.section_id = ?
+        WHERE s.grade_level_id = ?
+          AND (
+                a.is_enabled = 1
+             OR (
+                  a.id IS NULL
+                  AND (
+                        COALESCE(s.is_core, 1) = 1
+                     OR EXISTS (
+                            SELECT 1 FROM tbl_teacher_assignments ta
+                            WHERE ta.subject_id = s.id AND ta.section_id = ?
+                        )
+                  )
+             )
+          )
+    ");
+        $stmt->bind_param("iii", $sectionId, $gradeLevelId, $sectionId);
+        $stmt->execute();
+        return array_map('intval', array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'id'));
     }
 
     /**
