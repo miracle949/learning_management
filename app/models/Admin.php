@@ -235,6 +235,58 @@ class Admin extends Model
         return $logs;
     }
 
+    // ============================================================
+// GRADES (Reports) — per student, per subject, from quiz results
+// ============================================================
+    public function getStudentGradesReport($dateFrom = '', $dateTo = '', int $limit = 5000, int $offset = 0): array
+    {
+        $where = ["u.role = 'student'"];
+        $params = [];
+        $types = '';
+
+        if ($dateFrom !== '' && $dateTo !== '') {
+            $where[] = "DATE(qr.taken_at) BETWEEN ? AND ?";
+            $params[] = $dateFrom;
+            $params[] = $dateTo;
+            $types .= 'ss';
+        }
+        $whereClause = implode(' AND ', $where);
+
+        $sql = "
+        SELECT st.id AS student_id,
+               st.student_LRN,
+               u.name,
+               gl.name AS grade_level,
+               sec.section_name,
+               s.subject_name,
+               COUNT(DISTINCT CONCAT(qr.lesson_id, '-', qr.quiz_id)) AS quizzes_taken,
+               SUM(qr.is_correct) AS correct_items,
+               COUNT(*) AS total_items,
+               ROUND(SUM(qr.is_correct) / COUNT(*) * 100, 1) AS grade_percent,
+               MAX(qr.taken_at) AS last_taken
+        FROM tbl_quiz_results qr
+        JOIN tbl_lessons l              ON l.id  = qr.lesson_id
+        JOIN tbl_interactive_modules im ON im.id = l.interactive_module_id
+        JOIN tbl_subjects s             ON s.id  = im.subject_id
+        JOIN tbl_students st            ON st.id = qr.student_id
+        JOIN tbl_users u                ON u.id  = st.user_id
+        JOIN tbl_grade_level gl         ON gl.id = st.grade_level_id
+        JOIN tbl_sections sec           ON sec.id = st.section_id
+        WHERE $whereClause
+        GROUP BY st.id, st.student_LRN, u.name, gl.name, sec.section_name, s.id, s.subject_name
+        ORDER BY gl.name ASC, sec.section_name ASC, u.name ASC, s.subject_name ASC
+        LIMIT ? OFFSET ?
+    ";
+        $params[] = $limit;
+        $params[] = $offset;
+        $types .= 'ii';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
     // ── School years ──
     public function getAcademicYears(): array
     {

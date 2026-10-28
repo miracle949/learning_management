@@ -915,6 +915,8 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                     include("../admin_folder/year_filter.php"); ?>
                 </div>
 
+                <?php include("../admin_folder/academics_tabs.php"); ?>
+
                 <div class="page-tabs">
                     <button type="button" class="page-tab <?= $activeTab === 'teachers' ? 'active' : '' ?>"
                         data-tab="teachers"><i class="fa fa-chalkboard-teacher"></i> Teachers</button>
@@ -1122,7 +1124,10 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                                                 $secParts = explode(' - ', $secItem, 2);
                                                                 $secLabel = $secParts[1] ?? $secItem;
                                                                 ?>
-                                                                <span class="tag-chip section"><?= htmlspecialchars($secLabel) ?></span>
+                                                                <a class="tag-chip section" style="text-decoration:none;"
+                                                                    href="?url=Adminsections&search=<?= urlencode($secLabel) ?>&ay=<?= (int) ($selectedYear['id'] ?? 0) ?>">
+                                                                    <?= htmlspecialchars($secLabel) ?>
+                                                                </a>
                                                             <?php endforeach; ?>
                                                             <?php if ($hiddenSec > 0): ?>
                                                                 <span class="more-badge"

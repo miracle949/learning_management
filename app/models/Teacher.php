@@ -1256,9 +1256,13 @@ class Teacher extends Model
     // $sectionId > 0 → only modules created for that section
     public function getInteractiveModulesWithCount($subjectId, $teacherId = 0, $sectionId = 0)
     {
+
+        $this->ensureModuleHiddenSchema();
+
         $sql = "
     SELECT 
         im.id, im.title, im.description, im.created_at,
+        im.is_hidden,
         COUNT(DISTINCT l.id) AS lesson_count,
         COUNT(DISTINCT CASE WHEN ic.type = 'video' THEN ic.id END) AS video_count,
         COUNT(DISTINCT CASE WHEN ic.type = 'image' THEN ic.id END) AS image_count,
@@ -2835,6 +2839,38 @@ class Teacher extends Model
         ORDER BY gl.name ASC, s.subject_name ASC
     ");
         return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // tbl_interactive_modules.is_hidden: 1 = teacher hid this module, 0 = visible
+    public function ensureModuleHiddenSchema(): void
+    {
+        if (!empty($_SESSION['_mh_schema_ok'])) {
+            return;
+        }
+        try {
+            $col = $this->db->query("SHOW COLUMNS FROM tbl_interactive_modules LIKE 'is_hidden'");
+            if ($col && $col->num_rows === 0) {
+                $this->db->query("ALTER TABLE tbl_interactive_modules ADD COLUMN is_hidden TINYINT(1) NOT NULL DEFAULT 0");
+            }
+            $_SESSION['_mh_schema_ok'] = 1;
+        } catch (\Throwable $e) {
+            error_log('[ensureModuleHiddenSchema] ' . $e->getMessage());
+        }
+    }
+
+    // Hide / unhide one module (only the teacher who owns it)
+    public function setModuleHidden(int $moduleId, int $teacherId, int $hidden): bool
+    {
+        $this->ensureModuleHiddenSchema();
+        $hidden = $hidden ? 1 : 0;
+        $stmt = $this->db->prepare("
+        UPDATE tbl_interactive_modules
+        SET is_hidden = ?
+        WHERE id = ? AND teacher_id = ?
+    ");
+        $stmt->bind_param("iii", $hidden, $moduleId, $teacherId);
+        $stmt->execute();
+        return $stmt->affected_rows >= 0;
     }
 
     public function getSubjectsByGradeLevel($gradeLevelId)

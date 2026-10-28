@@ -619,6 +619,51 @@
                 justify-content: end;
             }
         }
+
+        /* ── Hidden modules ── */
+        .module-feed-card.is-hidden-module {
+            opacity: .6;
+        }
+
+        .module-feed-card.is-hidden-module .card-img-banner {
+            filter: grayscale(1);
+        }
+
+        .hidden-badge {
+            position: absolute;
+            top: 16px;
+            left: 12px;
+            z-index: 5;
+            background: #334155;
+            color: #fff;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-show-hidden {
+            margin-left: 10px;
+            border: 1.5px solid #0B6FC6;
+            background: #fff;
+            color: #0B6FC6;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-show-hidden:hover,
+        .btn-show-hidden.active {
+            background: #eff6ff;
+        }
     </style>
 </head>
 
@@ -666,11 +711,19 @@
 
                     <?php
                     $results = $results ?? [];
-                    $totalModules = count($modules ?? []);
+
+                    // hidden modules don't count in the banner
+                    $hiddenCount = 0;
+                    $totalModules = 0;
                     $totalQuizzes = 0;
                     $totalGames = 0;
 
                     foreach (($modules ?? []) as $m) {
+                        if (!empty($m['is_hidden'])) {
+                            $hiddenCount++;
+                            continue;
+                        }
+                        $totalModules++;
                         $totalQuizzes += (int) ($m['quiz_count'] ?? 0);
                         $totalGames += (int) ($m['arrange_steps_count'] ?? 0)
                             + (int) ($m['connect_pairs_count'] ?? 0)
@@ -725,14 +778,20 @@
                         <div class="learning-catalog">
                             <h4>Learning Catalog</h4>
                             <p class="catalog-section-title">Modules</p>
+                            <?php $catalogMods = array_values(array_filter($modules, fn($m) => empty($m['is_hidden']))); ?>
                             <ul class="catalog-list">
-                                <?php foreach ($modules as $i => $mod): ?>
+                                <?php foreach ($catalogMods as $i => $mod): ?>
                                     <li class="<?= $i >= 5 ? 'catalog-extra' : '' ?>"
                                         style="<?= $i >= 5 ? 'display:none;' : '' ?>">
                                         <?= htmlspecialchars($mod['title']) ?>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
+                            <?php if (count($catalogMods) > 5): ?>
+                                <button class="see-more-btn" onclick="toggleCatalog(this)">
+                                    See more <i class="fa fa-chevron-down"></i>
+                                </button>
+                            <?php endif; ?>
                             <?php if (count($modules) > 5): ?>
                                 <button class="see-more-btn" onclick="toggleCatalog(this)">
                                     See more <i class="fa fa-chevron-down"></i>
@@ -750,6 +809,13 @@
                                         <i class="fa fa-plus"></i>
                                         <span>Create module</span>
                                     </button>
+
+                                    <?php if ($hiddenCount > 0): ?>
+                                        <button type="button" class="btn-show-hidden" id="btnShowHidden">
+                                            <i class="fa fa-eye-slash"></i>
+                                            <span>Show hidden (<?= $hiddenCount ?>)</span>
+                                        </button>
+                                    <?php endif; ?>
                                 </div>
                             </div>
 
@@ -757,7 +823,7 @@
                             <div class="mt-tabs" id="mtTabs">
                                 <button type="button" class="mt-tab active" data-tab="modules">
                                     <i class="fa fa-book"></i> Modules
-                                    <span class="mt-count"><?= count($modules ?? []) ?></span>
+                                    <span class="mt-count"><?= $totalModules ?></span>
                                 </button>
                                 <button type="button" class="mt-tab" data-tab="results">
                                     <i class="fa fa-chart-simple"></i> Student Results
@@ -796,6 +862,7 @@
                                             $connectPairsCount = (int) ($mod['connect_pairs_count'] ?? 0);
                                             $dragDropCount = (int) ($mod['drag_drop_count'] ?? 0);
                                             $moduleId = (int) $mod['id'];
+                                            $isHidden = !empty($mod['is_hidden']);
 
                                             $firstLesson = $teacherModel->getLessonsByModule($mod['id']);
                                             $firstLessonId = !empty($firstLesson) ? (int) $firstLesson[0]['id'] : 0;
@@ -804,7 +871,12 @@
                                                 . ($sectionId ? "&section_id={$sectionId}" : '')
                                                 . ($firstLessonId ? "&lesson={$firstLessonId}" : '');
                                             ?>
-                                            <div class="module-feed-card">
+                                            <div class="module-feed-card <?= $isHidden ? 'is-hidden-module' : '' ?>"
+                                                data-module-id="<?= $moduleId ?>">
+
+                                                <?php if ($isHidden): ?>
+                                                    <span class="hidden-badge"><i class="fa fa-eye-slash"></i> Hidden</span>
+                                                <?php endif; ?>
 
                                                 <!-- ⋮ options menu -->
                                                 <div class="card-menu-wrap">
@@ -820,6 +892,11 @@
                                                         <a class="card-menu-item" href="<?= htmlspecialchars($lessonsUrl) ?>">
                                                             <i class="fa fa-eye"></i> View lessons
                                                         </a>
+                                                        <button type="button" class="card-menu-item btn-toggle-hide"
+                                                            data-module-id="<?= $moduleId ?>" data-hide="<?= $isHidden ? 0 : 1 ?>">
+                                                            <i class="fa <?= $isHidden ? 'fa-eye' : 'fa-eye-slash' ?>"></i>
+                                                            <?= $isHidden ? 'Unhide module' : 'Hide module' ?>
+                                                        </button>
                                                     </div>
                                                 </div>
 
@@ -1034,11 +1111,22 @@
         var MODULES_PER_PAGE = 10;
         var currentModulePage = 1;
 
+        var showHiddenModules = false;
+
         function paginateModules() {
             var container = document.getElementById('learningModule');
             if (!container) return;
 
-            var cards = Array.prototype.slice.call(container.querySelectorAll('.module-feed-card'));
+            var allCards = Array.prototype.slice.call(container.querySelectorAll('.module-feed-card'));
+
+            // hidden modules only count while "Show hidden" is on
+            var cards = allCards.filter(function (c) {
+                return showHiddenModules || !c.classList.contains('is-hidden-module');
+            });
+            allCards.forEach(function (c) {
+                if (cards.indexOf(c) === -1) c.style.display = 'none';
+            });
+
             var totalItems = cards.length;
             var totalPages = Math.max(1, Math.ceil(totalItems / MODULES_PER_PAGE));
 
@@ -1095,6 +1183,53 @@
 
         // pagination was defined but never started — run it once on load
         document.addEventListener('DOMContentLoaded', paginateModules);
+
+        // ── HIDE / UNHIDE MODULE ──
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.btn-toggle-hide');
+            if (!btn) return;
+
+            var fd = new FormData();
+            fd.append('module_id', btn.dataset.moduleId);
+            fd.append('hidden', btn.dataset.hide);
+
+            btn.disabled = true;
+            fetch('/learning_management/public/?url=toggle_module_hidden', {
+                method: 'POST',
+                body: fd
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res.success) {
+                        location.reload();
+                    } else {
+                        btn.disabled = false;
+                        alert(res.message || 'Could not update the module.');
+                    }
+                })
+                .catch(function () {
+                    btn.disabled = false;
+                    alert('Something went wrong. Please try again.');
+                });
+        });
+
+        // ── SHOW / HIDE the hidden modules in the list ──
+        (function () {
+            var toggle = document.getElementById('btnShowHidden');
+            if (!toggle) return;
+
+            var label = toggle.querySelector('span');
+            var count = label.textContent.match(/\((\d+)\)/);
+            var n = count ? count[1] : '';
+
+            toggle.addEventListener('click', function () {
+                showHiddenModules = !showHiddenModules;
+                toggle.classList.toggle('active', showHiddenModules);
+                label.textContent = showHiddenModules ? 'Hide hidden (' + n + ')' : 'Show hidden (' + n + ')';
+                currentModulePage = 1;
+                paginateModules();
+            });
+        })();
 
         // ── TABS: Modules / Student Results ──
         (function () {

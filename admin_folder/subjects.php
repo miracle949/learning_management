@@ -203,6 +203,8 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                 include("../admin_folder/year_filter.php"); ?>
             </div>
 
+            <?php include("../admin_folder/academics_tabs.php"); ?>
+
             <!-- Curriculum Tabs -->
             <?php
             $tabBaseParams = http_build_query([
@@ -300,14 +302,13 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                             <th>Subject Name</th>
                             <th>Grade Level</th>
                             <th>Group</th>
-                            <th>Teachers Assigned</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="subjectsTableBody">
                         <?php if (empty($subjects)): ?>
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-4">
+                                <td colspan="4" class="text-center text-muted py-4">
                                     No subjects
                                     found<?= !empty($selectedYear['label']) ? ' for S.Y. ' . htmlspecialchars($selectedYear['label']) : '' ?>.
                                 </td>
@@ -375,11 +376,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                                         <?php else: ?>
                                             <span class="text-muted fst-italic" style="font-size:13px;">—</span>
                                         <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <span class="count-badge <?= $teacherCount === 0 ? 'zero' : '' ?>">
-                                            <?= $teacherCount ?> teacher<?= $teacherCount === 1 ? '' : 's' ?>
-                                        </span>
                                     </td>
                                     <td class="text-end">
                                         <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-subject"
@@ -764,7 +760,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                 const img = s.image
                     ? `<img class="mv-img" src="/learning_management/${esc(s.image)}" alt="">`
                     : `<div class="mv-img mv-ph"><i class="fa fa-image"></i></div>`;
-                const t = s.teachers;
                 return `
                 <div class="member-view ${selected ? 'is-selected' : ''}">
                     ${img}
@@ -772,7 +767,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                         <h6>${esc(s.name)}</h6>
                         <div class="mv-meta">
                             <span class="tag-chip grade ${/11/.test(s.grade_level) ? 'g11' : ''}">${esc(s.grade_level)}</span>
-                            <span class="count-badge ${t === 0 ? 'zero' : ''}">${t} teacher${t === 1 ? '' : 's'}</span>
                         </div>
                         <p class="mv-desc">${s.description ? esc(s.description) : '<em>No description.</em>'}</p>
                     </div>

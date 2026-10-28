@@ -1,6 +1,9 @@
 <?php
 $current_url = isset($_GET['url']) ? $_GET['url'] : 'admin';
 
+// Pages that now live under the single "Academics" menu item
+$academicsPages = ['Adminsections', 'Adminsubjects', 'teacher_users'];
+
 $prPending = 0;
 try {
     if (!class_exists('Admin')) {
@@ -38,24 +41,12 @@ try {
                     <span>Students</span>
                 </a>
             </li>
-            <li class="<?= $current_url === 'teacher_users' ? 'active' : '' ?>">
-                <a href="/learning_management/public/?url=teacher_users" class="text-decoration-none">
-                    <i class="fa fa-chalkboard-user"></i>
-                    <span>Teachers</span>
-                </a>
-            </li>
 
-            <li class="<?= $current_url === 'Adminsections' ? 'active' : '' ?>">
+            <!-- Sections + Subjects + Teachers combined into one menu item -->
+            <li class="<?= in_array($current_url, $academicsPages, true) ? 'active' : '' ?>">
                 <a href="/learning_management/public/?url=Adminsections" class="text-decoration-none">
-                    <i class="fa fa-layer-group"></i>
-                    <span>Sections</span>
-                </a>
-            </li>
-
-            <li class="<?= $current_url === 'Adminsubjects' ? 'active' : '' ?>">
-                <a href="/learning_management/public/?url=Adminsubjects" class="text-decoration-none">
-                    <i class="fa fa-book-open"></i>
-                    <span>Subjects</span>
+                    <i class="fa fa-school"></i>
+                    <span>Academics</span>
                 </a>
             </li>
 
@@ -82,13 +73,6 @@ try {
                 </a>
             </li>
 
-            <!-- <li class="<?= $current_url === 'content_management' ? 'active' : '' ?>">
-                <a href="/learning_management/public/?url=content_management" class="text-decoration-none">
-                    <i class="fa fa-list"></i>
-                    <span>Contents</span>
-                </a>
-            </li> -->
-
             <div class="sidebar-category">
                 <h5>Reports</h5>
             </div>
@@ -99,23 +83,6 @@ try {
                     <span>Reports</span>
                 </a>
             </li>
-            <!-- <li class="<?= $current_url === 'assignments' ? 'active' : '' ?>">
-                <a href="#" class="text-decoration-none">
-                    <i class="fa fa-book"></i>
-                    <span>Assignments</span>
-                </a>
-            </li> -->
-
-            <!-- <div class="sidebar-category">
-                <h5>Account</h5>
-            </div>
-
-            <li class="<?= $current_url === 'profile' ? 'active' : '' ?>">
-                <a href="#" class="text-decoration-none">
-                    <i class="fa fa-user"></i>
-                    <span>Profile</span>
-                </a>
-            </li> -->
 
             <form action="?url=logout" method="post">
                 <li>

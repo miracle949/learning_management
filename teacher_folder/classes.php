@@ -393,67 +393,33 @@
                     </div>
                 </div>
 
-                <!-- Filter dropdowns -->
-                <div class="tc-filters">
-                    <!-- Classes dropdown -->
-                    <div class="tc-dropdown" id="classDropdown">
-                        <button class="tc-filter-btn" onclick="toggleDropdown('classDropdown')">
-                            <span id="classLabel">Classes</span>
-                            <i class="fa fa-chevron-down"></i>
-                        </button>
-                        <div class="tc-dropdown-menu" id="classMenu">
-                            <div class="tc-dropdown-item active"
-                                onclick="filterBy('class', 'all', 'Classes', 'classDropdown')">
-                                All Classes
-                            </div>
-                            <?php
-                            // Build unique subject list for dropdown
-                            $uniqueSubjects = [];
-                            foreach ($classes as $c) {
-                                $id = $c['subject_id'];
-                                if (!isset($uniqueSubjects[$id])) {
-                                    $uniqueSubjects[$id] = $c['subject_name'];
-                                }
-                            }
-                            foreach ($uniqueSubjects as $sid => $sname): ?>
-                                <div class="tc-dropdown-item"
-                                    onclick="filterBy('class', '<?= $sid ?>', '<?= htmlspecialchars(addslashes($sname)) ?>', 'classDropdown')">
-                                    <?= htmlspecialchars($sname) ?>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
+                <?php
+                // one tab per grade level this teacher has a class in
+                $gradeTabs = [];
+                foreach ($classes as $c) {
+                    $gid = (int) $c['grade_level_id'];
+                    if (!isset($gradeTabs[$gid])) {
+                        $gradeTabs[$gid] = ['name' => $c['grade_name'], 'count' => 0];
+                    }
+                    $gradeTabs[$gid]['count']++;
+                }
+                uasort($gradeTabs, fn($a, $b) => strnatcasecmp($a['name'], $b['name'])); // Grade 11, then Grade 12
+                ?>
 
-                    <!-- Sections dropdown -->
-                    <div class="tc-dropdown" id="sectionDropdown">
-                        <button class="tc-filter-btn outline" onclick="toggleDropdown('sectionDropdown')">
-                            <span id="sectionLabel">Sections</span>
-                            <i class="fa fa-chevron-down"></i>
-                        </button>
-                        <div class="tc-dropdown-menu" id="sectionMenu">
-                            <div class="tc-dropdown-item active"
-                                onclick="filterBy('section', 'all', 'Sections', 'sectionDropdown')">
-                                All Sections
-                            </div>
-                            <?php
-                            // Build unique sections list
-                            $uniqueSections = [];
-                            foreach ($classes as $c) {
-                                $sec = trim($c['section'] ?? '');
-                                if ($sec && !in_array($sec, $uniqueSections)) {
-                                    $uniqueSections[] = $sec;
-                                }
-                            }
-                            sort($uniqueSections);
-                            foreach ($uniqueSections as $sec): ?>
-                                <div class="tc-dropdown-item"
-                                    onclick="filterBy('section', '<?= htmlspecialchars(addslashes($sec)) ?>', '<?= htmlspecialchars(addslashes($sec)) ?>', 'sectionDropdown')">
-                                    <?= htmlspecialchars($sec) ?>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
+                <?php if (!empty($gradeTabs)): ?>
+                    <div class="tc-tabs" id="gradeTabs">
+                        <?php $firstTab = true;
+                        foreach ($gradeTabs as $gid => $tab): ?>
+                            <button type="button" class="tc-tab <?= $firstTab ? 'active' : '' ?>" data-grade="<?= $gid ?>">
+                                <i class="fa fa-graduation-cap"></i>
+                                <?= htmlspecialchars($tab['name']) ?>
+                                <span class="tc-tab-count">
+                                    <?= $tab['count'] ?>
+                                </span>
+                            </button>
+                            <?php $firstTab = false; endforeach; ?>
                     </div>
-                </div>
+                <?php endif; ?>
 
                 <!-- Cards -->
                 <div class="tc-grid">
@@ -471,6 +437,7 @@
                             $section = trim($class['section'] ?? '');
                             ?>
                             <div class="tc-card" data-subject-id="<?= (int) $class['subject_id'] ?>"
+                                data-grade-id="<?= (int) $class['grade_level_id'] ?>"
                                 data-section="<?= htmlspecialchars($section) ?>">
                                 <!-- Banner image -->
                                 <div class="tc-banner"
@@ -689,6 +656,43 @@
             var noRes = document.getElementById('tcNoResults');
             if (noRes) noRes.style.display = visible === 0 ? 'block' : 'none';
         }
+
+        (function () {
+            var tabs = document.querySelectorAll('#gradeTabs .tc-tab');
+            var cards = document.querySelectorAll('.tc-card');
+            var noRes = document.getElementById('tcNoResults');
+            if (!tabs.length) return;
+
+            function openGrade(gradeId) {
+                var shown = 0;
+
+                tabs.forEach(function (t) {
+                    t.classList.toggle('active', t.dataset.grade === gradeId);
+                });
+
+                cards.forEach(function (card) {
+                    var match = card.dataset.gradeId === gradeId;
+                    card.classList.toggle('tc-hidden', !match);
+                    if (match) shown++;
+                });
+
+                if (noRes) noRes.style.display = shown === 0 ? 'block' : 'none';
+            }
+
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function () {
+                    openGrade(t.dataset.grade);
+                    history.replaceState(null, '', '#grade-' + t.dataset.grade); // survives refresh
+                });
+            });
+
+            // open the tab from the URL (#grade-2), otherwise the first tab
+            var m = location.hash.match(/^#grade-(\d+)$/);
+            var start = (m && document.querySelector('#gradeTabs [data-grade="' + m[1] + '"]'))
+                ? m[1]
+                : tabs[0].dataset.grade;
+            openGrade(start);
+        })();
     </script>
 </body>
 

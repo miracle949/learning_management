@@ -57,6 +57,8 @@ $offset = $offset ?? 0;
                     include("../admin_folder/year_filter.php"); ?>
                 </div>
 
+                <?php include("../admin_folder/academics_tabs.php"); ?>
+
                 <div class="main-button-header">
                     <button type="button" data-bs-toggle="modal" data-bs-target="#addSectionModal">
                         <i class="fa fa-plus me-1"></i> Add Section
@@ -118,15 +120,13 @@ $offset = $offset ?? 0;
                             <tr>
                                 <th>Section Name</th>
                                 <th>Grade Level</th>
-                                <th>Teachers Assigned</th>
-                                <th>Students</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="sectionsTableBody">
                             <?php if (empty($sections)): ?>
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-4">
+                                    <td colspan="3" class="text-center text-muted py-4">
                                         No sections
                                         found<?= !empty($selectedYear['label']) ? ' for S.Y. ' . htmlspecialchars($selectedYear['label']) : '' ?>.
                                     </td>
@@ -134,24 +134,16 @@ $offset = $offset ?? 0;
                             <?php else: ?>
                                 <?php foreach ($sections as $sec):
                                     $isG11 = stripos($sec['grade_level'], '11') !== false;
-                                    $studentCount = (int) $sec['student_count'];
                                     ?>
                                     <tr>
-                                        <td><?= htmlspecialchars($sec['section_name']) ?></td>
+                                        <td>
+                                            <a href="?url=teacher_users&section=<?= urlencode($sec['section_name']) ?>&ay=<?= (int) ($selectedYear['id'] ?? 0) ?>"
+                                                style="text-decoration:none;color:inherit;">
+                                                <?= htmlspecialchars($sec['section_name']) ?>
+                                            </a>
+                                        </td>
                                         <td><span
                                                 class="tag-chip grade <?= $isG11 ? 'g11' : '' ?>"><?= htmlspecialchars($sec['grade_level']) ?></span>
-                                        </td>
-                                        <td>
-                                            <?php if (!empty($sec['teacher_names'])): ?>
-                                                <span class="tag-chip section"><?= htmlspecialchars($sec['teacher_names']) ?></span>
-                                            <?php else: ?>
-                                                <span class="no-adviser">No teacher assigned yet</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <span class="count-badge <?= $studentCount === 0 ? 'zero' : '' ?>">
-                                                <?= $studentCount ?> student<?= $studentCount !== 1 ? 's' : '' ?>
-                                            </span>
                                         </td>
                                         <td>
                                             <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-section"

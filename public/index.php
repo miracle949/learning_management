@@ -21,6 +21,7 @@ function requireAuth(...$allowed_roles)
     // AJAX routes get a JSON error instead of an HTML redirect
     $isAjax = in_array($_GET['url'] ?? '', [
         'get_module_for_edit',
+        'toggle_module_hidden',
         'approveTeacherPasswordReset',
         'rejectTeacherPasswordReset',
         'resetTeacherPasswordDirect',
@@ -368,6 +369,12 @@ switch ($url) {
     case 'update_module':
         requireAuth('teacher', 'superadmin');
         $teacherDashboard->update_module();
+        break;
+
+    // ── Hide / unhide module (teacher side) ── ADD THIS
+    case 'toggle_module_hidden':
+        requireAuth('teacher');
+        $teacherDashboard->toggle_module_hidden();
         break;
 
     // Registers the download_masterlist_csv() method that already exists

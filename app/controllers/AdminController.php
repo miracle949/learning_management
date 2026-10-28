@@ -510,7 +510,7 @@ class AdminController
         if (!is_array($rawReportTypes)) {
             $rawReportTypes = [$rawReportTypes];
         }
-        $validTypes = ['students', 'masterlist', 'teachers', 'sections', 'subjects'];
+        $validTypes = ['grades', 'masterlist', 'teachers', 'sections', 'subjects'];
         $reportTypes = array_values(array_intersect($rawReportTypes, array_merge(['all'], $validTypes)));
         if (empty($reportTypes)) {
             $reportTypes = ['all'];
@@ -552,10 +552,6 @@ class AdminController
             ]);
             exit;
         }
-
-        // ---- Students: Enrolled (by period — SY / date context) ----
-        $students = $this->adminModel->getAllStudentsFiltered(1000, 0, '', '', '', '', $dateFrom, $dateTo);
-        $totalStudents = $this->adminModel->countAllStudentsFiltered('', '', '', '', $dateFrom, $dateTo);
 
         // ---- Students: Masterlist (by period) ----
         $masterlist = $this->adminModel->getMasterlistFiltered(1000, 0, '', '', '', '', '', '', $dateFrom, $dateTo);
@@ -632,6 +628,64 @@ class AdminController
             $totalSubjects = 0;
         }
 
+        // School year label (used by Masterlist)
+        $mlSchoolYears = $this->adminModel->getDistinctMasterlistSchoolYears();
+        $currentSchoolYear = $mlSchoolYears[0] ?? '—';
+
+        $visible = function (string $key) use ($showAll, $reportTypes) {
+            return $showAll || in_array($key, $reportTypes, true);
+        };
+
+        // ---- Grades (by period) ----
+        if ($visible('grades')) {
+            $grades = $this->adminModel->getStudentGradesReport($dateFrom, $dateTo);
+            $totalGrades = count($grades);
+        } else {
+            $grades = [];
+            $totalGrades = 0;
+        }
+
+        // ---- Masterlist (by period) ----
+        if ($visible('masterlist')) {
+            $masterlist = $this->adminModel->getMasterlistFiltered(1000, 0, '', '', '', '', '', '', $dateFrom, $dateTo);
+            $totalMasterlist = $this->adminModel->countMasterlistFiltered('', '', '', '', '', '', $dateFrom, $dateTo);
+            $mlTotalEnrolled = $this->adminModel->countMasterlistFiltered('', '', '', '', '', 'enrolled', $dateFrom, $dateTo);
+            $mlTotalPending = $this->adminModel->countMasterlistFiltered('', '', '', '', '', 'pending', $dateFrom, $dateTo);
+        } else {
+            $masterlist = [];
+            $totalMasterlist = $mlTotalEnrolled = $mlTotalPending = 0;
+        }
+
+        // ---- Teachers (current structure) ----
+        if ($visible('teachers')) {
+            $teachers = $this->adminModel->getAllTeachersFilteredPaginated('', '', '', '', 1000, 0);
+            $totalTeachers = $this->adminModel->countAllTeachersFiltered('', '', '', '');
+        } else {
+            $teachers = [];
+            $totalTeachers = 0;
+        }
+        $teacherStats = $this->adminModel->getTeacherStatusCounts();
+
+        // ---- Sections (current structure) ----
+        if ($visible('sections')) {
+            $sections = $this->adminModel->getAllSectionsWithDetails('', '', 1000, 0);
+            $totalSections = $this->adminModel->countAllSectionsFiltered('', '');
+        } else {
+            $sections = [];
+            $totalSections = 0;
+        }
+        $sectionStats = $this->adminModel->getSectionStats();
+
+        // ---- Subjects (current structure) ----
+        if ($visible('subjects')) {
+            $subjects = $this->subjectModel->getAllSubjectsFiltered('', '', 1000, 0);
+            $totalSubjects = $this->subjectModel->countAllSubjectsFiltered('', '');
+        } else {
+            $subjects = [];
+            $totalSubjects = 0;
+        }
+        $subjectStats = $this->subjectModel->getSubjectStats();
+
         if ($isAjax) {
             header('Content-Type: application/json');
 
@@ -640,11 +694,10 @@ class AdminController
                 'reportTypes' => $reportTypes,
                 'period' => $period,
                 'sections' => [
-                    'students' => [
-                        'visible' => $visible('students'),
-                        'total' => (int) $totalStudents,
-                        'school_year' => $currentSchoolYear,
-                        'rows_html' => $this->renderReportStudentsRowsHtml($students, $currentSchoolYear),
+                    'grades' => [
+                        'visible' => $visible('grades'),
+                        'total' => (int) $totalGrades,
+                        'rows_html' => $this->renderReportGradesRowsHtml($grades),
                     ],
                     'masterlist' => [
                         'visible' => $visible('masterlist'),
@@ -682,8 +735,8 @@ class AdminController
             'showAll',
             'reportTypeProvided',
             'period',
-            'students',
-            'totalStudents',
+            'grades',
+            'totalGrades',
             'masterlist',
             'totalMasterlist',
             'mlTotalEnrolled',
@@ -703,22 +756,23 @@ class AdminController
         require "../admin_folder/reports.php";
     }
 
-    private function renderReportStudentsRowsHtml(array $students, string $currentSchoolYear): string
+    private function renderReportGradesRowsHtml(array $grades): string
     {
-        if (empty($students)) {
-            return '<tr><td colspan="6" class="text-center text-muted py-3">No enrolled students found.</td></tr>';
+        if (empty($grades)) {
+            return '<tr><td colspan="8" class="text-center text-muted py-3">No grades found.</td></tr>';
         }
 
         $html = '';
-        foreach ($students as $s) {
-            $dateEnrolled = !empty($s['date_enrolled']) ? date('M j, Y', strtotime($s['date_enrolled'])) : '-';
+        foreach ($grades as $g) {
             $html .= '<tr>';
-            $html .= '<td>' . htmlspecialchars($s['student_LRN']) . '</td>';
-            $html .= '<td>' . htmlspecialchars($s['name']) . '</td>';
-            $html .= '<td>' . htmlspecialchars($s['grade_level']) . '</td>';
-            $html .= '<td>' . htmlspecialchars($s['section_name']) . '</td>';
-            $html .= '<td>' . htmlspecialchars($currentSchoolYear) . '</td>';
-            $html .= '<td>' . htmlspecialchars($dateEnrolled) . '</td>';
+            $html .= '<td>' . htmlspecialchars($g['student_LRN']) . '</td>';
+            $html .= '<td>' . htmlspecialchars($g['name']) . '</td>';
+            $html .= '<td>' . htmlspecialchars($g['grade_level']) . '</td>';
+            $html .= '<td>' . htmlspecialchars($g['section_name']) . '</td>';
+            $html .= '<td>' . htmlspecialchars($g['subject_name']) . '</td>';
+            $html .= '<td>' . (int) $g['quizzes_taken'] . '</td>';
+            $html .= '<td>' . (int) $g['correct_items'] . '/' . (int) $g['total_items'] . '</td>';
+            $html .= '<td>' . number_format((float) $g['grade_percent'], 1) . '%</td>';
             $html .= '</tr>';
         }
         return $html;

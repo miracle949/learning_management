@@ -166,6 +166,7 @@
         repeating-linear-gradient(90deg, rgba(0, 100, 200, 0.035) 0px, rgba(0, 100, 200, 0.035) 1px, transparent 1px, transparent 42px);
     position: relative;
     overflow-x: hidden;
+    height: 100vh;
     overflow-y: visible;
     /* background-color: #F7F9F8; */
     padding: 1.8rem;
@@ -234,6 +235,59 @@
     gap: 1rem;
 }
 
+/* ── Grade tabs ── */
+.tc-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 1.5rem 0 1.8rem;
+    border-bottom: 1px solid #e2e8f0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tc-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.tc-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.tc-tab:hover {
+    color: var(--neon-cyan);
+}
+
+.tc-tab.active {
+    color: var(--neon-cyan);
+    border-bottom-color: var(--neon-cyan);
+}
+
+.tc-tab-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 20px;
+    background: #e7f1ff;
+    color: #0077cc;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 @media only screen and (max-width: 1242px) {
     .container-fluid .rightbar {
         width: calc(100% - 220px);
@@ -264,7 +318,7 @@
         gap: 0.75rem;
     } */
 
-    .welcome-nav-text-sub{
+    .welcome-nav-text-sub {
         display: none;
     }
 

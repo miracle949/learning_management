@@ -102,7 +102,7 @@
                             </li>
                             <?php
                             $rtOptions = [
-                                'students' => 'Students',
+                                'grades' => 'Grades',
                                 'masterlist' => 'Masterlist',
                                 'teachers' => 'Teachers',
                                 'sections' => 'Sections',
@@ -153,8 +153,7 @@
 
             <!-- ===== Quick nav pills ===== -->
             <div class="quick-nav">
-                <a href="#students-report"
-                    class="quick-nav-pill <?= $isRTVisible('students') ? '' : 'd-none' ?>">Students</a>
+                <a href="#grades-report" class="quick-nav-pill <?= $isRTVisible('grades') ? '' : 'd-none' ?>">Grades</a>
                 <a href="#masterlist-report"
                     class="quick-nav-pill <?= $isRTVisible('masterlist') ? '' : 'd-none' ?>">Masterlist</a>
                 <a href="#teachers-report"
@@ -166,55 +165,58 @@
             </div>
 
             <!-- ===================================================== -->
-            <!-- STUDENTS -->
+            <!-- GRADES -->
             <!-- ===================================================== -->
-            <div class="report-card <?= $isRTVisible('students') ? '' : 'd-none' ?>" id="students-report">
+            <div class="report-card <?= $isRTVisible('grades') ? '' : 'd-none' ?>" id="grades-report">
                 <div class="report-card-header">
                     <div class="report-card-left">
-                        <div class="report-card-icon icon-blue"><i class="fa fa-user-graduate"></i></div>
+                        <div class="report-card-icon icon-blue"><i class="fa fa-chart-line"></i></div>
                         <div class="report-card-title">
-                            <h5>Students <span class="badge-tag">By period</span></h5>
-                            <p>Enrolled accounts &middot; SY <?= htmlspecialchars($currentSchoolYear) ?></p>
+                            <h5>Grades <span class="badge-tag">By period</span></h5>
+                            <p>Student grades per subject &middot; based on quiz results</p>
                         </div>
                     </div>
-                    <span class="report-count"><?= (int) $totalStudents ?> active accounts</span>
+                    <span class="report-count"><?= (int) $totalGrades ?> grade records</span>
                 </div>
 
                 <div class="report-subheader">
-                    <span><i class="fa fa-user-check me-1"></i> Enrolled Students</span>
-                    <span class="report-count"><?= (int) $totalStudents ?> active accounts</span>
-                    <button class="btn btn-sm btn-outline-secondary export-btn" data-target="studentsEnrolledTable"
-                        data-name="enrolled_students">
+                    <span><i class="fa fa-user-graduate me-1"></i> Student Grades</span>
+                    <span class="report-count"><?= (int) $totalGrades ?> grade records</span>
+                    <button class="btn btn-sm btn-outline-secondary export-btn" data-target="gradesTable"
+                        data-name="student_grades">
                         <i class="fa fa-file-export me-1"></i> Export CSV
                     </button>
                 </div>
                 <div class="table-responsive">
-                    <table class="table report-table" id="studentsEnrolledTable">
+                    <table class="table report-table" id="gradesTable">
                         <thead>
                             <tr>
                                 <th>Student LRN</th>
                                 <th>Name</th>
                                 <th>Grade Level</th>
                                 <th>Section</th>
-                                <th>School Year</th>
-                                <th>Date Enrolled</th>
+                                <th>Subject</th>
+                                <th>Quizzes</th>
+                                <th>Score</th>
+                                <th>Grade</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php if (empty($students)): ?>
+                            <?php if (empty($grades)): ?>
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-3">No enrolled students found.</td>
-                                </tr> <!-- colspan 5→6 -->
+                                    <td colspan="8" class="text-center text-muted py-3">No grades found.</td>
+                                </tr>
                             <?php else: ?>
-                                <?php foreach ($students as $s): ?>
+                                <?php foreach ($grades as $g): ?>
                                     <tr>
-                                        <td><?= htmlspecialchars($s['student_LRN']) ?></td>
-                                        <td><?= htmlspecialchars($s['name']) ?></td>
-                                        <td><?= htmlspecialchars($s['grade_level']) ?></td>
-                                        <td><?= htmlspecialchars($s['section_name']) ?></td>
-                                        <td><?= htmlspecialchars($currentSchoolYear) ?></td>
-                                        <td><?= !empty($s['date_enrolled']) ? htmlspecialchars(date('M j, Y', strtotime($s['date_enrolled']))) : '-' ?>
-                                        </td> <!-- ADD -->
+                                        <td><?= htmlspecialchars($g['student_LRN']) ?></td>
+                                        <td><?= htmlspecialchars($g['name']) ?></td>
+                                        <td><?= htmlspecialchars($g['grade_level']) ?></td>
+                                        <td><?= htmlspecialchars($g['section_name']) ?></td>
+                                        <td><?= htmlspecialchars($g['subject_name']) ?></td>
+                                        <td><?= (int) $g['quizzes_taken'] ?></td>
+                                        <td><?= (int) $g['correct_items'] ?>/<?= (int) $g['total_items'] ?></td>
+                                        <td><?= number_format((float) $g['grade_percent'], 1) ?>%</td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
@@ -377,34 +379,18 @@
                             <tr>
                                 <th>Section Name</th>
                                 <th>Grade Level</th>
-                                <th>Teachers Assigned</th>
-                                <th>Students</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($sections)): ?>
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted py-3">No sections found.</td>
+                                    <td colspan="2" class="text-center text-muted py-3">No sections found.</td>
                                 </tr>
                             <?php else: ?>
                                 <?php foreach ($sections as $sec): ?>
-                                    <?php
-                                    $teacherNames = !empty($sec['teacher_names']) ? $sec['teacher_names'] : null;
-                                    $studentCount = (int) ($sec['student_count'] ?? 0);
-                                    ?>
                                     <tr>
                                         <td><?= htmlspecialchars($sec['section_name']) ?></td>
                                         <td><?= htmlspecialchars($sec['grade_level']) ?></td>
-                                        <td>
-                                            <?= $teacherNames
-                                                ? htmlspecialchars($teacherNames)
-                                                : '<span class="text-muted fst-italic">No teacher assigned yet</span>' ?>
-                                        </td>
-                                        <td>
-                                            <span class="status-chip <?= $studentCount > 0 ? 'enrolled' : 'pending' ?>">
-                                                <?= $studentCount ?> students
-                                            </span>
-                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
@@ -437,25 +423,18 @@
                             <tr>
                                 <th>Subject Name</th>
                                 <th>Grade Level</th>
-                                <th>Teachers Assigned</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($subjects)): ?>
                                 <tr>
-                                    <td colspan="3" class="text-center text-muted py-3">No subjects found.</td>
+                                    <td colspan="2" class="text-center text-muted py-3">No subjects found.</td>
                                 </tr>
                             <?php else: ?>
                                 <?php foreach ($subjects as $subj): ?>
-                                    <?php $teacherCount = (int) ($subj['teacher_count'] ?? 0); ?>
                                     <tr>
                                         <td><?= htmlspecialchars($subj['subject_name']) ?></td>
                                         <td><?= htmlspecialchars($subj['grade_level']) ?></td>
-                                        <td>
-                                            <span class="status-chip <?= $teacherCount > 0 ? 'enrolled' : 'pending' ?>">
-                                                <?= $teacherCount ?> teacher<?= $teacherCount === 1 ? '' : 's' ?>
-                                            </span>
-                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
@@ -539,7 +518,7 @@
             const rtLabelEl = document.getElementById('reportTypeLabel');
             const selectedTypesDisplay = document.getElementById('selectedTypesDisplay');
             const rtLabels = {
-                all: 'All Reports', students: 'Students', masterlist: 'Masterlist',
+                all: 'All Reports', grades: 'Grades', masterlist: 'Masterlist',
                 teachers: 'Teachers', sections: 'Sections', subjects: 'Subjects'
             };
 
@@ -650,7 +629,7 @@
 
             // ----- Shared: apply AJAX response data onto the on-page tables -----
             const cardConfig = {
-                students: { cardId: 'students-report', tableId: 'studentsEnrolledTable' },
+                grades: { cardId: 'grades-report', tableId: 'gradesTable' },
                 masterlist: { cardId: 'masterlist-report', tableId: 'masterlistTable' },
                 teachers: { cardId: 'teachers-report', tableId: 'teachersTable' },
                 sections: { cardId: 'sections-report', tableId: 'sectionsTable' },
@@ -675,10 +654,8 @@
 
                     const countEls = card.querySelectorAll('.report-count');
 
-                    if (key === 'students') {
-                        countEls.forEach(el => el.textContent = section.total + ' active accounts');
-                        const syEl = card.querySelector('.report-card-title p');
-                        if (syEl) syEl.textContent = 'Enrolled accounts · SY ' + section.school_year;
+                    if (key === 'grades') {
+                        countEls.forEach(el => el.textContent = section.total + ' grade records');
                     } else if (key === 'masterlist') {
                         const headerCount = card.querySelector('.report-card-header .report-count');
                         if (headerCount) headerCount.textContent = section.total + ' imported records';

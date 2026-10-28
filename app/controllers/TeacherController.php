@@ -2170,6 +2170,41 @@ class TeacherController
     }
 
     // ============================================================
+// HIDE / UNHIDE MODULE (teacher side)
+// Route: ?url=toggle_module_hidden (POST: module_id, hidden=1|0)
+// ============================================================
+    public function toggle_module_hidden()
+    {
+        header('Content-Type: application/json');
+
+        if (
+            !isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher'
+            || $_SERVER['REQUEST_METHOD'] !== 'POST'
+        ) {
+            echo json_encode(['success' => false, 'message' => 'Please log in again.']);
+            exit;
+        }
+
+        $teacherModel = new Teacher();
+        $teacher_id = $this->currentTeacherId($teacherModel);
+
+        $moduleId = (int) ($_POST['module_id'] ?? 0);
+        $hidden = !empty($_POST['hidden']) ? 1 : 0;
+
+        // must be this teacher's own module
+        $module = $moduleId ? $teacherModel->getInteractiveModuleOwned($moduleId, $teacher_id) : null;
+        if (!$module) {
+            echo json_encode(['success' => false, 'message' => 'Module not found, or it is not yours.']);
+            exit;
+        }
+
+        $teacherModel->setModuleHidden($moduleId, $teacher_id, $hidden);
+
+        echo json_encode(['success' => true, 'hidden' => $hidden]);
+        exit;
+    }
+
+    // ============================================================
     // LESSON PREVIEW — shared by subject_lessons_teacher() and
     // subject_lessons_admin(). Loads one lesson in the same shape
     // the student lesson page uses, so the preview looks the same.
