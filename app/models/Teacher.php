@@ -203,27 +203,27 @@ class Teacher extends Model
     private function visibleClassSql(string $teacherCol, string $subjectCol, string $sectionCol): string
     {
         return "EXISTS (
-            SELECT 1
-            FROM tbl_teacher_assignments vta
-            JOIN tbl_subjects vs ON vs.id = vta.subject_id
-            LEFT JOIN tbl_subject_section_access va
-                   ON va.subject_id = vta.subject_id AND va.section_id = vta.section_id
-            WHERE vta.teacher_id = {$teacherCol}
-              AND vta.subject_id = {$subjectCol}
-              AND vta.section_id = {$sectionCol}
-              AND (
-                    (vs.is_core = 0 AND COALESCE(va.is_enabled, 0) = 1)
-                 OR (vs.is_core = 1 AND COALESCE(va.is_enabled, 1) = 1
-                     AND NOT EXISTS (
-                         SELECT 1
-                         FROM tbl_subject_section_access ea
-                         JOIN tbl_subjects es ON es.id = ea.subject_id AND es.is_core = 0
-                         JOIN tbl_teacher_assignments eta
-                              ON eta.subject_id = ea.subject_id AND eta.section_id = ea.section_id
-                         WHERE ea.section_id = vta.section_id AND ea.is_enabled = 1
-                     ))
-              )
-        )";
+        SELECT 1
+        FROM tbl_teacher_assignments vta
+        JOIN tbl_subjects vs ON vs.id = vta.subject_id
+        LEFT JOIN tbl_subject_section_access va
+               ON va.subject_id = vta.subject_id AND va.section_id = vta.section_id
+        WHERE vta.teacher_id = {$teacherCol}
+          AND vta.subject_id = {$subjectCol}
+          AND vta.section_id = {$sectionCol}
+          AND (
+                (COALESCE(vs.is_core, 1) = 0 AND COALESCE(va.is_enabled, 1) = 1)
+            OR (COALESCE(vs.is_core, 1) = 1 AND COALESCE(va.is_enabled, 1) = 1
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM tbl_subject_section_access ea
+                    JOIN tbl_subjects es ON es.id = ea.subject_id AND es.is_core = 0
+                    JOIN tbl_teacher_assignments eta
+                            ON eta.subject_id = ea.subject_id AND eta.section_id = ea.section_id
+                    WHERE ea.section_id = vta.section_id AND ea.is_enabled = 1
+                ))
+            )
+    )";
     }
 
     /** true if this class (subject + section) is currently switched ON for the teacher */
