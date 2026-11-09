@@ -1389,7 +1389,8 @@ class Admin extends Model
         int $limit = 10,
         int $offset = 0,
         ?string $start = null,
-        ?string $end = null
+        ?string $end = null,
+        string $sort = 'name_asc'
     ): array {
         $params = [];
         $types = '';
@@ -1454,11 +1455,18 @@ class Admin extends Model
 
         $outerWhereClause = $outerWhere ? 'WHERE ' . implode(' AND ', $outerWhere) : '';
 
+        // whitelist so nothing user-supplied reaches the SQL
+        $orderBy = match ($sort) {
+            'newest' => 'teacher_id DESC',
+            'name_desc' => 'name DESC',
+            default => 'name ASC',
+        };
+
         $sql = "
         SELECT *
         FROM ({$innerSQL}) AS teacher_agg
         {$outerWhereClause}
-        ORDER BY name ASC
+        ORDER BY {$orderBy}
     ";
 
         if ($params) {

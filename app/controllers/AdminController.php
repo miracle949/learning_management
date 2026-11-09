@@ -113,7 +113,8 @@ class AdminController
             $limit,
             $offset,
             $yStart,
-            $yEnd
+            $yEnd,
+            'newest'
         );
 
         $teacherModel = new Teacher();

@@ -21,7 +21,7 @@ class subjects extends Model
 
         $stmt = $this->db->prepare($sql);
         $stmt->bind_param("iii", $student_id, $subject_id, $subject_id);
-        $stmt->execute();
+    $stmt->execute();
         $result = $stmt->get_result();
         $row = $result->fetch_assoc();
 

@@ -268,7 +268,7 @@
                             <div class="sp-tab-panel d-none" data-panel="videos">
                                 <div class="sp-panel-header">
                                     <h3>Strands in Action Videos</h3>
-                                    <p>Video highlights on the landing page — paste any YouTube link</p>
+                                <p>Video highlights on the landing page — paste any YouTube link</p>
                                 </div>
 
                                 <div class="sp-grid-2" style="margin: 1.75rem 0;">
