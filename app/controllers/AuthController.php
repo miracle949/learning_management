@@ -4,6 +4,73 @@ require_once "../app/models/User.php";
 
 class AuthController
 {
+    // Public (no login needed): forgot password by email code, for students AND teachers
+    // POST action = send | verify | reset
+    public function request_password_reset()
+    {
+        ob_start();
+        header('Content-Type: application/json');
+
+        $reply = function (array $data) {
+            if (ob_get_length() !== false) {
+                ob_end_clean();
+            }
+            echo json_encode($data);
+            exit;
+        };
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $reply(['success' => false, 'message' => 'Invalid request.']);
+        }
+
+        $action = $_POST['action'] ?? 'send';
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $code = trim($_POST['code'] ?? '');
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $reply(['success' => false, 'message' => 'Please enter a valid email address.']);
+        }
+
+        try {
+            $model = new User();
+
+            if ($action === 'send') {
+                $r = $model->createResetCode($email, $_SERVER['REMOTE_ADDR'] ?? '');
+
+                error_log('[reset] status=' . $r['status'] . ' email=' . $email);
+
+                if ($r['status'] === 'throttled') {
+                    $reply(['success' => false, 'message' => 'Too many requests. Please try again later.']);
+                }
+                if ($r['status'] === 'created' && !$model->sendResetCodeEmail($r['email'], $r['name'], $r['code'])) {
+                    $reply(['success' => false, 'message' => 'We could not send the email right now. ' . ($GLOBALS['mail_error'] ?? '')]);
+                }
+
+                // same answer for found / not found / wait, so nobody can check which emails exist
+                $reply(['success' => true, 'message' => 'If this email is registered, a 6-digit code was sent.']);
+            }
+
+            if ($action === 'verify') {
+                $reply($model->verifyResetCode($email, $code)
+                    ? ['success' => true]
+                    : ['success' => false, 'message' => 'That code is wrong or expired.']);
+            }
+
+            if ($action === 'reset') {
+                $reply($model->resetPasswordWithCode(
+                    $email,
+                    $code,
+                    $_POST['password'] ?? '',
+                    $_POST['confirm'] ?? ''
+                ));
+            }
+
+            $reply(['success' => false, 'message' => 'Invalid request.']);
+        } catch (\Throwable $e) {
+            error_log('[request_password_reset] ' . $e->getMessage());
+            $reply(['success' => false, 'message' => 'Something went wrong. Please try again later.']);
+        }
+    }
     /**
      * Call this at the top of any protected page.
      * Redirects to login if not logged in, or to the correct dashboard if the role doesn't match.
@@ -58,40 +125,27 @@ class AuthController
         }
 
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
-            $login_type = ($_POST['login_type'] ?? 'student') === 'staff' ? 'staff' : 'student';
-            $password = $_POST["password"] ?? null;
+            $identifier = trim($_POST['identifier'] ?? '');
+            $password = $_POST['password'] ?? null;
 
-            $genericError = ($login_type === 'staff')
-                ? "Incorrect username or password. Please try again."
-                : "Incorrect LRN or password. Please try again.";
+            $genericError = "Incorrect LRN/email or password. Please try again.";
 
             $userModel = new User();
             $user = null;
 
-            if ($login_type === 'staff') {
-                $identifier = trim($_POST["identifier"] ?? '');
-
-                if ($identifier === '' || !$password) {
-                    $error = $genericError;
+            if ($identifier === '' || !$password) {
+                $error = $genericError;
+            } else {
+                // 12 digits = LRN (student). Anything else = email or username.
+                if (preg_match('/^\d{12}$/', $identifier)) {
+                    $user = $userModel->loginByLRN($identifier)
+                        ?: $userModel->loginByIdentifier($identifier);
                 } else {
                     $user = $userModel->loginByIdentifier($identifier);
-
-                    if (!$user || $user['role'] === 'student') {
-                        $error = $genericError;
-                        $user = null;
-                    }
                 }
-            } else {
-                $lrn = trim($_POST["lrn"] ?? '');
 
-                if ($lrn === '' || !$password) {
+                if (!$user) {
                     $error = $genericError;
-                } else {
-                    $user = $userModel->loginByLRN($lrn);
-
-                    if (!$user) {
-                        $error = $genericError;
-                    }
                 }
             }
 
@@ -108,9 +162,10 @@ class AuthController
                         $studentInfo = $userModel->getStudentInfo($user['id']);
                         $_SESSION['grade_level'] = $studentInfo['grade_level'] ?? null;
                         $_SESSION['section'] = $studentInfo['section_name'] ?? null;
-                        $_SESSION['student_lrn'] = $lrn ?? null;
+                        $_SESSION['student_lrn'] = $studentInfo['student_LRN'] ?? null;
                     }
 
+                    // role decides where they land: student / teacher / admin / superadmin
                     $this->redirectToDashboard($user['role']);
                 }
             }

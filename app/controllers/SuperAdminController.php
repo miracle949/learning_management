@@ -908,7 +908,9 @@ class SuperAdminController
         $relatedStrands = $this->superAdminModel->getRelatedStrandsForEdit();   // landing "related strands" cards
         $landingContent = $this->superAdminModel->getLandingContent();          // Why It Matters + Compare Tracks text
 
-        extract(compact('profile', 'strandSettings', 'landingVideos', 'relatedStrands', 'landingContent'));
+        $academicYears = $this->superAdminModel->getAcademicYears();
+
+        extract(compact('profile', 'strandSettings', 'landingVideos', 'relatedStrands', 'landingContent', 'academicYears'));
 
         require "../super_admin_folder/school_profile.php";
     }
@@ -963,7 +965,7 @@ class SuperAdminController
                 'principal_name' => trim($_POST['principal_name'] ?? ''),
                 'address' => trim($_POST['address'] ?? ''),
                 'contact_number' => trim($_POST['contact_number'] ?? ''),
-                'current_school_year' => trim($_POST['current_school_year'] ?? ''),
+                'current_school_year' => '',
                 'grade_levels_offered' => trim($_POST['grade_levels_offered'] ?? ''),
             ];
 
@@ -976,6 +978,34 @@ class SuperAdminController
                 header("Location: /learning_management/public/?url=school_profile");
                 exit;
             }
+
+            // ── SCHOOL YEARS: add new ones + set the active one ──
+            $yearError = null;
+            $activeYearId = (int) ($_POST['active_academic_year'] ?? 0);
+
+            foreach (($_POST['new_year'] ?? []) as $ny) {
+                $start = trim($ny['start_date'] ?? '');
+                $end = trim($ny['end_date'] ?? '');
+                if ($start === '' && $end === '')
+                    continue;
+
+                $res = $this->superAdminModel->addAcademicYear($start, $end);
+                if (!$res['success']) {
+                    $yearError = $res['error'];
+                    continue;
+                }
+                if (!empty($ny['make_active'])) {
+                    $activeYearId = $res['id'];
+                }
+            }
+            if ($activeYearId > 0) {
+                $this->superAdminModel->setCurrentAcademicYear($activeYearId);
+            }
+
+            // keep tbl_school_profile.current_school_year in step with the active year
+            $currentYear = $this->superAdminModel->getCurrentAcademicYear();
+            $data['current_school_year'] = $currentYear['label']
+                ?? ($this->superAdminModel->getSchoolProfile()['current_school_year'] ?? '');
 
             $this->superAdminModel->updateSchoolProfile($data);
 
@@ -998,7 +1028,7 @@ class SuperAdminController
                 if ($uploaded)
                     $strandImages[$sid] = $uploaded;
             }
-            
+
             $this->superAdminModel->updateStrandContent(
                 $strandDescriptions,
                 $strandImages,
@@ -1045,17 +1075,30 @@ class SuperAdminController
             $videoDurations = $_POST['video_duration'] ?? [];
             $videoUrls = $_POST['video_url'] ?? [];
             $videoActive = $_POST['video_active'] ?? []; // only checked ones are present
+
             $badVideoLinks = 0;
+
+            // current saved IDs, so an untouched old video doesn't trigger the warning
+            $existingVideos = [];
+            foreach ($this->superAdminModel->getAllLandingVideos() as $ev) {
+                $existingVideos[(int) $ev['id']] = $ev['youtube_video_id'];
+            }
 
             foreach ($videoTitles as $id => $title) {
                 $id = (int) $id;
                 if ($id <= 0 || in_array($id, $deletedVideos, true))
                     continue;
 
-                $videoId = SuperAdmin::extractYoutubeId($videoUrls[$id] ?? '');
+                $submittedUrl = trim($videoUrls[$id] ?? '');
+                $videoId = SuperAdmin::extractYoutubeId($submittedUrl);
                 if ($videoId === '') {
-                    $badVideoLinks++;
-                    continue; // keep the old video instead of saving a broken link
+                    $stored = $existingVideos[$id] ?? '';
+                    if ($stored !== '' && $submittedUrl === SuperAdmin::youtubeWatchUrl($stored)) {
+                        $videoId = $stored;   // link wasn't edited: keep it, no warning
+                    } else {
+                        $badVideoLinks++;     // the admin typed a bad link just now
+                        continue;
+                    }
                 }
 
                 $this->superAdminModel->updateLandingVideo(
@@ -1096,11 +1139,9 @@ class SuperAdminController
                 exit;
             }
 
-            $_SESSION['flash'] = [
-                'type' => 'success',
-                'message' => 'School profile updated successfully.',
-                'page' => 'school_profile'
-            ];
+            $_SESSION['flash'] = $yearError
+                ? ['type' => 'error', 'message' => "Saved, but the school year was not added: {$yearError}", 'page' => 'school_profile']
+                : ['type' => 'success', 'message' => 'School profile updated successfully.', 'page' => 'school_profile'];
         }
 
         header("Location: /learning_management/public/?url=school_profile");

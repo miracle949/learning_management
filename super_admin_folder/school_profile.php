@@ -146,13 +146,12 @@
                                         Tracks" on the landing page)</p>
                                 </div>
 
+                                <?php
+                                $latestEnd = !empty($academicYears) ? $academicYears[0]['end_date'] : null;   // list is newest first
+                                $sugStart = $latestEnd ? date('Y-m-d', strtotime($latestEnd . ' +1 day')) : date('Y') . '-06-01';
+                                $sugEnd = date('Y-m-d', strtotime($sugStart . ' +1 year -1 day'));
+                                ?>
                                 <div class="sp-grid-2" style="margin: 1.75rem 0;">
-                                    <div class="sp-field">
-                                        <label>Current School Year</label>
-                                        <input type="text" name="current_school_year" class="form-control"
-                                            placeholder="e.g. 2026-2027"
-                                            value="<?= htmlspecialchars($profile['current_school_year'] ?? '') ?>">
-                                    </div>
                                     <div class="sp-field">
                                         <label>Grade Levels Offered</label>
                                         <input type="text" name="grade_levels_offered" class="form-control"
@@ -160,6 +159,38 @@
                                             value="<?= htmlspecialchars($profile['grade_levels_offered'] ?? '') ?>">
                                     </div>
                                 </div>
+
+                                <label class="sp-subsection-label">School Years</label>
+                                <p class="text-muted small" style="margin-bottom:.75rem;">
+                                    Pick the <strong>active</strong> school year. Sections stay the same every year.
+                                    Each new year
+                                    only brings a new batch of students, and past years keep their own records.
+                                </p>
+
+                                <div class="sp-year-list">
+                                    <?php if (empty($academicYears)): ?>
+                                        <p class="text-muted small mb-2">No school years yet. Add one below.</p>
+                                    <?php endif; ?>
+                                    <?php foreach ($academicYears as $ay): ?>
+                                        <label class="sp-year-row <?= !empty($ay['is_current']) ? 'is-active' : '' ?>">
+                                            <input type="radio" name="active_academic_year" value="<?= (int) $ay['id'] ?>"
+                                                <?= !empty($ay['is_current']) ? 'checked' : '' ?>>
+                                            <span class="sp-year-label">SY <?= htmlspecialchars($ay['label']) ?></span>
+                                            <span class="sp-year-dates">
+                                                <?= date('M j, Y', strtotime($ay['start_date'])) ?> –
+                                                <?= date('M j, Y', strtotime($ay['end_date'])) ?>
+                                            </span>
+                                            <?php if (!empty($ay['is_current'])): ?>
+                                                <span class="sp-year-badge">Active</span>
+                                            <?php endif; ?>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+
+                                <div id="newYears"></div>
+                                <button type="button" class="sp-add-btn" onclick="addSchoolYear()">
+                                    <i class="fa fa-plus"></i> Add School Year
+                                </button>
 
                                 <label class="sp-subsection-label">"Explore Every Strand" Section Text</label>
                                 <div class="sp-grid-2" style="margin: 1.75rem 0;">
@@ -268,7 +299,7 @@
                             <div class="sp-tab-panel d-none" data-panel="videos">
                                 <div class="sp-panel-header">
                                     <h3>Strands in Action Videos</h3>
-                                <p>Video highlights on the landing page — paste any YouTube link</p>
+                                    <p>Video highlights on the landing page — paste any YouTube link</p>
                                 </div>
 
                                 <div class="sp-grid-2" style="margin: 1.75rem 0;">
@@ -864,12 +895,36 @@
         ?>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
-                showToast('<?= $flash['type'] ?>', '<?= addslashes(htmlspecialchars($flash['message'])) ?>');
+                showToast(<?= json_encode($flash['type']) ?>, <?= json_encode($flash['message']) ?>);
             });
         </script>
     <?php elseif ($flash && $flash['page'] !== $currentPage): ?>
         <?php unset($_SESSION['flash']); ?>
     <?php endif; ?>
+
+    <script>
+        // ── School years: add a new one (saved with "Save Changes") ──
+        const SUGGEST_START = <?= json_encode($sugStart ?? '') ?>;
+        const SUGGEST_END = <?= json_encode($sugEnd ?? '') ?>;
+        let newYearCount = 0;
+        function addSchoolYear() {
+            const i = newYearCount++;
+            const row = document.createElement('div');
+            row.className = 'sp-year-new';
+            row.innerHTML = `
+        <div class="sp-field"><label>Start date</label>
+            <input type="date" class="form-control" name="new_year[${i}][start_date]" value="${SUGGEST_START}"></div>
+        <div class="sp-field"><label>End date</label>
+            <input type="date" class="form-control" name="new_year[${i}][end_date]" value="${SUGGEST_END}"></div>
+        <label class="sp-year-make-active">
+            <input type="checkbox" name="new_year[${i}][make_active]" value="1"> Make this the active year
+        </label>
+        <button type="button" class="sp-remove-btn" title="Remove" onclick="this.closest('.sp-year-new').remove()">
+            <i class="fa fa-trash"></i>
+        </button>`;
+            document.getElementById('newYears').appendChild(row);
+        }
+    </script>
 
     <script defer src="../bootstrap_folder/js/bootstrap.bundle.min.js"></script>
 </body>

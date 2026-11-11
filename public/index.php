@@ -348,9 +348,9 @@ switch ($url) {
         $controller->works();
         break;
 
-    case 'get_masterlist_preview':
-        $teacherDashboard->get_masterlist_preview();
-        break;
+    // case 'get_masterlist_preview':
+    //     $teacherDashboard->get_masterlist_preview();
+    //     break;
 
     case 'teacher_reports':
         requireAuth('teacher');
@@ -380,14 +380,14 @@ switch ($url) {
     // Registers the download_masterlist_csv() method that already exists
     // in TeacherController — without this case it silently fell through
     // to the default landingpage() route.
-    case 'download_masterlist_csv':
-        requireAuth('teacher');
-        $teacherDashboard->download_masterlist_csv();
-        break;
+    // case 'download_masterlist_csv':
+    //     requireAuth('teacher');
+    //     $teacherDashboard->download_masterlist_csv();
+    //     break;
 
-    case 'bulk_enroll_from_masterlist':
-        $teacherDashboard->bulk_enroll_from_masterlist();
-        break;
+    // case 'bulk_enroll_from_masterlist':
+    //     $teacherDashboard->bulk_enroll_from_masterlist();
+    //     break;
 
     // ── Admin routes ──────────────────────────────────────────
     case 'admin':
@@ -419,13 +419,13 @@ switch ($url) {
         break;
 
 
-    case 'send_invitation':
-        $teacherDashboard->send_invitation();
-        break;
+    // case 'send_invitation':
+    //     $teacherDashboard->send_invitation();
+    //     break;
 
-    case 'accept_invite':
-        $teacherDashboard->accept_invite();
-        break;
+    // case 'accept_invite':
+    //     $teacherDashboard->accept_invite();
+    //     break;
 
     // wherever your other routes are defined
     case 'import_masterlist':
@@ -433,10 +433,10 @@ switch ($url) {
         $admin->importMasterlist();
         break;
 
-    case 'bulk_enroll_students':
-        requireAuth('teacher');
-        $teacherDashboard->bulk_enroll_students();
-        break;
+    // case 'bulk_enroll_students':
+    //     requireAuth('teacher');
+    //     $teacherDashboard->bulk_enroll_students();
+    //     break;
 
     // ── Super Admin routes ────────────────────────────────────
     case 'super_admin':
@@ -759,9 +759,9 @@ switch ($url) {
         $auth->login();
         break;
 
-    // Forgot password: student sends a reset request (no login needed)
+    // Forgot password: email + 6-digit code (students and teachers, no login needed)
     case 'request_password_reset':
-        $student->request_password_reset();
+        $auth->request_password_reset();
         break;
 
     case 'signup':

@@ -163,7 +163,7 @@ body {
     font-family: "Orbitron", sans-serif;
     /* font-size: 30px; */
     font-size: 30px;
-    margin: 8px 0 12px;
+    margin: 20px 0 12px;
     /* margin: 20px 0 12px; */
 }
 
@@ -198,6 +198,13 @@ body {
     font-size: 15.5px;
     border-radius: 7px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.container-fluid main .main-sub-form-parent .main-parent-form .need-help small {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--text-dim);
 }
 
 /* clear focus state so users see which field they're typing in */
@@ -1330,4 +1337,56 @@ body {
     font-size: 46px;
     color: #1fa36b;
     margin-bottom: 6px;
+}
+
+/* ---------- "Back" toggle + single (super admin) login ---------- */
+.back-toggle {
+    cursor: pointer;
+    user-select: none;
+}
+
+.admin-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--neon-cyan);
+    background: rgba(0, 119, 204, 0.1);
+    border-radius: 20px;
+}
+
+.single-login .admin-badge {
+    display: inline-flex;
+}
+
+/* hide the image / blue header */
+.container-fluid main .main-sub-form-parent.single-login .main-image-form {
+    display: none;
+}
+
+/* desktop: narrow centered card */
+@media only screen and (min-width: 931px) {
+    .container-fluid main .main-sub-form-parent.single-login {
+        width: 480px;
+        max-width: 100%;
+        border-radius: 12px;
+    }
+}
+
+/* mobile: header is gone, so show the logo inside the form again */
+@media only screen and (max-width: 930px) {
+    .container-fluid main .main-sub-form-parent.single-login .main-parent-form {
+        padding-top: 24px;
+    }
+
+    .container-fluid main .main-sub-form-parent.single-login .main-parent-form .card-logo {
+        display: block;
+    }
+
+    .container-fluid main .main-sub-form-parent.single-login .main-parent-form .card-logo a {
+        justify-content: center;
+    }
 }

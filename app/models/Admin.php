@@ -436,6 +436,7 @@ class Admin extends Model
             $sectionNameCol = $findCol(['section', 'section_name']);
             $strandCol = $findCol(['strand']);
             $syCol = $findCol(['school_year', 'sy']);
+            $emailCol = $findCol(['email', 'email_address']);
 
             $missing = [];
             if ($lrnCol === null)
@@ -518,6 +519,11 @@ class Admin extends Model
                 $strand = $strandCol !== null ? trim((string) ($row[$strandCol] ?? '')) : '';
                 $rowSy = $syCol !== null ? trim((string) ($row[$syCol] ?? '')) : '';
 
+                $email = $emailCol !== null ? trim((string) ($row[$emailCol] ?? '')) : '';
+                if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $rowErrors[] = "email \"$email\" is not valid";
+                }
+
                 $rowErrors = [];
 
                 // LRN
@@ -591,6 +597,7 @@ class Admin extends Model
                     'first' => $firstName,
                     'last' => $lastName,
                     'middle' => $middleName,
+                    'email' => $email,
                     'grade' => $gradeLevelId,
                     'section' => $sectionId,
                     'strand' => $strand,
@@ -622,19 +629,20 @@ class Admin extends Model
             $gradeSectionCounts = [];
 
             $stmt = $this->db->prepare("
-            INSERT INTO tbl_master_lrn
-                (student_LRN, first_name, last_name, middle_name, grade_level_id, section_id, strand, school_year, enrollment_status, imported_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Active', NOW())
-            ON DUPLICATE KEY UPDATE
-                first_name = VALUES(first_name),
-                last_name = VALUES(last_name),
-                middle_name = VALUES(middle_name),
-                grade_level_id = VALUES(grade_level_id),
-                section_id = VALUES(section_id),
-                strand = VALUES(strand),
-                school_year = VALUES(school_year),
-                updated_at = NOW()
-        ");
+                INSERT INTO tbl_master_lrn
+                    (student_LRN, first_name, last_name, middle_name, email, grade_level_id, section_id, strand, school_year, enrollment_status, imported_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', NOW())
+                ON DUPLICATE KEY UPDATE
+                    first_name = VALUES(first_name),
+                    last_name = VALUES(last_name),
+                    middle_name = VALUES(middle_name),
+                    email = COALESCE(NULLIF(VALUES(email), ''), email),
+                    grade_level_id = VALUES(grade_level_id),
+                    section_id = VALUES(section_id),
+                    strand = VALUES(strand),
+                    school_year = VALUES(school_year),
+                    updated_at = NOW()
+            ");
             if (!$stmt) {
                 return ['success' => false, 'message' => 'Prepare failed: ' . $this->db->error];
             }
@@ -642,11 +650,12 @@ class Admin extends Model
             $this->db->begin_transaction();
             foreach ($rows as $r) {
                 $stmt->bind_param(
-                    "ssssiiss",
+                    "sssssiiss",
                     $r['lrn'],
                     $r['first'],
                     $r['last'],
                     $r['middle'],
+                    $r['email'],
                     $r['grade'],
                     $r['section'],
                     $r['strand'],
@@ -830,11 +839,13 @@ class Admin extends Model
     // ============================================================
     // TEACHERS
     // ============================================================
-    public function createTeacher($name, $username, $password)
+    public function createTeacher($name, $username, $password, $email = null)
     {
         $hashed = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $this->db->prepare("INSERT INTO tbl_users (name, username, password, role) VALUES (?, ?, ?, 'teacher')");
-        $stmt->bind_param("sss", $name, $username, $hashed);
+        $email = ($email !== null && $email !== '') ? $email : null;
+
+        $stmt = $this->db->prepare("INSERT INTO tbl_users (name, username, email, password, role) VALUES (?, ?, ?, ?, 'teacher')");
+        $stmt->bind_param("ssss", $name, $username, $email, $hashed);
         $stmt->execute();
         $user_id = $this->db->insert_id;
 
@@ -927,7 +938,7 @@ class Admin extends Model
         }
     }
 
-    public function updateTeacherInfo(int $teacher_id, string $name, string $username): void
+    public function updateTeacherInfo(int $teacher_id, string $name, string $username, ?string $email = null): void
     {
         $stmt = $this->db->prepare("SELECT user_id FROM tbl_teachers WHERE id = ?");
         $stmt->bind_param("i", $teacher_id);
@@ -937,11 +948,36 @@ class Admin extends Model
         if (!$row)
             return;
         $user_id = (int) $row['user_id'];
+        $email = ($email !== null && $email !== '') ? $email : null;
 
-        $stmt = $this->db->prepare("UPDATE tbl_users SET name = ?, username = ? WHERE id = ?");
-        $stmt->bind_param("ssi", $name, $username, $user_id);
+        $stmt = $this->db->prepare("UPDATE tbl_users SET name = ?, username = ?, email = ? WHERE id = ?");
+        $stmt->bind_param("sssi", $name, $username, $email, $user_id);
         $stmt->execute();
         $stmt->close();
+    }
+
+    // true if another account already uses this email.
+// Pass the teacher's id when editing so their own email doesn't count; 0 when creating.
+    public function emailExists(string $email, int $excludeTeacherId = 0): bool
+    {
+        $stmt = $this->db->prepare("
+        SELECT u.id FROM tbl_users u
+        WHERE u.email = ?
+          AND u.id <> COALESCE((SELECT user_id FROM tbl_teachers WHERE id = ?), 0)
+        LIMIT 1
+    ");
+        $stmt->bind_param("si", $email, $excludeTeacherId);
+        $stmt->execute();
+        return (bool) $stmt->get_result()->fetch_assoc();
+    }
+
+    // true if a different user already uses this email
+    public function emailTakenByOtherUser(string $email, int $excludeUserId): bool
+    {
+        $stmt = $this->db->prepare("SELECT id FROM tbl_users WHERE email = ? AND id <> ? LIMIT 1");
+        $stmt->bind_param("si", $email, $excludeUserId);
+        $stmt->execute();
+        return (bool) $stmt->get_result()->fetch_assoc();
     }
 
     public function deleteTeacherAssignments(int $teacher_id): void
@@ -1407,6 +1443,7 @@ class Admin extends Model
                 t.id   AS teacher_id,
                 u.name,
                 u.username,
+                u.email,
                 COUNT(DISTINCT ta.id) AS class_count,
                 GROUP_CONCAT(
                     DISTINCT CONCAT(s.id, '~~', s.subject_name)
@@ -1431,7 +1468,7 @@ class Admin extends Model
             LEFT JOIN tbl_sections sec           ON ta.section_id   = sec.id
             LEFT JOIN tbl_grade_level gl         ON ta.grade_level_id = gl.id
             WHERE u.role = 'teacher' {$yearSql}
-            GROUP BY t.id, u.name, u.username
+            GROUP BY t.id, u.name, u.username, u.email
         ";
 
         $outerWhere = [];
@@ -1666,9 +1703,10 @@ class Admin extends Model
         OR EXISTS (SELECT 1 FROM tbl_students st_y
                    WHERE st_y.section_id = sec.id AND st_y.created_at BETWEEN ? AND ?)";
         if ($includeUnused) {
+            // Sections are permanent: in the CURRENT school year show every section,
+            // even if no student is enrolled yet.
             $sql .= "
-        OR (NOT EXISTS (SELECT 1 FROM tbl_student_enrollments se_u WHERE se_u.section_id = sec.id)
-            AND NOT EXISTS (SELECT 1 FROM tbl_students st_u WHERE st_u.section_id = sec.id))";
+        OR 1=1";
         }
         $sql .= ")";
         return [$sql, 'ssss', [$start, $end, $start, $end]];
@@ -1860,11 +1898,12 @@ class Admin extends Model
         $types = '';
 
         if ($search) {
-            $where[] = "(u.name LIKE ? OR s.student_LRN LIKE ?)";
+            $where[] = "(u.name LIKE ? OR s.student_LRN LIKE ? OR u.email LIKE ?)";
             $like = "%$search%";
             $params[] = $like;
             $params[] = $like;
-            $types .= 'ss';
+            $params[] = $like;
+            $types .= 'sss';
         }
         if ($grade) {
             $where[] = "LOWER(gl.name) = ?";
@@ -1894,7 +1933,7 @@ class Admin extends Model
         $whereClause = implode(' AND ', $where);
         $sql = "
         SELECT s.id AS student_id, s.user_id, s.grade_level_id, s.section_id,
-        s.student_LRN, u.name,
+        s.student_LRN, u.name, u.email,
         u.id AS id,
         gl.name AS grade_level, sec.section_name,
         s.created_at AS date_enrolled
@@ -1989,10 +2028,12 @@ class Admin extends Model
         return $result->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function updateStudent($user_id, $name, $grade_level_id, $section_id, $student_LRN, $student_id)
+    public function updateStudent($user_id, $name, $grade_level_id, $section_id, $student_LRN, $student_id, $email = null)
     {
-        $stmt = $this->db->prepare("UPDATE tbl_users SET name = ? WHERE id = ?");
-        $stmt->bind_param("si", $name, $user_id);
+        $email = ($email !== null && $email !== '') ? $email : null;
+
+        $stmt = $this->db->prepare("UPDATE tbl_users SET name = ?, email = ? WHERE id = ?");
+        $stmt->bind_param("ssi", $name, $email, $user_id);
         $stmt->execute();
         $stmt->close();
 
@@ -2015,13 +2056,15 @@ class Admin extends Model
         $params = [];
         $types = '';
 
-        if ($search) { /* unchanged */
-            $where[] = "(ml.student_LRN LIKE ? OR ml.first_name LIKE ? OR ml.last_name LIKE ?)";
+        if ($search) {
+            $where[] = "(ml.student_LRN LIKE ? OR ml.first_name LIKE ? OR ml.last_name LIKE ? OR u.email LIKE ? OR ml.email LIKE ?)";
             $like = "%$search%";
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
-            $types .= 'sss';
+            $params[] = $like;
+            $params[] = $like;
+            $types .= 'sssss';
         }
         if ($grade) {
             $where[] = "LOWER(gl.name) = ?";
@@ -2057,17 +2100,20 @@ class Admin extends Model
 
         $whereClause = implode(' AND ', $where);
         $sql = "
-    SELECT ml.id, ml.student_LRN, ml.first_name, ml.last_name, ml.middle_name,
-           ml.strand, ml.school_year, ml.is_matched, ml.matched_student_id,
-           ml.grade_level_id, ml.section_id, ml.imported_at,
-           gl.name AS grade_level, sec.section_name
-    FROM tbl_master_lrn ml
-    LEFT JOIN tbl_grade_level gl ON ml.grade_level_id = gl.id
-    LEFT JOIN tbl_sections sec ON ml.section_id = sec.id
-    WHERE $whereClause
-    ORDER BY ml.last_name ASC, ml.first_name ASC
-    LIMIT ? OFFSET ?
-";
+            SELECT ml.id, ml.student_LRN, ml.first_name, ml.last_name, ml.middle_name,
+                ml.strand, ml.school_year, ml.is_matched, ml.matched_student_id,
+                ml.grade_level_id, ml.section_id, ml.imported_at,
+                gl.name AS grade_level, sec.section_name,
+                COALESCE(NULLIF(u.email, ''), ml.email) AS email
+            FROM tbl_master_lrn ml
+            LEFT JOIN tbl_grade_level gl ON ml.grade_level_id = gl.id
+            LEFT JOIN tbl_sections sec ON ml.section_id = sec.id
+            LEFT JOIN tbl_students st ON st.id = ml.matched_student_id
+            LEFT JOIN tbl_users u ON u.id = st.user_id
+            WHERE $whereClause
+            ORDER BY ml.last_name ASC, ml.first_name ASC
+            LIMIT ? OFFSET ?
+        ";
         $params[] = $limit;
         $params[] = $offset;
         $types .= 'ii';
@@ -2085,12 +2131,14 @@ class Admin extends Model
         $types = '';
 
         if ($search) {
-            $where[] = "(ml.student_LRN LIKE ? OR ml.first_name LIKE ? OR ml.last_name LIKE ?)";
+            $where[] = "(ml.student_LRN LIKE ? OR ml.first_name LIKE ? OR ml.last_name LIKE ? OR u.email LIKE ? OR ml.email LIKE ?)";
             $like = "%$search%";
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
-            $types .= 'sss';
+            $params[] = $like;
+            $params[] = $like;
+            $types .= 'sssss';
         }
         if ($grade) {
             $where[] = "LOWER(gl.name) = ?";
@@ -2127,12 +2175,14 @@ class Admin extends Model
 
         $whereClause = implode(' AND ', $where);
         $sql = "
-    SELECT COUNT(*) AS total
-    FROM tbl_master_lrn ml
-    LEFT JOIN tbl_grade_level gl ON ml.grade_level_id = gl.id
-    LEFT JOIN tbl_sections sec ON ml.section_id = sec.id
-    WHERE $whereClause
-";
+            SELECT COUNT(*) AS total
+            FROM tbl_master_lrn ml
+            LEFT JOIN tbl_grade_level gl ON ml.grade_level_id = gl.id
+            LEFT JOIN tbl_sections sec ON ml.section_id = sec.id
+            LEFT JOIN tbl_students st ON st.id = ml.matched_student_id
+            LEFT JOIN tbl_users u ON u.id = st.user_id
+            WHERE $whereClause
+        ";
 
         if ($params) {
             $stmt = $this->db->prepare($sql);
@@ -2141,6 +2191,27 @@ class Admin extends Model
             return (int) $stmt->get_result()->fetch_assoc()['total'];
         }
         return (int) $this->db->query($sql)->fetch_assoc()['total'];
+    }
+
+    public function getGradeLevelIdBySection(int $sectionId): int
+    {
+        $stmt = $this->db->prepare("SELECT grade_level_id FROM tbl_sections WHERE id = ? LIMIT 1");
+        $stmt->bind_param("i", $sectionId);
+        $stmt->execute();
+        return (int) ($stmt->get_result()->fetch_assoc()['grade_level_id'] ?? 0);
+    }
+
+    // every teacher+subject assigned to a grade + section
+    public function getTeacherAssignmentsForSection(int $gradeLevelId, int $sectionId): array
+    {
+        $stmt = $this->db->prepare("
+        SELECT DISTINCT teacher_id, subject_id
+        FROM tbl_teacher_assignments
+        WHERE grade_level_id = ? AND section_id = ?
+    ");
+        $stmt->bind_param("ii", $gradeLevelId, $sectionId);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
     public function getDistinctMasterlistStrands(): array

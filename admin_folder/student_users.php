@@ -463,7 +463,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fa fa-search"></i></span>
                                     <input type="search" name="search" id="search-input" class="form-control"
-                                        placeholder="Search name or LRN..."
+                                        placeholder="Search name, LRN or email..."
                                         value="<?= htmlspecialchars($_GET['search'] ?? '') ?>">
                                 </div>
 
@@ -497,6 +497,7 @@
                                     <tr style="background-color: #ddd;">
                                         <th>Student LRN</th>
                                         <th>Name</th>
+                                        <th>Email</th>
                                         <th>Grade Level</th>
                                         <th>Section</th>
                                         <th>Date Enrolled</th>
@@ -517,6 +518,7 @@
                                                 data-section="<?= htmlspecialchars(strtolower($student['section_name'])) ?>">
                                                 <td><?= htmlspecialchars($student['student_LRN']) ?></td>
                                                 <td><?= htmlspecialchars($student['name']) ?></td>
+                                                <td style="word-break:break-all;"><?= !empty($student['email']) ? htmlspecialchars($student['email']) : '<span class="text-muted small">—</span>' ?></td>
                                                 <td><?= htmlspecialchars($student['grade_level']) ?></td>
                                                 <td><?= htmlspecialchars($student['section_name']) ?></td>
                                                 <td><?= !empty($student['date_enrolled']) ? htmlspecialchars(date('M j, Y', strtotime($student['date_enrolled']))) : '-' ?></td>
@@ -525,6 +527,7 @@
                                                         data-student-id="<?= $student['student_id'] ?>"
                                                         data-user-id="<?= $student['user_id'] ?>"
                                                         data-name="<?= htmlspecialchars($student['name'], ENT_QUOTES) ?>"
+                                                        data-email="<?= htmlspecialchars($student['email'] ?? '', ENT_QUOTES) ?>"
                                                         data-grade-level-id="<?= $student['grade_level_id'] ?>"
                                                         data-section-id="<?= $student['section_id'] ?>"
                                                         data-lrn="<?= htmlspecialchars($student['student_LRN'], ENT_QUOTES) ?>">
@@ -626,7 +629,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fa fa-search"></i></span>
                                         <input type="search" name="ml_search" id="ml-search-input" class="form-control"
-                                            placeholder="Search name or LRN..."
+                                            placeholder="Search name, LRN or email..."
                                             value="<?= htmlspecialchars($mlSearch ?? '') ?>">
                                     </div>
 
@@ -688,11 +691,11 @@
                                     <tr style="background-color: #ddd;">
                                         <th>LRN</th>
                                         <th>Name</th>
+                                        <th>Email</th>
                                         <th>Grade Level</th>
                                         <th>Section</th>
                                         <th>Strand</th>
                                         <th>School Year</th>
-                                        <!-- <th>Date</th> -->
                                         <th>Status</th>
                                     </tr>
                                 </thead>
@@ -711,6 +714,7 @@
                                             <tr>
                                                 <td><?= htmlspecialchars($row['student_LRN']) ?></td>
                                                 <td><?= htmlspecialchars($fullName) ?></td>
+                                                <td style="word-break:break-all;"><?= !empty($row['email']) ? htmlspecialchars($row['email']) : '<span class="text-muted small">—</span>' ?></td>
                                                 <td><?= htmlspecialchars($row['grade_level'] ?? '-') ?></td>
                                                 <td><?= htmlspecialchars($row['section_name'] ?? '-') ?></td>
                                                 <td><?= htmlspecialchars($row['strand'] ?? '-') ?></td>
@@ -824,8 +828,14 @@
                         <input type="hidden" name="ml_status" id="ml-filter-status" value="<?= $mlTab ?>">
 
                         <div class="mb-3">
-                            <label class="form-label">Full Name</label>
+                            <label class="form-label">Name</label>
                             <input type="text" name="name" id="edit_name" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" id="edit_email" class="form-control"
+                                placeholder="Enter email address">
                         </div>
 
                         <div class="mb-3">
@@ -1146,6 +1156,7 @@
                 document.getElementById('edit_student_id').value = studentId;
                 document.getElementById('edit_user_id').value = userId;
                 document.getElementById('edit_name').value = name;
+                document.getElementById('edit_email').value = btn.dataset.email || '';
                 document.getElementById('edit_lrn').value = lrn;
                 document.getElementById('edit_grade_level').value = gradeLevelId;
 
@@ -1243,7 +1254,8 @@
                         btn.innerHTML = btnIdle;
 
                         if (data.success) {
-                            showToast('success', `Imported: ${data.inserted} new, ${data.updated} updated.`);
+                            showToast('success', `Imported: ${data.inserted} new, ${data.updated} updated.`
+                                + (data.enrolled ? ` ${data.enrolled} enrolled in assigned classes.` : ''));
                             if (window.reloadStudentTables) window.reloadStudentTables();
                             const modal = bootstrap.Modal.getInstance(modalEl);
                             if (modal) modal.hide();

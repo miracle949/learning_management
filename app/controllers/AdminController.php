@@ -178,33 +178,55 @@ class AdminController
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name = trim($_POST['name'] ?? '');
             $username = trim($_POST['username'] ?? '');
+            $email = trim($_POST['email'] ?? '');
             $password = '12345678'; // default password shown in the create-teacher modal
-            $pairs = $_POST['pairs'] ?? [];
 
-            if (empty($name) || empty($username)) {
-                $_SESSION['error'] = "Name and username are required.";
-                header("Location: " . $_SERVER['HTTP_REFERER']);
+            $redirect = "/learning_management/public/?url=teacher_users";
+            $fail = function (string $msg) use ($redirect) {
+                $_SESSION['flash'] = ['type' => 'error', 'message' => $msg, 'page' => 'teacher_users'];
+                header("Location: " . $redirect);
                 exit;
+            };
+
+            if ($name === '' || $username === '' || $email === '') {
+                $fail('Name, username and email are required.');
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $fail('Please enter a valid email address.');
+            }
+            if ($this->adminModel->emailExists($email)) {
+                $fail('That email is already used by another account.');
             }
 
-            $teacher_id = $this->adminModel->createTeacher($name, $username, $password);
-
-            if (!empty($pairs)) {
-                $this->adminModel->assignPairs($teacher_id, $pairs);
-            }
+            $this->adminModel->createTeacher($name, $username, $password, $email);
 
             $_SESSION['flash'] = [
                 'type' => 'success',
                 'message' => 'Teacher created successfully.',
                 'page' => 'teacher_users'
             ];
-            header("Location: /learning_management/public/?url=teacher_users");
+            header("Location: " . $redirect);
             exit;
         }
     }
 
+    /** Enrolls every masterlist student of the section into this teacher's subject. Returns how many were newly enrolled. */
+    private function autoEnrollClass(int $teacherId, int $subjectId, int $gradeLevelId, int $sectionId): int
+    {
+        if (!$teacherId || !$subjectId || !$gradeLevelId || !$sectionId) {
+            return 0;
+        }
+        $teacherModel = new Teacher();
+        $result = $teacherModel->bulkEnrollFromMasterlist($teacherId, $subjectId, $gradeLevelId, $sectionId);
+        $teacherModel->refreshClassRecords($subjectId, $sectionId, $teacherId);
+        return count($result['enrolled'] ?? []);
+    }
+
     public function updateTeacher()
     {
+        $username = trim($_POST['username'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header("Location: /learning_management/public/?url=teacher_users");
             exit;
@@ -231,18 +253,60 @@ class AdminController
             exit;
         }
 
-        $this->adminModel->updateTeacherInfo($teacher_id, $name, $username);
+        if ($email !== '') {
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $_SESSION['flash'] = ['type' => 'error', 'message' => 'Please enter a valid email address.', 'page' => $urlPage];
+                header("Location: " . $redirectTo);
+                exit;
+            }
+            if ($this->adminModel->emailExists($email, $teacher_id)) {
+                $_SESSION['flash'] = ['type' => 'error', 'message' => 'That email is already used by another account.', 'page' => $urlPage];
+                header("Location: " . $redirectTo);
+                exit;
+            }
+        }
+
+        set_time_limit(300);
+
+        // remember what was assigned before, so only NEW classes get auto-enrolled
+        $before = (new Teacher())->getPairsForTeachers([$teacher_id])[$teacher_id] ?? [];
+
+        $wasActive = !empty($before);
+
+        // a Not Active teacher who now has subjects checked becomes Active
+        if ($teacher_status === 'Not Active' && !$wasActive && !empty($pairs)) {
+            $teacher_status = 'Active';
+        }
+
+        $this->adminModel->updateTeacherInfo($teacher_id, $name, $username, $email);
 
         $this->adminModel->deleteTeacherAssignments($teacher_id);
+        $enrolled = 0;
         if ($teacher_status !== 'Not Active' && !empty($pairs)) {
             $this->adminModel->assignPairs($teacher_id, $pairs);
+
+            foreach ($pairs as $sectionId => $subjectIds) {
+                $sectionId = (int) $sectionId;
+                $gradeId = $this->adminModel->getGradeLevelIdBySection($sectionId);
+                $oldSubjects = $before[(string) $sectionId] ?? [];
+
+                foreach ($subjectIds as $subjectId) {
+                    $subjectId = (int) $subjectId;
+                    if (in_array($subjectId, $oldSubjects, true)) {
+                        continue; // already assigned before
+                    }
+                    $enrolled += $this->autoEnrollClass($teacher_id, $subjectId, $gradeId, $sectionId);
+                }
+            }
         }
 
         $_SESSION['flash'] = [
             'type' => 'success',
-            'message' => 'Teacher updated successfully.',
+            'message' => 'Teacher updated successfully.'
+                . ($enrolled > 0 ? " {$enrolled} student(s) were enrolled automatically." : ''),
             'page' => $urlPage
         ];
+
         header("Location: " . $redirectTo);
         exit;
     }
@@ -962,7 +1026,7 @@ class AdminController
 
             echo json_encode([
                 'success' => true,
-                'rows_html' => $this->renderMasterlistRowsHtml($masterlist),
+                'rows_html' => $this->renderMasterlistRowsHtml($masterlist, false, true),
                 'pagination_html' => $this->renderMasterlistPaginationHtml($mlPage, $mlLimit, $mlOffset, $totalMasterlist, $totalMlPages),
                 'total' => (int) $totalMasterlist,
                 'stats' => [
@@ -1000,7 +1064,7 @@ class AdminController
     private function renderEnrolledRowsHtml(array $students): string
     {
         if (empty($students)) {
-            return '<tr><td colspan="6" class="text-center text-muted py-3">No students found.</td></tr>';
+            return '<tr><td colspan="7" class="text-center text-muted py-3">No students found.</td></tr>';
         }
 
         $html = '';
@@ -1015,6 +1079,9 @@ class AdminController
                 . ' data-section="' . htmlspecialchars(strtolower($student['section_name'])) . '">';
             $html .= '<td>' . htmlspecialchars($student['student_LRN']) . '</td>';
             $html .= '<td>' . htmlspecialchars($student['name']) . '</td>';
+            $html .= '<td>' . (!empty($student['email'])
+                ? htmlspecialchars($student['email'])
+                : '<span class="text-muted small">—</span>') . '</td>';
             $html .= '<td>' . htmlspecialchars($student['grade_level']) . '</td>';
             $html .= '<td>' . htmlspecialchars($student['section_name']) . '</td>';
             $html .= '<td>' . htmlspecialchars($dateEnrolled) . '</td>';
@@ -1022,6 +1089,7 @@ class AdminController
                 . ' data-student-id="' . (int) $student['student_id'] . '"'
                 . ' data-user-id="' . (int) $student['user_id'] . '"'
                 . ' data-name="' . htmlspecialchars($student['name'], ENT_QUOTES) . '"'
+                . ' data-email="' . htmlspecialchars($student['email'] ?? '', ENT_QUOTES) . '"'
                 . ' data-grade-level-id="' . (int) $student['grade_level_id'] . '"'
                 . ' data-section-id="' . (int) $student['section_id'] . '"'
                 . ' data-lrn="' . htmlspecialchars($student['student_LRN'], ENT_QUOTES) . '">'
@@ -1054,10 +1122,10 @@ class AdminController
      * @param bool $withDate  true = include the "Date Imported" column (Reports page, 8 cols)
      *                        false = Students > Masterlist tab (7 cols, no date)
      */
-    private function renderMasterlistRowsHtml(array $masterlist, bool $withDate = false): string
+    private function renderMasterlistRowsHtml(array $masterlist, bool $withDate = false, bool $withEmail = false): string
     {
         if (empty($masterlist)) {
-            $colspan = $withDate ? 8 : 7;
+            $colspan = 7 + ($withDate ? 1 : 0) + ($withEmail ? 1 : 0);
             return '<tr><td colspan="' . $colspan . '" class="text-center text-muted py-3">No masterlist records found.</td></tr>';
         }
 
@@ -1070,6 +1138,11 @@ class AdminController
             $html .= '<tr>';
             $html .= '<td>' . htmlspecialchars($row['student_LRN']) . '</td>';
             $html .= '<td>' . htmlspecialchars($fullName) . '</td>';
+            if ($withEmail) {
+                $html .= '<td style="word-break:break-all;">' . (!empty($row['email'])
+                    ? htmlspecialchars($row['email'])
+                    : '<span class="text-muted small">—</span>') . '</td>';
+            }
             $html .= '<td>' . htmlspecialchars($row['grade_level'] ?? '-') . '</td>';
             $html .= '<td>' . htmlspecialchars($row['section_name'] ?? '-') . '</td>';
             $html .= '<td>' . htmlspecialchars($row['strand'] ?? '-') . '</td>';
@@ -1110,9 +1183,26 @@ class AdminController
             $student_id = (int) ($_POST['student_id'] ?? 0);
             $user_id = (int) ($_POST['user_id'] ?? 0);
             $name = trim($_POST['name'] ?? '');
+            $email = trim($_POST['email'] ?? '');
             $grade_level_id = (int) ($_POST['grade_level_id'] ?? 0);
             $section_id = (int) ($_POST['section_id'] ?? 0);
             $student_LRN = trim($_POST['student_LRN'] ?? '');
+
+            $redirect = "/learning_management/public/?url=student_users";
+            $fail = function (string $msg) use ($redirect) {
+                $_SESSION['flash'] = ['type' => 'error', 'message' => $msg, 'page' => 'student_users'];
+                header("Location: " . $redirect);
+                exit;
+            };
+
+            if ($email !== '') {
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $fail('Please enter a valid email address.');
+                }
+                if ($this->adminModel->emailTakenByOtherUser($email, $user_id)) {
+                    $fail('That email is already used by another account.');
+                }
+            }
 
             $this->adminModel->updateStudent(
                 $user_id,
@@ -1120,7 +1210,8 @@ class AdminController
                 $grade_level_id,
                 $section_id,
                 $student_LRN,
-                $student_id
+                $student_id,
+                $email
             );
 
             $_SESSION['flash'] = [
@@ -1129,7 +1220,7 @@ class AdminController
                 'page' => 'student_users'
             ];
 
-            header("Location: /learning_management/public/?url=student_users");
+            header("Location: " . $redirect);
             exit;
         }
     }
@@ -1169,24 +1260,41 @@ class AdminController
         }
 
         $schoolYear = trim($_POST['school_year'] ?? '');
+        if ($schoolYear === '') {
+            // default to the active school year set by the Super Admin
+            foreach ($this->adminModel->getAcademicYears() as $ay) {
+                if (!empty($ay['is_current'])) {
+                    $schoolYear = $ay['label'];
+                    break;
+                }
+            }
+        }
 
         $result = $this->adminModel->importMasterlistFromCSV($_FILES['masterlist_csv']['tmp_name'], $schoolYear);
 
         if (!empty($result['success']) && !empty($result['grade_section_counts'])) {
-            require_once "../app/models/Teacher.php";
+            set_time_limit(300);
             $teacherModel = new Teacher();
+            $enrolled = 0;
 
             foreach ($result['grade_section_counts'] as $pair) {
-                $teacherModel->notifyTeachersOfMasterlistImport(
-                    $pair['grade_level_id'],
-                    $pair['section_id'],
-                    $pair['count']
-                );
+                $gradeId = (int) $pair['grade_level_id'];
+                $sectionId = (int) $pair['section_id'];
+
+                // classes of this section that already have a teacher -> enroll now
+                foreach ($this->adminModel->getTeacherAssignmentsForSection($gradeId, $sectionId) as $a) {
+                    $enrolled += $this->autoEnrollClass((int) $a['teacher_id'], (int) $a['subject_id'], $gradeId, $sectionId);
+                }
+
+                $teacherModel->notifyTeachersOfMasterlistImport($gradeId, $sectionId, (int) $pair['count']);
             }
+            $result['enrolled'] = $enrolled;
         }
 
         echo json_encode($result);
+
         exit;
+
     }
 
     private function countGradeSectionPairsInCsv(string $csvPath): array

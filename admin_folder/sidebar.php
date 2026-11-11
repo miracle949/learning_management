@@ -61,7 +61,7 @@ try {
                 </a>
             </li>
 
-            <li class="<?= $current_url === 'password_requests' ? 'active' : '' ?>">
+            <!-- <li class="<?= $current_url === 'password_requests' ? 'active' : '' ?>">
                 <a href="/learning_management/public/?url=password_requests" class="text-decoration-none">
                     <i class="fa fa-key"></i>
                     <span>Password Reset</span>
@@ -71,7 +71,7 @@ try {
                         </span>
                     <?php endif; ?>
                 </a>
-            </li>
+            </li> -->
 
             <div class="sidebar-category">
                 <h5>Reports</h5>

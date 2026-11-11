@@ -435,7 +435,8 @@ textarea.form-control {
    ADD / REMOVE BUTTONS · RELATED STRAND CARDS
    ============================================================ */
 .sp-add-btn {
-    margin-top: 16px;
+    /* margin-top: 16px; */
+    margin: 16px 0;
     background: #fff;
     border: 1px dashed var(--neon-cyan);
     color: var(--neon-cyan);
@@ -614,4 +615,65 @@ select.form-control {
 .form-control.is-invalid {
     border-color: #dc2626;
     box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.sp-year-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.sp-year-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #fff;
+}
+
+.sp-year-row.is-active {
+    border-color: var(--neon-cyan);
+    background: #f0f7ff;
+}
+
+.sp-year-label {
+    font-weight: 600;
+}
+
+.sp-year-dates {
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.sp-year-badge {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: #15803d;
+    background: #e8f5e9;
+    border-radius: 20px;
+    padding: 2px 10px;
+}
+
+.sp-year-new {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+.sp-year-make-active {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    margin-bottom: 8px;
 }

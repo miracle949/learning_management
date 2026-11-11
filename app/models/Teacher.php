@@ -3630,7 +3630,7 @@ class Teacher extends Model
 
         $title = "New Masterlist Available";
         $message = "{$studentCount} student(s) were added to the official roster for "
-            . "{$gradeName} - {$sectionName}. Open Bulk Enrollment to add them to your class.";
+            . "{$gradeName} - {$sectionName} and were enrolled in your class automatically.";   
 
         foreach ($teachers as $t) {
             $stmt2 = $this->db->prepare("
@@ -4997,7 +4997,6 @@ class Teacher extends Model
                 'subject' => trim(($r['grade_name'] ?? '') . ' - ' . ($r['section_name'] ?? ''), ' -'),
                 'date' => $r['created_at'],
                 'link' => $link,
-                'download' => '/learning_management/public/?url=download_masterlist_csv&grade_level_id=' . (int) $r['grade_level_id'] . '&section_id=' . (int) $r['section_id'],
             ];
         }
 

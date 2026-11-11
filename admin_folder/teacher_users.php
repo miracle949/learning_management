@@ -612,7 +612,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
 
                                         <!-- Basic Info -->
                                         <div class="col-lg-12">
-                                            <label class="form-label">Name</label>
+                                            <label class="form-label">Fullname</label>
                                             <input type="text" name="name" class="form-control"
                                                 placeholder="Enter full name" required>
                                         </div>
@@ -621,103 +621,18 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                             <input type="text" name="username" class="form-control"
                                                 placeholder="Enter username" required>
                                         </div>
+
+                                        <div class="col-lg-12">
+                                            <label class="form-label">Email</label>
+                                            <input type="email" name="email" class="form-control"
+                                                placeholder="Enter email address" required>
+                                        </div>
+
                                         <div class="col-12">
                                             <small class="text-muted" style="font-size:12px;">
                                                 New teacher accounts are created with the default password
                                                 <strong>12345678</strong>. The teacher can change it after logging in.
                                             </small>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <hr>
-                                        </div>
-
-                                        <!-- ── Assign Subjects per Section (pairs) ── -->
-                                        <div class="col-12">
-                                            <label class="form-label fw-semibold">Assign Subjects per Section</label>
-                                            <p class="text-muted small mb-3">
-                                                For each section, check which subjects to assign to this teacher.
-                                            </p>
-
-                                            <?php if (!empty($grade12Sections)): ?>
-                                                <p class="mb-2"
-                                                    style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;">
-                                                    <span
-                                                        style="background:#fff3e0;color:#e65100;border:1px solid #ffe0b2;border-radius:6px;padding:2px 8px;margin-right:6px;">G12</span>
-                                                    <?= htmlspecialchars($grade12Sections[0]['grade_name'] ?? 'Grade 12') ?>
-                                                </p>
-                                                <?php foreach ($grade12Sections as $sec): ?>
-                                                    <div class="section-pair-card">
-                                                        <div class="section-pair-header">
-                                                            <div class="section-pair-header-left">
-                                                                <i class="fa fa-users"
-                                                                    style="color:#1976d2;font-size:13px;"></i>
-                                                                <span style="font-size:13px;font-weight:600;color:#374151;">
-                                                                    <?= htmlspecialchars($sec['section_name']) ?>
-                                                                </span>
-                                                            </div>
-                                                            <span class="pair-count-badge sec-count-<?= $sec['id'] ?>">0
-                                                                selected</span>
-                                                        </div>
-                                                        <div class="section-pair-body">
-                                                            <?php if (empty($grade12Subjects)): ?>
-                                                                <span class="text-muted small">No subjects available.</span>
-                                                            <?php else: ?>
-                                                                <?php foreach ($grade12Subjects as $subject): ?>
-                                                                    <label class="pair-pill-label">
-                                                                        <input type="checkbox" name="pairs[<?= $sec['id'] ?>][]"
-                                                                            value="<?= $subject['id'] ?>" class="sec-subject-cb"
-                                                                            data-section-count-id="<?= $sec['id'] ?>">
-                                                                        <?= htmlspecialchars($subject['subject_name']) ?>
-                                                                    </label>
-                                                                <?php endforeach; ?>
-                                                            <?php endif; ?>
-                                                        </div>
-                                                    </div>
-                                                <?php endforeach; ?>
-                                            <?php endif; ?>
-
-                                            <?php if (!empty($grade11Sections)): ?>
-                                                <p class="mb-2 mt-3"
-                                                    style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;">
-                                                    <span
-                                                        style="background:#fff3e0;color:#e65100;border:1px solid #ffe0b2;border-radius:6px;padding:2px 8px;margin-right:6px;">G11</span>
-                                                    <?= htmlspecialchars($grade11Sections[0]['grade_name'] ?? 'Grade 11') ?>
-                                                </p>
-                                                <?php foreach ($grade11Sections as $sec): ?>
-                                                    <div class="section-pair-card">
-                                                        <div class="section-pair-header">
-                                                            <div class="section-pair-header-left">
-                                                                <i class="fa fa-users"
-                                                                    style="color:#1976d2;font-size:13px;"></i>
-                                                                <span style="font-size:13px;font-weight:600;color:#374151;">
-                                                                    <?= htmlspecialchars($sec['section_name']) ?>
-                                                                </span>
-                                                            </div>
-                                                            <span class="pair-count-badge sec-count-<?= $sec['id'] ?>">0
-                                                                selected</span>
-                                                        </div>
-                                                        <div class="section-pair-body">
-                                                            <?php if (empty($grade11Subjects)): ?>
-                                                                <span class="text-muted small">No subjects available.</span>
-                                                            <?php else: ?>
-                                                                <?php foreach ($grade11Subjects as $subject): ?>
-                                                                    <label class="pair-pill-label">
-                                                                        <input type="checkbox" name="pairs[<?= $sec['id'] ?>][]"
-                                                                            value="<?= $subject['id'] ?>" class="sec-subject-cb"
-                                                                            data-section-count-id="<?= $sec['id'] ?>">
-                                                                        <?= htmlspecialchars($subject['subject_name']) ?>
-                                                                    </label>
-                                                                <?php endforeach; ?>
-                                                            <?php endif; ?>
-                                                        </div>
-                                                    </div>
-                                                <?php endforeach; ?>
-                                            <?php endif; ?>
-
-                                            <?php if (empty($grade12Sections) && empty($grade11Sections)): ?>
-                                                <p class="text-muted small">No sections available.</p>
-                                            <?php endif; ?>
                                         </div>
 
                                     </div>
@@ -777,7 +692,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                     <!-- ── Editable Basic Info ── -->
                                     <div class="row g-3 mb-3">
                                         <div class="col-lg-12">
-                                            <label class="form-label">Name</label>
+                                            <label class="form-label">Fullname</label>
                                             <input type="text" name="name" id="edit-name" class="form-control"
                                                 placeholder="Enter name" required>
                                         </div>
@@ -786,6 +701,12 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                             <label class="form-label">Username</label>
                                             <input type="text" name="username" id="edit-username" class="form-control"
                                                 placeholder="Enter username" required>
+                                        </div>
+
+                                        <div class="col-lg-12">
+                                            <label class="form-label">Email</label>
+                                            <input type="email" name="email" id="edit-email" class="form-control"
+                                                placeholder="Enter email address">
                                         </div>
 
                                         <div class="col-lg-12 mt-3">
@@ -918,16 +839,13 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 <?php include("../admin_folder/academics_tabs.php"); ?>
 
                 <div class="page-tabs">
-                    <button type="button" class="page-tab <?= $activeTab === 'teachers' ? 'active' : '' ?>"
-                        data-tab="teachers"><i class="fa fa-chalkboard-teacher"></i> Teachers</button>
-                    <button type="button" class="page-tab <?= $activeTab === 'passwords' ? 'active' : '' ?>"
-                        data-tab="passwords"><i class="fa fa-key"></i> Forgot Password
-                        <span class="tab-count" id="pwTabCount" <?= $pwPendingCount > 0 ? '' : 'style="display:none"' ?>><?= (int) $pwPendingCount ?></span>
+                    <button type="button" class="page-tab active" data-tab="teachers">
+                        <i class="fa fa-chalkboard-teacher"></i> Teachers
                     </button>
                 </div>
 
                 <!-- ═════ TAB 1: TEACHERS ═════ -->
-                <div class="tab-panel <?= $activeTab === 'teachers' ? 'active' : '' ?>" id="tab-teachers">
+                <div class="tab-panel active" id="tab-teachers">
 
                     <div class="main-button-header">
                         <button type="button" data-bs-toggle="modal" data-bs-target="#exampleModal">
@@ -1031,6 +949,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                     <tr>
                                         <th>Name</th>
                                         <th>Username</th>
+                                        <th>Email</th>
                                         <th>Grade Level</th>
                                         <th>Sections</th>
                                         <th>Status</th>
@@ -1040,7 +959,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                 <tbody>
                                     <?php if (empty($teachers)): ?>
                                         <tr>
-                                            <td colspan="6" class="text-center text-muted py-4">No teachers found.</td>
+                                            <td colspan="7" class="text-center text-muted py-4">No teachers found.</td>
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($teachers as $teacher):
@@ -1097,6 +1016,9 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
 
                                                 <td><?= htmlspecialchars($teacher['name']) ?></td>
                                                 <td><?= htmlspecialchars($teacher['username'] ?? '—') ?></td>
+                                                <td style="word-break:break-all;">
+                                                    <?= !empty($teacher['email']) ? htmlspecialchars($teacher['email']) : '<span class="text-muted small">—</span>' ?>
+                                                </td>
 
                                                 <!-- GRADE LEVEL -->
                                                 <td class="tags-cell">
@@ -1153,6 +1075,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                                                         data-teacher-id="<?= $teacher['teacher_id'] ?>"
                                                         data-teacher-name="<?= htmlspecialchars($teacher['name']) ?>"
                                                         data-teacher-username="<?= htmlspecialchars($teacher['username'] ?? '') ?>"
+                                                        data-teacher-email="<?= htmlspecialchars($teacher['email'] ?? '') ?>"
                                                         data-teacher-status="<?= htmlspecialchars($teacherStatus) ?>"
                                                         data-subject-ids='<?= json_encode(array_map('intval', $assignedSubjectIds)) ?>'
                                                         data-section-ids='<?= json_encode(array_map('intval', $assignedSectionIds)) ?>'
@@ -1625,8 +1548,13 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
             document.querySelectorAll('.edit-pair-cb').forEach(cb => {
                 cb.addEventListener('change', function () {
                     this.closest('.pair-pill-label').classList.toggle('checked', this.checked);
-                    const sectionId = this.dataset.sectionId;
-                    updateEditSectionCount(sectionId);
+                    updateEditSectionCount(this.dataset.sectionId);
+
+                    // checking a subject makes the teacher Active
+                    const statusSel = document.getElementById('edit-teacher-status');
+                    if (this.checked && statusSel.value === 'Not Active') {
+                        statusSel.value = 'Active';
+                    }
                 });
             });
 
@@ -1678,6 +1606,7 @@ $allSectionsFilter = array_merge($grade12Sections, $grade11Sections);
                 // Populate editable fields
                 document.getElementById('edit-name').value = teacherName;
                 document.getElementById('edit-username').value = btn.dataset.teacherUsername || '';
+                document.getElementById('edit-email').value = btn.dataset.teacherEmail || '';
 
                 const teacherStatus = btn.dataset.teacherStatus || 'Active';
                 document.getElementById('edit-teacher-status').value = teacherStatus;

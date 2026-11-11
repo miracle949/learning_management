@@ -98,6 +98,80 @@ class SuperAdmin extends Model
         }
     }
 
+    public function getCurrentAcademicYear(): ?array
+    {
+        try {
+            $res = $this->db->query("SELECT * FROM tbl_academic_years WHERE is_current = 1 ORDER BY start_date DESC LIMIT 1");
+            return $res ? ($res->fetch_assoc() ?: null) : null;
+        } catch (\mysqli_sql_exception $e) {
+            return null;
+        }
+    }
+
+    // Returns ['success' => bool, 'id' => int, 'error' => string]
+    public function addAcademicYear(string $start, string $end): array
+    {
+        $s = \DateTime::createFromFormat('Y-m-d', $start);
+        $e = \DateTime::createFromFormat('Y-m-d', $end);
+        if (!$s || !$e || $s->format('Y-m-d') !== $start || $e->format('Y-m-d') !== $end) {
+            return ['success' => false, 'error' => 'Please enter a valid start and end date.'];
+        }
+        if ($e <= $s) {
+            return ['success' => false, 'error' => 'The end date must be after the start date.'];
+        }
+        if ((int) $e->format('Y') !== (int) $s->format('Y') + 1) {
+            return ['success' => false, 'error' => 'A school year should run across two years, e.g. June 2026 to May 2027.'];
+        }
+
+        $label = $s->format('Y') . '-' . $e->format('Y');
+
+        // no duplicate label and no overlapping dates (a student must belong to exactly one year)
+        $chk = $this->db->prepare("
+        SELECT label FROM tbl_academic_years
+        WHERE label = ? OR (start_date <= ? AND end_date >= ?)
+        LIMIT 1
+    ");
+        $chk->bind_param("sss", $label, $end, $start);
+        $chk->execute();
+        if ($chk->get_result()->fetch_assoc()) {
+            return ['success' => false, 'error' => "SY {$label} already exists or overlaps another school year."];
+        }
+
+        $stmt = $this->db->prepare("
+        INSERT INTO tbl_academic_years (label, start_date, end_date, is_current)
+        VALUES (?, ?, ?, 0)
+    ");
+        $stmt->bind_param("sss", $label, $start, $end);
+        $stmt->execute();
+
+        return ['success' => true, 'id' => (int) $this->db->insert_id];
+    }
+
+    public function setCurrentAcademicYear(int $id): bool
+    {
+        $this->db->begin_transaction();
+        try {
+            $chk = $this->db->prepare("SELECT id FROM tbl_academic_years WHERE id = ? LIMIT 1");
+            $chk->bind_param("i", $id);
+            $chk->execute();
+            if (!$chk->get_result()->fetch_assoc()) {
+                $this->db->rollback();
+                return false;
+            }
+
+            $this->db->query("UPDATE tbl_academic_years SET is_current = 0");
+            $stmt = $this->db->prepare("UPDATE tbl_academic_years SET is_current = 1 WHERE id = ?");
+            $stmt->bind_param("i", $id);
+            $stmt->execute();
+
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            return false;
+        }
+    }
+
     public function countStudentsEnrolledBetween(string $start, string $end): int
     {
         $stmt = $this->db->prepare("

@@ -1045,20 +1045,7 @@
                                         <?= count($enrolledStudents ?? []) ?> students
                                     </h4>
                                 </div>
-                                <?php
-                                // Lock once this class already has students (bulk enrollment is a one-time step)
-                                $alreadyBulkEnrolled = count($enrolledStudents ?? []) > 0;
-                                $allEnrolled = $alreadyBulkEnrolled
-                                    || (($masterlistStatus['has_masterlist'] ?? false) && ($masterlistStatus['pending'] ?? 1) === 0);
-                                ?>
-                                <button onclick="<?= $allEnrolled ? '' : 'openBulkEnrollModal()' ?>" <?= $allEnrolled ? 'Already Enrolled' : 'Bulk Enrollment' ?> style="background-color: <?= $allEnrolled ? '#9ca3af' : 'var(--neon-cyan)' ?>;color:#fff;border:none;border-radius:50px;
-                                    padding:10px 20px;font-size:13px;font-weight:700;
-                                    cursor:<?= $allEnrolled ? 'not-allowed' : 'pointer' ?>;
-                                    display:flex;align-items:center;gap:8px;
-                                    opacity:<?= $allEnrolled ? '0.65' : '1' ?>;">
-                                    <i class="fa <?= $allEnrolled ? 'fa-check' : 'fa-upload' ?>"></i>
-                                    <?= $allEnrolled ? 'All Students Enrolled' : 'Bulk Enrollment' ?>
-                                </button>
+                                
                             </div>
                             <div style="margin:16px 0;">
                                 <div style="position:relative;max-width:320px;">
@@ -1074,7 +1061,7 @@
                                 <?php if (empty($enrolledStudents)): ?>
                                     <div class="empty-state">
                                         <i class="fa fa-users"></i>
-                                        <p>No students enrolled yet.</p>
+                                        <p>No students yet. They appear here once the admin enrolls them.</p>
                                     </div>
                                 <?php else: ?>
                                     <?php foreach ($enrolledStudents as $stu):

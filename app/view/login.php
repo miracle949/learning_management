@@ -84,7 +84,8 @@
 
         <main>
 
-            <div class="main-sub-form-parent">
+            <?php $isSuper = (($_POST['login_as'] ?? '') === 'superadmin'); ?>
+            <div class="main-sub-form-parent<?= $isSuper ? ' single-login' : '' ?>" id="login-card">
                 <div class="main-image-form">
                     <div class="carousel-slide slide-1">
                         <img src="../images/login2.jpg" alt="">
@@ -120,42 +121,22 @@
 
                 <div class="main-parent-form">
                     <form action="?url=login" method="post" id="login-form">
+                        <input type="hidden" name="login_as" id="login-as" value="<?= $isSuper ? 'superadmin' : '' ?>">
 
-                        <!-- Tracks which form is active: "student" or "staff".
-                             The controller reads this to decide loginByLRN() vs loginByIdentifier(). -->
-                        <input type="hidden" name="login_type" id="login_type"
-                            value="<?= (($_POST['login_type'] ?? 'student') === 'staff') ? 'staff' : 'student' ?>">
-
-                        <div class="login-tabs" role="tablist">
-                            <a href="#" id="tab-student" class="login-tab active" role="tab">Student</a>
-                            <!-- <a href="#" id="tab-staff" class="login-tab" role="tab">Teacher / Admin</a> -->
-
-                            <a href="#" id="tab-staff" class="login-tab" role="tab">Teacher</a>
-                        </div>
-
-                        <!-- <div class="card-logo">
+                        <div class="card-logo">
                             <a href="/learning_management/public/?url=landingpage">
-                                <img src="../images/logo1.png" alt="">
+                                <img src="../images/logo1.png" alt="SHS Strand logo">
                                 <h3>SHS Strand</h3>
                             </a>
-                        </div> -->
+                        </div>
 
-                        <h2>
-                            <span id="login-heading-student" style="font-weight: bold;">Hi, Welcome Back!</span>
-                            <span id="login-heading-staff" style="display: none; font-weight: bold;">Teacher
-                                Login</span>
-                        </h2>
+                        <h2 style="font-weight: bold;">Hi, Welcome <span id="back-toggle" class="back-toggle"
+                                role="button" tabindex="0">Back</span>!</h2>
+                        <span class="admin-badge" id="admin-badge"><i class="fa-solid fa-user-shield"></i> Super Admin
+                            Login</span>
 
-                        <p id="login-subtext-student">Unlock a world of learning with just one click. Log in to get
-                            started and access your account.
-                        </p>
-                        <p id="login-subtext-staff" style="display: none;">
-                            For Teachers
-                        </p>
-
-                        <!-- <p id="login-subtext-staff" style="display: none;">
-                            For Teachers, Admins, and Super Admins.
-                        </p> -->
+                        <p>Unlock a world of learning with just one click. Log in to get
+                            started and access your account.</p>
 
                         <?php if (!empty($error)): ?>
                             <div id="login-error" class="alert alert-danger d-flex align-items-center gap-2 mb-3"
@@ -165,21 +146,11 @@
                             </div>
                         <?php endif; ?>
 
-                        <!-- Student field: LRN -->
-                        <div class="form-input form-input1" id="field-lrn">
-                            <label>Learner Reference Number (LRN)</label>
-                            <input type="text" name="lrn" id="lrn-input"
-                                value="<?= htmlspecialchars($_POST['lrn'] ?? '') ?>" placeholder="Enter your LRN"
-                                inputmode="numeric" pattern="\d{12}" maxlength="12" autocomplete="off"
-                                title="LRN must be 12 digits">
-                        </div>
-
-                        <!-- Staff field: username -->
-                        <div class="form-input form-input1" id="field-identifier" style="display: none;">
-                            <label>Username</label>
+                        <div class="form-input form-input1">
+                            <label>LRN or Email Address</label>
                             <input type="text" name="identifier" id="identifier-input"
                                 value="<?= htmlspecialchars($_POST['identifier'] ?? '') ?>"
-                                placeholder="Enter your username" autocomplete="off">
+                                placeholder="Enter your LRN or email address" autocomplete="username" required>
                         </div>
 
                         <div class="form-input form-input2" style="position: relative;">
@@ -192,12 +163,7 @@
                             </span>
                         </div>
 
-                        <div class="form-forgot">
-                            <a href="#">Forgot Password</a>
-                        </div>
-
-                        <button type="submit" id="submit-btn"
-                            class="submit <?= ($current_url ?? '') === 'dashboard' ? 'active' : '' ?>">
+                        <button type="submit" id="submit-btn" class="submit">
                             <span class="btn-label">Sign In</span>
                             <span class="btn-loading" aria-hidden="true">
                                 <span class="btn-spinner"></span>
@@ -207,12 +173,9 @@
                         </button>
 
                         <div class="need-help">
-                            <p id="forgot-student">
+                            <p>
                                 Forgot your password?
                                 <b><a href="#" id="forgot-link" class="forgot-link">Reset it here</a></b>
-                            </p>
-                            <p id="forgot-staff" style="display: none;">
-                                Forgot your password? Please contact your school administrator.
                             </p>
                         </div>
                     </form>
@@ -225,24 +188,48 @@
             <div class="fp-box" role="dialog" aria-labelledby="fp-title">
                 <button type="button" class="fp-close" id="fp-close" aria-label="Close">&times;</button>
 
-                <div id="fp-step-form">
+                <div class="fp-error" id="fp-error" style="display:none;"></div>
+
+                <!-- Step 1: email -->
+                <div id="fp-step-email">
                     <h3 id="fp-title">Forgot Password</h3>
-                    <p class="fp-sub">Enter your LRN. Your request will be sent to your teacher, who will help you reset
-                        your password.</p>
-
-                    <div class="fp-error" id="fp-error" style="display:none;"></div>
-
-                    <label for="fp-lrn">Learner Reference Number (LRN)</label>
-                    <input type="text" id="fp-lrn" placeholder="Enter your LRN" inputmode="numeric" maxlength="12"
-                        autocomplete="off">
-
-                    <button type="button" class="fp-submit" id="fp-submit">Send Request</button>
+                    <p class="fp-sub">Enter your email address. We will send a 6-digit code to it.</p>
+                    <label for="fp-email">Email Address</label>
+                    <input type="email" id="fp-email" placeholder="Enter your email address" autocomplete="email">
+                    <button type="button" class="fp-submit" id="fp-send">Send Code</button>
                 </div>
 
+                <!-- Step 2: code -->
+                <div id="fp-step-code" style="display:none;">
+                    <h3>Enter the Code</h3>
+                    <p class="fp-sub">If <b id="fp-sent-to"></b> is registered, we sent a 6-digit code to it. It expires
+                        in 10 minutes.</p>
+                    <label for="fp-code">6-digit code</label>
+                    <input type="text" id="fp-code" placeholder="000000" inputmode="numeric" maxlength="6"
+                        autocomplete="one-time-code" style="letter-spacing:6px; text-align:center; font-size:20px;">
+                    <button type="button" class="fp-submit" id="fp-verify">Verify Code</button>
+                    <button type="button" id="fp-resend"
+                        style="background:none;border:none;color:#0077cc;font-weight:600;margin-top:10px;width:100%;cursor:pointer;">Resend
+                        code</button>
+                </div>
+
+                <!-- Step 3: new password -->
+                <div id="fp-step-pass" style="display:none;">
+                    <h3>New Password</h3>
+                    <p class="fp-sub">Choose a new password (at least 8 characters).</p>
+                    <label for="fp-new">New password</label>
+                    <input type="password" id="fp-new" placeholder="Enter new password" autocomplete="new-password">
+                    <label for="fp-confirm" style="margin-top:10px;display:block;">Confirm new password</label>
+                    <input type="password" id="fp-confirm" placeholder="Confirm new password"
+                        autocomplete="new-password">
+                    <button type="button" class="fp-submit" id="fp-reset">Change Password</button>
+                </div>
+
+                <!-- Step 4: done -->
                 <div id="fp-step-done" style="display:none; text-align:center;">
                     <div class="fp-check"><i class="fa-solid fa-circle-check"></i></div>
-                    <h3>Request Sent</h3>
-                    <p class="fp-sub" id="fp-done-msg"></p>
+                    <h3>Password Changed</h3>
+                    <p class="fp-sub">Your password was changed. You can now log in with your new password.</p>
                     <button type="button" class="fp-submit" id="fp-done-btn">Back to Login</button>
                 </div>
             </div>
@@ -251,89 +238,44 @@
     </div>
 
     <script>
-        const lrnInput = document.getElementById('lrn-input');
         const identifierInput = document.getElementById('identifier-input');
-        const loginTypeField = document.getElementById('login_type');
-
-        const fieldLrn = document.getElementById('field-lrn');
-        const fieldIdentifier = document.getElementById('field-identifier');
-
-        const headingStudent = document.getElementById('login-heading-student');
-        const headingStaff = document.getElementById('login-heading-staff');
-        const subtextStudent = document.getElementById('login-subtext-student');
-        const subtextStaff = document.getElementById('login-subtext-staff');
-
-        const tabStudent = document.getElementById('tab-student');
-        const tabStaff = document.getElementById('tab-staff');
-
+        const passwordInput = document.getElementById('login-password');
         const loginForm = document.getElementById('login-form');
         const submitBtn = document.getElementById('submit-btn');
-
         const loginError = document.getElementById('login-error');
 
-        function hideError() {
-            if (loginError) loginError.remove();
-        }
-
-        function clearInputs() {
-            lrnInput.value = '';
-            identifierInput.value = '';
-            document.getElementById('login-password').value = '';
-        }
-
-        // Strip anything that isn't a digit as the user types — pattern="" alone
-        // only validates on submit, it doesn't block keystrokes.
-        lrnInput.addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 12);
-        });
-
         function toggleLoginPassword() {
-            const input = document.getElementById('login-password');
             const icon = document.getElementById('eye-login');
-            if (input.type === 'password') {
-                input.type = 'text';
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
                 icon.classList.replace('fa-eye', 'fa-eye-slash');
             } else {
-                input.type = 'password';
+                passwordInput.type = 'password';
                 icon.classList.replace('fa-eye-slash', 'fa-eye');
             }
         }
 
-        function showStaffLogin() {
-            fieldLrn.style.display = 'none';
-            fieldIdentifier.style.display = '';
-            headingStudent.style.display = 'none';
-            headingStaff.style.display = '';
-            subtextStudent.style.display = 'none';
-            subtextStaff.style.display = '';
+        // Hide the error as soon as the user starts typing again
+        [identifierInput, passwordInput].forEach(function (el) {
+            el.addEventListener('input', function () {
+                if (loginError) loginError.remove();
+            });
+        });
 
-            lrnInput.required = false;
-            identifierInput.required = true;
-            loginTypeField.value = 'staff';
+        // ---- Secret toggle: click "Back" for single (super admin) login ----
+        const loginCard = document.getElementById('login-card');
+        const loginAs = document.getElementById('login-as');
+        const backToggle = document.getElementById('back-toggle');
 
-            tabStaff.classList.add('active');
-            tabStudent.classList.remove('active');
-
-            syncForgotText(true);
+        function toggleSuperLogin() {
+            const on = loginCard.classList.toggle('single-login');
+            loginAs.value = on ? 'superadmin' : '';
+            identifierInput.focus();
         }
-
-        function showStudentLogin() {
-            fieldIdentifier.style.display = 'none';
-            fieldLrn.style.display = '';
-            headingStaff.style.display = 'none';
-            headingStudent.style.display = '';
-            subtextStaff.style.display = 'none';
-            subtextStudent.style.display = '';
-
-            identifierInput.required = false;
-            lrnInput.required = true;
-            loginTypeField.value = 'student';
-
-            tabStudent.classList.add('active');
-            tabStaff.classList.remove('active');
-
-            syncForgotText(false);
-        }
+        backToggle.addEventListener('click', toggleSuperLogin);
+        backToggle.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSuperLogin(); }
+        });
 
         // ---- Sign-in loading animation ----
         function setLoading(isLoading) {
@@ -341,61 +283,48 @@
             submitBtn.setAttribute('aria-busy', isLoading ? 'true' : 'false');
         }
 
-        // How long the "Signing in..." animation shows before the form is sent.
-        // 1500 = 1.5 seconds. Change this number to make it longer or shorter.
         const LOGIN_DELAY_MS = 1500;
 
-        // The dashboard loader only plays right after logging in.
-        // Clear the flag whenever the login page loads (e.g. after a wrong password),
-        // and set it again only when the user actually signs in.
         try { sessionStorage.removeItem('showLoginLoader'); } catch (err) { }
 
         loginForm.addEventListener('submit', function (e) {
-            // Hold the submit so the animation can play first.
             e.preventDefault();
-
-            // Ignore extra clicks while it's already loading.
             if (submitBtn.classList.contains('is-loading')) return;
 
             setLoading(true);
-
-            // Tell the next page (the dashboard) to show the loading screen once.
             try { sessionStorage.setItem('showLoginLoader', '1'); } catch (err) { }
 
             setTimeout(function () {
-                // Native submit() sends the form without firing this
-                // 'submit' listener again, so there's no loop.
                 HTMLFormElement.prototype.submit.call(loginForm);
             }, LOGIN_DELAY_MS);
         });
 
-        // Reset the button if the user comes back with the browser Back button
-        // (the page may be restored from cache still showing the spinner).
         window.addEventListener('pageshow', function () {
             setLoading(false);
         });
 
-        // ---- Forgot password popup ----
+        // ---- Forgot password popup (email + code) ----
         const fpOverlay = document.getElementById('fp-overlay');
-        const fpLrn = document.getElementById('fp-lrn');
         const fpError = document.getElementById('fp-error');
-        const fpSubmit = document.getElementById('fp-submit');
-        const fpStepForm = document.getElementById('fp-step-form');
-        const fpStepDone = document.getElementById('fp-step-done');
+        const fpEmail = document.getElementById('fp-email');
+        const fpCode = document.getElementById('fp-code');
+        const fpNew = document.getElementById('fp-new');
+        const fpConfirm = document.getElementById('fp-confirm');
+        const fpSendBtn = document.getElementById('fp-send');
+        const fpVerifyBtn = document.getElementById('fp-verify');
+        const fpResetBtn = document.getElementById('fp-reset');
+        const fpResendBtn = document.getElementById('fp-resend');
+        const fpSteps = {
+            email: document.getElementById('fp-step-email'),
+            code: document.getElementById('fp-step-code'),
+            pass: document.getElementById('fp-step-pass'),
+            done: document.getElementById('fp-step-done')
+        };
+        let fpTimer = null;
 
-        function openForgot() {
-            fpStepForm.style.display = '';
-            fpStepDone.style.display = 'none';
+        function fpShowStep(name) {
+            Object.keys(fpSteps).forEach(k => fpSteps[k].style.display = (k === name ? '' : 'none'));
             fpError.style.display = 'none';
-            fpLrn.value = lrnInput.value;           // reuse what they already typed
-            fpOverlay.classList.add('open');
-            fpOverlay.setAttribute('aria-hidden', 'false');
-            setTimeout(() => fpLrn.focus(), 50);
-        }
-
-        function closeForgot() {
-            fpOverlay.classList.remove('open');
-            fpOverlay.setAttribute('aria-hidden', 'true');
         }
 
         function fpShowError(msg) {
@@ -403,8 +332,97 @@
             fpError.style.display = 'block';
         }
 
-        fpLrn.addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 12);
+        function fpPost(data) {
+            const fd = new FormData();
+            Object.keys(data).forEach(k => fd.append(k, data[k]));
+            return fetch('?url=request_password_reset', { method: 'POST', body: fd })
+                .then(r => r.text())
+                .then(t => {
+                    try { return JSON.parse(t); }
+                    catch (e) { console.error('Server replied:', t); throw e; }
+                });
+        }
+
+        function fpRun(btn, busyText, work) {
+            const label = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = busyText;
+            work()
+                .catch(() => fpShowError('Could not connect. Please try again.'))
+                .finally(() => { btn.disabled = false; btn.textContent = label; });
+        }
+
+        function fpStartResendTimer() {
+            let left = 60;
+            clearInterval(fpTimer);
+            fpResendBtn.disabled = true;
+            fpResendBtn.textContent = 'Resend code in ' + left + 's';
+            fpTimer = setInterval(function () {
+                left--;
+                if (left <= 0) {
+                    clearInterval(fpTimer);
+                    fpResendBtn.disabled = false;
+                    fpResendBtn.textContent = 'Resend code';
+                    return;
+                }
+                fpResendBtn.textContent = 'Resend code in ' + left + 's';
+            }, 1000);
+        }
+
+        function openForgot() {
+            clearInterval(fpTimer);
+            fpEmail.value = identifierInput.value.indexOf('@') > -1 ? identifierInput.value.trim() : '';
+            fpCode.value = '';
+            fpNew.value = '';
+            fpConfirm.value = '';
+            fpShowStep('email');
+            fpOverlay.classList.add('open');
+            fpOverlay.setAttribute('aria-hidden', 'false');
+            setTimeout(() => fpEmail.focus(), 50);
+        }
+
+        function closeForgot() {
+            fpOverlay.classList.remove('open');
+            fpOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        // btn = the "Send Code" button, or null when called from "Resend code"
+        function fpSendCode(btn) {
+            fpError.style.display = 'none';
+            const email = fpEmail.value.trim();
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                fpShowError('Please enter a valid email address.');
+                if (!btn) fpResendBtn.disabled = false;
+                return;
+            }
+
+            if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+
+            fpPost({ action: 'send', email: email })
+                .then(data => {
+                    if (!data.success) {
+                        fpShowError(data.message || 'Something went wrong. Please try again.');
+                        if (!btn) fpResendBtn.disabled = false;
+                        return;
+                    }
+                    document.getElementById('fp-sent-to').textContent = email;
+                    fpCode.value = '';
+                    fpShowStep('code');
+                    fpStartResendTimer();
+                    setTimeout(() => fpCode.focus(), 50);
+                })
+                .catch(() => {
+                    fpShowError('Could not connect. Please try again.');
+                    if (!btn) fpResendBtn.disabled = false;
+                })
+                .finally(() => {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Send Code'; }
+                });
+        }
+
+        fpCode.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 6);
         });
 
         document.getElementById('forgot-link').addEventListener('click', function (e) {
@@ -412,85 +430,83 @@
             openForgot();
         });
         document.getElementById('fp-close').addEventListener('click', closeForgot);
-        document.getElementById('fp-done-btn').addEventListener('click', closeForgot);
         fpOverlay.addEventListener('click', function (e) {
             if (e.target === fpOverlay) closeForgot();
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeForgot();
         });
-        fpLrn.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') { e.preventDefault(); fpSubmit.click(); }
+
+        [[fpEmail, fpSendBtn], [fpCode, fpVerifyBtn], [fpConfirm, fpResetBtn]].forEach(function (pair) {
+            pair[0].addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); pair[1].click(); }
+            });
         });
 
-        fpSubmit.addEventListener('click', function () {
-            fpError.style.display = 'none';
+        // Step 1 -> send code
+        fpSendBtn.addEventListener('click', function () { fpSendCode(fpSendBtn); });
 
-            if (!/^\d{12}$/.test(fpLrn.value)) {
-                fpShowError('Please enter your 12-digit LRN.');
+        // Resend
+        fpResendBtn.addEventListener('click', function () {
+            fpResendBtn.disabled = true;
+            fpSendCode(null);
+        });
+
+        // Step 2 -> verify code
+        fpVerifyBtn.addEventListener('click', function () {
+            fpError.style.display = 'none';
+            if (!/^\d{6}$/.test(fpCode.value)) {
+                fpShowError('Please enter the 6-digit code.');
                 return;
             }
-
-            fpSubmit.disabled = true;
-            fpSubmit.textContent = 'Sending...';
-
-            const fd = new FormData();
-            fd.append('lrn', fpLrn.value);
-
-            fetch('?url=request_password_reset', { method: 'POST', body: fd })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.success) {
-                        document.getElementById('fp-done-msg').textContent = data.message;
-                        fpStepForm.style.display = 'none';
-                        fpStepDone.style.display = '';
-                    } else {
-                        fpShowError(data.message || 'Something went wrong. Please try again.');
+            fpRun(fpVerifyBtn, 'Checking...', () =>
+                fpPost({ action: 'verify', email: fpEmail.value.trim(), code: fpCode.value }).then(data => {
+                    if (!data.success) {
+                        fpShowError(data.message || 'That code is wrong or expired.');
+                        return;
                     }
+                    fpShowStep('pass');
+                    setTimeout(() => fpNew.focus(), 50);
                 })
-                .catch(() => fpShowError('Could not connect. Please try again.'))
-                .finally(() => {
-                    fpSubmit.disabled = false;
-                    fpSubmit.textContent = 'Send Request';
-                });
+            );
         });
 
-        // Teachers don't use this popup, so swap the text on the Teacher tab
-        function syncForgotText(isStaff) {
-            document.getElementById('forgot-student').style.display = isStaff ? 'none' : '';
-            document.getElementById('forgot-staff').style.display = isStaff ? '' : 'none';
-        }
-
-        tabStaff.addEventListener('click', function (e) {
-            e.preventDefault();
-            hideError();
-            clearInputs();
-            showStaffLogin();
+        // Step 3 -> change password
+        fpResetBtn.addEventListener('click', function () {
+            fpError.style.display = 'none';
+            if (fpNew.value.length < 8) {
+                fpShowError('Your new password needs at least 8 characters.');
+                return;
+            }
+            if (fpNew.value !== fpConfirm.value) {
+                fpShowError('The new passwords do not match.');
+                return;
+            }
+            fpRun(fpResetBtn, 'Saving...', () =>
+                fpPost({
+                    action: 'reset',
+                    email: fpEmail.value.trim(),
+                    code: fpCode.value,
+                    password: fpNew.value,
+                    confirm: fpConfirm.value
+                }).then(data => {
+                    if (!data.success) {
+                        fpShowError(data.message || 'Something went wrong. Please try again.');
+                        return;
+                    }
+                    clearInterval(fpTimer);
+                    fpShowStep('done');
+                })
+            );
         });
 
-        tabStudent.addEventListener('click', function (e) {
-            e.preventDefault();
-            hideError();
-            clearInputs();
-            showStudentLogin();
+        // Step 4 -> back to login with the email filled in
+        document.getElementById('fp-done-btn').addEventListener('click', function () {
+            identifierInput.value = fpEmail.value.trim();
+            passwordInput.value = '';
+            closeForgot();
+            passwordInput.focus();
         });
-
-        // If the page reloaded after a failed staff-login POST, stay on the staff form.
-        if (loginTypeField.value === 'staff') {
-            showStaffLogin();
-        } else {
-            showStudentLogin();
-        }
-
-        // On a manual reload, go back to the student tab and clear everything.
-        const navEntry = performance.getEntriesByType('navigation')[0];
-        if (navEntry && navEntry.type === 'reload') {
-            lrnInput.value = '';
-            identifierInput.value = '';
-            document.getElementById('login-password').value = '';
-            hideError();
-            showStudentLogin();
-        }
     </script>
 
     <!-- bootstrap link javascript -->
